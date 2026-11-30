@@ -62,21 +62,27 @@ Output plain text only — no preamble, no "here is the transcription", just the
 export async function describeImage(params: {
   base64: string;
   mediaType: string;
+  /** Defaults to the course-material transcription prompt. */
+  prompt?: string;
+  /** Total attempts including the first. Default 4. */
+  maxAttempts?: number;
 }): Promise<string> {
-  const geminiKey = process.env.GEMINI_API_KEY;
-  if (geminiKey && geminiKey.trim().length > 0) {
+  const prompt = params.prompt ?? VISION_PROMPT;
+  const geminiKey = process.env.GEMINI_API_KEY?.trim();
+  if (geminiKey) {
     const res = await withRetry(
       async () => {
         const response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
+          "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
           {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            // Key in a header, not the query string, so it stays out of URL logs.
+            headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
             body: JSON.stringify({
               contents: [
                 {
                   parts: [
-                    { text: VISION_PROMPT },
+                    { text: prompt },
                     {
                       inline_data: {
                         mime_type: params.mediaType,
@@ -92,14 +98,21 @@ export async function describeImage(params: {
 
         if (!response.ok) {
           const err = await response.text();
-          throw new Error(`Gemini Vision error (${response.status}): ${err}`);
+          // Attach the status so withRetry retries 429/5xx and friendlyMessage can classify it.
+          throw Object.assign(
+            new Error(`Gemini Vision error (${response.status}): ${err.slice(0, 500)}`),
+            { status: response.status },
+          );
         }
 
         const json = await response.json();
-        const text = json.candidates?.[0]?.content?.parts?.[0]?.text;
-        return text?.trim() ?? "";
+        const parts: Array<{ text?: string }> = json.candidates?.[0]?.content?.parts ?? [];
+        return parts
+          .map((p) => p.text ?? "")
+          .join("")
+          .trim();
       },
-      { label: "Gemini (vision)" },
+      { label: "Gemini (vision)", maxAttempts: params.maxAttempts },
     );
 
     return res;
@@ -116,7 +129,7 @@ export async function describeImage(params: {
           {
             role: "user",
             content: [
-              { type: "text", text: VISION_PROMPT },
+              { type: "text", text: prompt },
               {
                 type: "image_url",
                 image_url: { url: `data:${params.mediaType};base64,${params.base64}` },
@@ -125,7 +138,7 @@ export async function describeImage(params: {
           },
         ],
       }),
-    { label: "Groq (vision)" },
+    { label: "Groq (vision)", maxAttempts: params.maxAttempts },
   );
 
   return completion.choices[0]?.message?.content?.trim() ?? "";
