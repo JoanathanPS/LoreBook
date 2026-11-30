@@ -1,5 +1,7 @@
 .wrap {
   display: grid;
+  /* minmax(0, 1fr): a long title truncates instead of widening the page. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
 }
 
@@ -49,6 +51,7 @@
 
 .list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.4rem;
 }
 
@@ -119,6 +122,8 @@
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--foreground);
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

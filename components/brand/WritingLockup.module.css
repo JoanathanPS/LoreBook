@@ -16,6 +16,80 @@
 .markSvg {
   width: 1.45em;
   height: 1.45em;
+  overflow: visible;
+}
+
+.cover {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.block {
+  fill: currentColor;
+}
+
+/* A loose page: lies on the right block, turns over the spine to the left.
+   scaleX through 0 around the spine reads as a page lifting and falling. */
+.leaf {
+  fill: var(--background);
+  stroke: currentColor;
+  stroke-width: 0.7;
+  stroke-linejoin: round;
+  opacity: 0;
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+  animation: riffle 900ms calc(700ms + var(--i) * 140ms) cubic-bezier(0.55, 0, 0.3, 1) 2 both,
+    flap 7s calc(4s + var(--i) * 160ms) cubic-bezier(0.55, 0, 0.3, 1) infinite;
+}
+
+.lockup:hover .leaf {
+  animation: riffle 800ms calc(var(--i) * 120ms) cubic-bezier(0.55, 0, 0.3, 1) both;
+}
+
+@keyframes riffle {
+  0% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+  10% {
+    opacity: 1;
+  }
+  50% {
+    transform: scaleX(0) translateY(-0.8px);
+  }
+  85% {
+    opacity: 1;
+    transform: scaleX(-1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(-1);
+  }
+}
+
+/* Same turn, then a long rest: the book flaps now and then, not constantly. */
+@keyframes flap {
+  0% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+  2% {
+    opacity: 1;
+  }
+  7% {
+    transform: scaleX(0) translateY(-0.8px);
+  }
+  12% {
+    opacity: 1;
+    transform: scaleX(-1);
+  }
+  15%,
+  100% {
+    opacity: 0;
+    transform: scaleX(-1);
+  }
 }
 
 .words {
@@ -85,7 +159,9 @@
 @media (prefers-reduced-motion: reduce) {
   .lore,
   .book,
-  .mark {
+  .mark,
+  .leaf,
+  .lockup:hover .leaf {
     animation: none;
   }
   .lore {

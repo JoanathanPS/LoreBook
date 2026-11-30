@@ -231,7 +231,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  max-width: 20rem;
+  max-width: min(20rem, 100%);
   padding: 0.3rem 0.75rem 0.3rem 0.3rem;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -394,6 +394,17 @@
   }
   .left {
     display: none;
+  }
+  /* One swipeable row, so the suggestions don't cover the answer. */
+  .suggestions {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: -0.75rem;
+    padding-inline: 0.75rem;
+  }
+  .suggestions button {
+    flex-shrink: 0;
   }
   .wall {
     flex-direction: column;

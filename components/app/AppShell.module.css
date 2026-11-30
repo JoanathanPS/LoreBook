@@ -536,6 +536,9 @@
 .main {
   min-width: 0;
   position: relative;
+  /* Safety net: one wide child must never make the whole page pan sideways
+     on a phone. clip (not hidden) keeps position: sticky working. */
+  overflow-x: clip;
 }
 
 .reopen {
