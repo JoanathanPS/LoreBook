@@ -18,6 +18,8 @@ import { InviteButton } from "@/components/collab/InviteButton";
 import { DeleteCourseButton } from "@/components/library/DeleteCourseButton";
 import { DocumentLiveProvider } from "@/components/library/DocumentLiveProvider";
 import { LiveDocumentStatus } from "@/components/library/LiveDocumentStatus";
+import { ContributorBadge } from "@/components/library/ContributorBadge";
+import { loadCourseContributors } from "@/lib/collab/contributors";
 import { courseAccent } from "@/lib/study/course-accent";
 import styles from "./page.module.css";
 
@@ -47,13 +49,16 @@ export default async function LibraryPage() {
   const user = await getSessionUser(supabase);
   if (!user) redirect("/login");
 
-  const { data: courses, error: coursesError } = await supabase
-    .from("courses")
-    .select(
-      "id, name, user_id, documents(id, title, type, status, stage, progress, processing_started_at, error_message, user_id, document_chunks(count)), study_artifacts(id, kind, title, status, created_at)",
-    )
-    .order("created_at", { ascending: true })
-    .returns<CourseRow[]>();
+  const [{ data: courses, error: coursesError }, contributors] = await Promise.all([
+    supabase
+      .from("courses")
+      .select(
+        "id, name, user_id, documents(id, title, type, status, stage, progress, processing_started_at, error_message, user_id, document_chunks(count)), study_artifacts(id, kind, title, status, created_at)",
+      )
+      .order("created_at", { ascending: true })
+      .returns<CourseRow[]>(),
+    loadCourseContributors(supabase),
+  ]);
 
   if (coursesError) {
     // A courses row can genuinely exist while this query still fails (RLS
@@ -125,6 +130,8 @@ export default async function LibraryPage() {
                 const documents = course.documents ?? [];
                 const studyArtifacts = course.study_artifacts ?? [];
                 const isOwner = course.user_id === user.id;
+                const people = contributors.get(course.id);
+                const isGroupCourse = !isOwner || (people?.size ?? 0) > 1;
                 return (
                 <div
                   key={course.id}
@@ -180,6 +187,13 @@ export default async function LibraryPage() {
                           <FileText size={14} />
                           <span className={styles.docTitle}>{doc.title}</span>
                           <span className={styles.docType}>{doc.type}</span>
+                          {(isGroupCourse || doc.user_id !== user.id) && (
+                            <ContributorBadge
+                              uploaderId={doc.user_id}
+                              currentUserId={user.id}
+                              name={people?.get(doc.user_id) ?? null}
+                            />
+                          )}
                           <LiveDocumentStatus
                             initial={{
                               id: doc.id,

@@ -145,6 +145,23 @@ Everyone has "chat with your PDF". What nobody does well: **a course's shared, c
 
 Pitch: *"Your class's notes become one living book that cites itself and grades your answers like your professor would."*
 
+### Shared course lore (built)
+
+Sharing is scoped to a course group: the course owner plus the members who joined through an invite link. It is never public.
+
+**What the owner must run:** apply `supabase/migrations/0021_shared_course_lore.sql` once in the Supabase SQL editor, after 0001–0020. It is safe to re-run, and it ends with `notify pgrst, 'reload schema'` so the API picks up the new function signature. Until it is applied, the app keeps working as before: chat retrieval only finds your own uploads, members can't open classmates' files, and the library shows "added by a classmate" without names.
+
+What the migration does:
+
+- **Documents and chunks:** the owner and every member can read every document in the course, its chunks and its stored file. Only the uploader can rename, re-process or delete a document. Uploads are only accepted into a course you belong to, with the file in your own storage folder.
+- **Chunks are worker-only:** clients can no longer write `document_chunks`. The ingest worker (service role) is the only writer, so nobody can plant text that classmates will retrieve. A trigger also stops clients from setting `content_sha256` or marking a document `ready`.
+- **Retrieval:** `match_document_chunks` now searches every document in the course the caller can access and returns `uploader_id`. Copies of the same file uploaded by several members count once. A member who leaves keeps access to their own uploads only.
+- **Names:** `get_my_course_contributors()` returns display names (profile name, else the part of the email before `@`) of fellow group members only. It never returns email addresses.
+
+In the app: chat citations carry `uploaderId` and `addedByYou`; quiz, flashcard, summary and reel generation (`getCourseContext`) use every course document the user can see; the library shows "added by you" or "added by <name>" on documents in shared courses; and the ingest worker reuses a classmate's ready copy of the same file in the same course, so a lecture PDF is embedded once per course.
+
+The migration file ends with an access matrix (owner, member, outsider) written as SQL comments, for checking the policies in the SQL editor.
+
 ## Phase 6: launch readiness
 
 - Observability: Sentry or Vercel Observability on API routes, plus a `jobs` admin view.
