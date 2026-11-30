@@ -1,0 +1,126 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: color-mix(in oklab, var(--background) 70%, transparent);
+  backdrop-filter: blur(4px);
+  animation: fade 140ms var(--ease-out-expo);
+}
+
+.target {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  width: min(32rem, 100%);
+  padding: 3.5rem 1.5rem;
+  border: 2px dashed var(--primary);
+  border-radius: 1.5rem;
+  background: var(--card);
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+.target svg {
+  color: var(--primary);
+}
+
+.sheet {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 75;
+  width: min(26rem, calc(100vw - 2.5rem));
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background: var(--popover);
+  box-shadow: var(--shadow-float);
+  animation: rise 220ms var(--ease-out-expo);
+}
+
+.sheetHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.9375rem;
+}
+.sheetHead strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.close {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.close:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+
+.ask {
+  margin: 0 0 0.5rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.choices {
+  list-style: none;
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.choice:hover {
+  border-color: var(--line);
+}
+
+.swatch {
+  width: 0.875rem;
+  height: 0.25rem;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

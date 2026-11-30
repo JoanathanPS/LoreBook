@@ -47,7 +47,16 @@ function rejectReason(file: File): string | null {
  * the document and the ingest worker processes it in bounded steps; this
  * component just follows stage and progress over Supabase Realtime.
  */
-export function UploadDropzone({ courseId }: { courseId: string }) {
+export function UploadDropzone({
+  courseId,
+  initialFiles,
+  compact = false,
+}: {
+  courseId: string;
+  /** Files dropped elsewhere (e.g. anywhere on the library page) to upload right away. */
+  initialFiles?: File[];
+  compact?: boolean;
+}) {
   const router = useRouter();
   const seed = useLiveSeed();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -134,6 +143,15 @@ export function UploadDropzone({ courseId }: { courseId: string }) {
     }
   }
 
+  const startedRef = useRef(false);
+  useEffect(() => {
+    if (startedRef.current || !initialFiles?.length) return;
+    startedRef.current = true;
+    initialFiles.forEach((file) => void uploadOne(file));
+    // uploadOne is stable for this mount; run once for the dropped files.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFiles]);
+
   function removeItem(key: string) {
     setItems((prev) => prev.filter((it) => it.key !== key));
   }
@@ -151,11 +169,12 @@ export function UploadDropzone({ courseId }: { courseId: string }) {
           checked={isExamPaper}
           onChange={(e) => setIsExamPaper(e.target.checked)}
         />
-        Mark as past exam paper (feeds the Exam Predictor)
+        This is a past exam paper (sharpens the forecast)
       </label>
       <div
         className={styles.dropzone}
         data-active={dragOver}
+        data-compact={compact}
         onClick={() => inputRef.current?.click()}
         onDragOver={(e) => {
           e.preventDefault();

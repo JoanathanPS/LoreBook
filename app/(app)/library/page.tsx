@@ -1,74 +1,44 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { FileText, MessageSquare, Share2, Target } from "lucide-react";
+import { ChevronRight, Plus, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
 import { createCourse } from "@/lib/actions/courses";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { PageHeading } from "@/components/ui/Marginalia";
-import { LibraryUploadLead } from "@/components/library/LibraryUploadLead";
-import { Volume } from "@/components/library/Volume";
-import { ArtifactGenerator } from "@/components/library/ArtifactGenerator";
-import { StudyArtifactsList, type ArtifactItem } from "@/components/library/StudyArtifactsList";
-import { InviteButton } from "@/components/collab/InviteButton";
-import { DeleteCourseButton } from "@/components/library/DeleteCourseButton";
-import { DocumentLiveProvider } from "@/components/library/DocumentLiveProvider";
-import { LiveDocumentStatus } from "@/components/library/LiveDocumentStatus";
-import { ContributorBadge } from "@/components/library/ContributorBadge";
 import { loadCourseContributors } from "@/lib/collab/contributors";
 import { averageMasteryByCourse, type CourseMasteryRow } from "@/lib/study/course-mastery";
+import { courseLineVar } from "@/lib/course-color";
+import { DepotDrop } from "@/components/library/DepotDrop";
 import styles from "./page.module.css";
-
-interface DocumentRow {
-  id: string;
-  title: string;
-  type: string;
-  status: string;
-  stage: string | null;
-  progress: number | null;
-  processing_started_at: string | null;
-  error_message: string | null;
-  user_id: string;
-  created_at: string | null;
-  document_chunks: { count: number }[];
-}
 
 interface CourseRow {
   id: string;
   name: string;
   user_id: string;
   created_at: string | null;
-  documents: DocumentRow[] | null;
-  study_artifacts: ArtifactItem[] | null;
+  documents: { id: string; status: string; created_at: string | null }[] | null;
 }
 
-function time(value: string | null | undefined): number {
-  return value ? new Date(value).getTime() || 0 : 0;
+function when(ms: number): string {
+  if (!ms) return "Not opened yet";
+  const days = Math.floor((Date.now() - ms) / 86_400_000);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days < 7) return `${days} days ago`;
+  return new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
 
-/** The volume most recently written into: newest document, else newest course. */
-function mostRecentCourseId(courses: CourseRow[]): string | null {
-  let best: { id: string; at: number } | null = null;
-  for (const c of courses) {
-    const newestDoc = Math.max(0, ...(c.documents ?? []).map((d) => time(d.created_at)));
-    const at = Math.max(newestDoc, time(c.created_at));
-    if (!best || at > best.at) best = { id: c.id, at };
-  }
-  return best?.id ?? null;
-}
+const t = (v: string | null | undefined) => (v ? new Date(v).getTime() || 0 : 0);
 
+/** The Depot: every course (line) you ride, and where to drop new material. */
 export default async function LibraryPage() {
   const supabase = await createClient();
   const user = await getSessionUser(supabase);
   if (!user) redirect("/login");
 
-  const [{ data: courses, error: coursesError }, { data: masteryRows }, contributors] = await Promise.all([
+  const [{ data: courses, error }, { data: masteryRows }, { data: threads }, contributors] = await Promise.all([
     supabase
       .from("courses")
-      .select(
-        "id, name, user_id, created_at, documents(id, title, type, status, stage, progress, processing_started_at, error_message, user_id, created_at, document_chunks(count)), study_artifacts(id, kind, title, status, created_at)",
-      )
+      .select("id, name, user_id, created_at, documents(id, status, created_at)")
       .order("created_at", { ascending: true })
       .returns<CourseRow[]>(),
     supabase
@@ -76,194 +46,102 @@ export default async function LibraryPage() {
       .select("score, concepts!inner(course_id)")
       .eq("user_id", user.id)
       .returns<CourseMasteryRow[]>(),
+    supabase.from("chat_threads").select("course_id, updated_at").eq("user_id", user.id),
     loadCourseContributors(supabase),
   ]);
 
-  if (coursesError) {
-    // A courses row can genuinely exist while this query still fails (RLS
-    // policy error, bad migration state, etc.) — showing the empty state
-    // in that case hides a real problem, so surface it instead.
-    console.error("[library] failed to load courses:", coursesError);
+  const list = courses ?? [];
+  const mastery = averageMasteryByCourse(masteryRows);
+  const lastChat = new Map<string, number>();
+  for (const th of threads ?? []) {
+    lastChat.set(th.course_id, Math.max(lastChat.get(th.course_id) ?? 0, t(th.updated_at)));
   }
 
-  const courseList = courses ?? [];
-  const masteryByCourse = averageMasteryByCourse(masteryRows);
-  const defaultCourseId = mostRecentCourseId(courseList);
+  const rows = list
+    .map((c) => {
+      const docs = c.documents ?? [];
+      const last = Math.max(lastChat.get(c.id) ?? 0, ...docs.map((d) => t(d.created_at)));
+      return {
+        ...c,
+        docs,
+        ready: docs.filter((d) => d.status === "ready").length,
+        working: docs.filter((d) => d.status !== "ready" && d.status !== "error").length,
+        failed: docs.filter((d) => d.status === "error").length,
+        last,
+        people: contributors.get(c.id)?.size ?? 1,
+        mastery: mastery.get(c.id) ?? null,
+      };
+    })
+    .sort((a, b) => b.last - a.last || t(b.created_at) - t(a.created_at));
 
   return (
-    <>
-      <div className={styles.wrap}>
+    <div className={styles.page}>
+      <header className={styles.head}>
+        <div>
+          <h1 className={styles.title}>The Depot</h1>
+          <p className={styles.sub}>Every course you&rsquo;re riding, and its sources. Drop files anywhere on this page to add them.</p>
+        </div>
+        <form action={createCourse} className={styles.newCourse}>
+          <input name="name" placeholder="New course name" aria-label="New course name" required className={styles.input} />
+          <button type="submit" className={styles.primary}>
+            <Plus size={16} /> New course
+          </button>
+        </form>
+      </header>
 
-        <DocumentLiveProvider userId={user.id}>
-          <main className={styles.main}>
-            <PageHeading
-              title="Library"
-              lede="Each course keeps its own material. Drop in slides, notes or lecture recordings and LoreBook reads them, so every answer can cite them."
-            />
+      {error ? (
+        <p className={styles.error} role="alert">
+          Couldn&rsquo;t load your courses. Refresh, and if it keeps happening, check the database migrations.
+        </p>
+      ) : rows.length === 0 ? (
+        <section className={styles.empty}>
+          <h2>No lines yet</h2>
+          <p>Name a course you&rsquo;re studying above. Then drop its slides, notes or recordings in, and ask away.</p>
+        </section>
+      ) : (
+        <ul className={styles.list}>
+          {rows.map((c) => (
+            <li key={c.id}>
+              <Link
+                href={`/course/${c.id}`}
+                className={styles.row}
+                style={{ "--line": courseLineVar(c.id) } as React.CSSProperties}
+              >
+                <span className={styles.bar} aria-hidden />
+                <span className={styles.main}>
+                  <span className={styles.name}>
+                    {c.name}
+                    {c.user_id !== user.id && <span className={styles.tag}>Shared</span>}
+                  </span>
+                  <span className={styles.meta}>
+                    {c.docs.length === 0
+                      ? "No sources yet"
+                      : `${c.ready} ${c.ready === 1 ? "source" : "sources"}`}
+                    {c.working > 0 && <span className={styles.working}> · {c.working} reading</span>}
+                    {c.failed > 0 && <span className={styles.failed}> · {c.failed} failed</span>}
+                    {c.people > 1 && (
+                      <>
+                        {" · "}
+                        <Users size={12} aria-hidden /> {c.people}
+                      </>
+                    )}
+                  </span>
+                </span>
+                <span className={styles.mastery} aria-label={c.mastery === null ? "Not started" : `${Math.round(c.mastery * 100)}% mastered`}>
+                  <span className={styles.track}>
+                    <span className={styles.fill} style={{ width: `${Math.round((c.mastery ?? 0) * 100)}%` }} />
+                  </span>
+                  <span className={styles.pct}>{c.mastery === null ? "–" : `${Math.round(c.mastery * 100)}%`}</span>
+                </span>
+                <span className={styles.when}>{when(c.last)}</span>
+                <ChevronRight size={18} className={styles.chev} aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
 
-            {coursesError ? (
-              <div className={styles.empty} role="alert">
-                Couldn&rsquo;t load your courses ({coursesError.message}). If you can see
-                rows in the Supabase table editor but not here, your database is
-                likely missing a migration — check that every file in
-                supabase/migrations has been run, especially 0009_fix_rls_recursion.sql.
-              </div>
-            ) : courseList.length === 0 || !defaultCourseId ? (
-              // No courses yet: starting one is the only thing to do here.
-              <section className={styles.firstVolume} aria-labelledby="first-volume-heading">
-                <h2 id="first-volume-heading" className={styles.firstVolumeTitle}>
-                  Start your first course
-                </h2>
-                <p className={styles.firstVolumeText}>
-                  Name it after the course you&rsquo;re studying. You&rsquo;ll add its material next.
-                </p>
-                <form action={createCourse} className={styles.createFormLead}>
-                  <Input name="name" placeholder="e.g. Thermodynamics" aria-label="Course name" required />
-                  <Button type="submit">Create course</Button>
-                </form>
-              </section>
-            ) : (
-              <LibraryUploadLead
-                courses={courseList.map((c) => ({ id: c.id, name: c.name }))}
-                defaultCourseId={defaultCourseId}
-              />
-            )}
-
-            {!coursesError && courseList.length > 0 && (
-              <section className={styles.shelf} aria-labelledby="shelf-heading">
-                <div className={styles.shelfHead}>
-                  <h2 id="shelf-heading" className={styles.shelfTitle}>
-                    Courses
-                  </h2>
-                  <form action={createCourse} className={styles.createForm}>
-                    <Input name="name" placeholder="New course name" aria-label="New course name" required />
-                    <Button type="submit" variant="outline">
-                      Add course
-                    </Button>
-                  </form>
-                </div>
-
-                <ul className={styles.volumes}>
-                  {courseList.map((course) => {
-                    const documents = course.documents ?? [];
-                    const studyArtifacts = course.study_artifacts ?? [];
-                    const isOwner = course.user_id === user.id;
-                    const people = contributors.get(course.id);
-                    const isGroupCourse = !isOwner || (people?.size ?? 0) > 1;
-                    const inProgress = documents.some((d) => d.status !== "ready" && d.status !== "error");
-
-                    return (
-                      <Volume
-                        key={course.id}
-                        as="li"
-                        courseId={course.id}
-                        name={course.name}
-                        href={`/chat/${course.id}`}
-                        documentCount={documents.length}
-                        mastery={masteryByCourse.get(course.id) ?? null}
-                        badge={!isOwner ? "Shared" : null}
-                        actions={
-                          <>
-                            <Button
-                              render={<Link href={`/chat/${course.id}`} />}
-                              nativeButton={false}
-                              variant="outline"
-                              size="sm"
-                            >
-                              <MessageSquare size={14} />
-                              Ask
-                            </Button>
-                            <Button
-                              render={<Link href={`/graph/${course.id}`} />}
-                              nativeButton={false}
-                              variant="ghost"
-                              size="sm"
-                            >
-                              <Share2 size={14} />
-                              Map
-                            </Button>
-                            <Button
-                              render={<Link href={`/predict/${course.id}`} />}
-                              nativeButton={false}
-                              variant="ghost"
-                              size="sm"
-                            >
-                              <Target size={14} />
-                              Predict
-                            </Button>
-                          </>
-                        }
-                      >
-                        <details className={styles.details} open={inProgress || undefined}>
-                          <summary className={styles.summary}>
-                            Documents and study tools
-                          </summary>
-
-                          <div className={styles.detailsBody}>
-                            {documents.length > 0 ? (
-                              <div className={styles.docList}>
-                                {documents.map((doc) => (
-                                  <div key={doc.id} className={styles.docRow}>
-                                    <FileText size={14} aria-hidden="true" />
-                                    <span className={styles.docTitle}>{doc.title}</span>
-                                    <span className={styles.docType}>{doc.type}</span>
-                                    {(isGroupCourse || doc.user_id !== user.id) && (
-                                      <ContributorBadge
-                                        uploaderId={doc.user_id}
-                                        currentUserId={user.id}
-                                        name={people?.get(doc.user_id) ?? null}
-                                      />
-                                    )}
-                                    <LiveDocumentStatus
-                                      initial={{
-                                        id: doc.id,
-                                        status: doc.status,
-                                        stage: doc.stage,
-                                        progress: doc.progress ?? 0,
-                                        error_message: doc.error_message,
-                                        processing_started_at: doc.processing_started_at,
-                                      }}
-                                      title={doc.title}
-                                      chunkCount={doc.document_chunks[0]?.count ?? 0}
-                                      canManage={doc.user_id === user.id}
-                                    />
-                                  </div>
-                                ))}
-                              </div>
-                            ) : (
-                              <p className={styles.noDocs}>
-                                Nothing bound in yet. Choose this volume in &ldquo;Add material&rdquo; above and drop a file.
-                              </p>
-                            )}
-
-                            <div className={styles.studySection}>
-                              <h4 className={styles.studyLabel}>Study tools</h4>
-                              <ArtifactGenerator courseId={course.id} courseName={course.name} />
-                              <StudyArtifactsList
-                                artifacts={[...studyArtifacts].sort(
-                                  (a, b) => time(b.created_at) - time(a.created_at),
-                                )}
-                                isOwner={isOwner}
-                              />
-                            </div>
-
-                            {isOwner && (
-                              <div className={styles.manage}>
-                                <InviteButton courseId={course.id} />
-                                <DeleteCourseButton courseId={course.id} courseName={course.name} />
-                              </div>
-                            )}
-                          </div>
-                        </details>
-                      </Volume>
-                    );
-                  })}
-                </ul>
-              </section>
-            )}
-          </main>
-        </DocumentLiveProvider>
-      </div>
-    </>
+      {rows.length > 0 && <DepotDrop courses={rows.map((c) => ({ id: c.id, name: c.name }))} />}
+    </div>
   );
 }

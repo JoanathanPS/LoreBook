@@ -1,0 +1,207 @@
+.page {
+  width: min(60rem, 100% - 2.5rem);
+  margin: 0 auto;
+  padding: 2rem 0 4rem;
+}
+
+.head {
+  position: relative;
+  padding-top: 1.25rem;
+  margin-bottom: 2rem;
+}
+
+/* The course's line, drawn across the top of its hub. */
+.lineMark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4.5rem;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.875rem, 1.4rem + 1.6vw, 2.5rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.sub {
+  margin: 0.375rem 0 0;
+  color: var(--muted-foreground);
+}
+
+.ask {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.75rem;
+  padding: 0 1.125rem;
+  border-radius: 999px;
+  background: var(--line);
+  color: var(--background);
+  font-weight: 650;
+  text-decoration: none;
+  transition: transform var(--duration-fast) var(--ease-spring);
+}
+.ask:hover {
+  transform: translateY(-1px);
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+.tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.25rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+.tool:hover {
+  border-color: var(--line);
+}
+.tool svg {
+  color: var(--line);
+}
+
+.section {
+  margin-top: 2.5rem;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.875rem;
+}
+.sectionHead h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+
+.count {
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+}
+
+.table {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+  overflow: hidden;
+}
+
+.docRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.875rem;
+  padding: 0.75rem 1rem;
+}
+.docRow + .docRow {
+  border-top: 1px solid var(--border);
+}
+
+.docIcon {
+  color: var(--line);
+  flex-shrink: 0;
+}
+
+.docTitle {
+  flex: 1;
+  min-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--foreground);
+  font-weight: 550;
+  text-decoration: none;
+}
+.docTitle:hover {
+  text-decoration: underline;
+}
+
+.docType {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+
+.docStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.hint {
+  margin: 0.75rem 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+}
+
+.people {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+}
+.people li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.875rem 0.375rem 0.375rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.875rem;
+}
+
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--line) 18%, transparent);
+  color: color-mix(in oklab, var(--line) 75%, var(--foreground));
+  font-weight: 700;
+  font-size: 0.8125rem;
+}
+
+.ownerTag {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+
+.danger {
+  margin-top: 3.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+}

@@ -52,7 +52,7 @@ export function useShell(): ShellContextValue {
   );
 }
 
-const COURSE_ROUTE = /^\/(chat|plan|grade|graph|predict|study)\/([0-9a-f-]{36})(?:\/([0-9a-f-]{36}))?/i;
+const COURSE_ROUTE = /^\/(chat|course|grade|graph|predict|study)\/([0-9a-f-]{36})(?:\/([0-9a-f-]{36}))?/i;
 const LAST_COURSE_KEY = "lb-last-course";
 const RAIL_KEY = "lb-rail";
 /** Stops shown per course before "Show all". */
@@ -247,7 +247,7 @@ export function AppShell({
                   >
                     <ChevronRight size={14} />
                   </button>
-                  <Link href={`/chat/${course.id}`} className={styles.lineName} title={course.name}>
+                  <Link href={`/course/${course.id}`} className={styles.lineName} title={course.name}>
                     <span className={styles.lineSwatch} aria-hidden />
                     <span className={styles.truncate}>{course.name}</span>
                   </Link>
@@ -300,7 +300,7 @@ export function AppShell({
           <>
             <p className={styles.sectionLabel}>This course</p>
             <ul className={styles.tools}>
-              <ToolLink href={`/plan/${activeCourse}`} icon={<CalendarCheck size={16} />} label="Exam plan" active={isActive(`/plan/${activeCourse}`)} />
+              
               <ToolLink href={`/grade/${activeCourse}`} icon={<PenLine size={16} />} label="Grade an answer" active={isActive(`/grade/${activeCourse}`)} />
               <ToolLink href={`/graph/${activeCourse}`} icon={<Network size={16} />} label="Concept map" active={isActive(`/graph/${activeCourse}`)} />
               <ToolLink href={`/predict/${activeCourse}`} icon={<Target size={16} />} label="Exam predictor" active={isActive(`/predict/${activeCourse}`)} />
@@ -311,6 +311,7 @@ export function AppShell({
         <p className={styles.sectionLabel}>Workspace</p>
         <ul className={styles.tools}>
           <ToolLink href="/library" icon={<LibraryBig size={16} />} label="Library" active={isActive("/library")} />
+          <ToolLink href="/plan" icon={<CalendarCheck size={16} />} label="Exam plan" active={isActive("/plan")} />
           <ToolLink href="/dashboard" icon={<BarChart3 size={16} />} label="Progress" active={isActive("/dashboard")} />
         </ul>
       </div>
