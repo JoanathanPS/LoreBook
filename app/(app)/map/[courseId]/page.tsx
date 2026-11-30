@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
 import { loadLineMap } from "@/lib/study/line-map";
+import { buildForecast } from "@/lib/study/forecast";
 import { LineMap } from "@/components/map/LineMap";
 
 export default async function LineMapPage({ params }: { params: Promise<{ courseId: string }> }) {
@@ -10,16 +11,24 @@ export default async function LineMapPage({ params }: { params: Promise<{ course
   const user = await getSessionUser(supabase);
   if (!user) redirect("/login");
 
-  const [{ data: course }, stations, { count: readyDocs }] = await Promise.all([
+  const [{ data: course }, stations, { data: docs }] = await Promise.all([
     supabase.from("courses").select("id, name").eq("id", courseId).maybeSingle(),
     loadLineMap(supabase, courseId, user.id),
-    supabase
-      .from("documents")
-      .select("id", { count: "exact", head: true })
-      .eq("course_id", courseId)
-      .eq("status", "ready"),
+    supabase.from("documents").select("id, is_exam_paper").eq("course_id", courseId).eq("status", "ready"),
   ]);
   if (!course) notFound();
 
-  return <LineMap courseId={course.id} courseName={course.name} stations={stations} readyDocs={readyDocs ?? 0} />;
+  const ready = docs ?? [];
+  const papers = ready.filter((d) => d.is_exam_paper).length;
+  const forecast = stations.length ? buildForecast(stations, ready.length - papers, papers) : undefined;
+
+  return (
+    <LineMap
+      courseId={course.id}
+      courseName={course.name}
+      stations={stations}
+      readyDocs={ready.length}
+      forecast={forecast}
+    />
+  );
 }

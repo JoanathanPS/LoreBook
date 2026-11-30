@@ -8,7 +8,7 @@ import { TryApp } from "@/components/try/TryApp";
 
 export const metadata: Metadata = {
   title: "Try LoreBook · no sign-up",
-  description: "Explore a sample course: cited answers, a line map of its topics, and an exam forecast.",
+  description: "Explore a sample course: cited answers and a line map of its topics with an exam forecast.",
 };
 
 export const dynamic = "force-dynamic";

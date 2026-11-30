@@ -40,7 +40,7 @@ function stopHref(s: Stop): string {
     const q = s.stage === "learn" ? `Teach me ${s.name} from my course material.` : `Quiz me on ${s.name}.`;
     return `/chat/${s.courseId}?q=${encodeURIComponent(q)}${s.stage === "learn" ? "" : "&tutor=1"}`;
   }
-  return `/forecast/${s.courseId}`;
+  return `/map/${s.courseId}`;
 }
 
 export function Timetable({ courses }: { courses: TimetableCourseData[] }) {
@@ -103,7 +103,7 @@ export function Timetable({ courses }: { courses: TimetableCourseData[] }) {
               Today&rsquo;s route
             </h2>
             {todayStops.length === 0 ? (
-              <p className={styles.muted}>Nothing scheduled today. Rest, or get ahead on the forecast.</p>
+              <p className={styles.muted}>Nothing scheduled today. Rest, or get ahead on the line map.</p>
             ) : (
               <ol className={styles.route}>
                 {todayStops.map((s, i) => (

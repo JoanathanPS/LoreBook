@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { CalendarCheck, FileText, MessageSquare, Network, Swords, Target } from "lucide-react";
+import { CalendarCheck, FileText, MessageSquare, Network, Swords } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
 import { loadCourseContributors } from "@/lib/collab/contributors";
@@ -102,9 +102,6 @@ export default async function CourseHubPage({ params }: { params: Promise<{ id: 
         <nav className={styles.tools} aria-label="Course tools">
           <Link href={`/map/${course.id}`} className={styles.tool}>
             <Network size={15} /> Line map
-          </Link>
-          <Link href={`/forecast/${course.id}`} className={styles.tool}>
-            <Target size={15} /> Departures
           </Link>
           <Link href="/plan" className={styles.tool}>
             <CalendarCheck size={15} /> Timetable

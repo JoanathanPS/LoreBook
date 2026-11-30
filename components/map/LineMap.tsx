@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, FileText, GraduationCap, MessageSquare, RefreshCw, X } from "lucide-react";
 import type { Station } from "@/lib/study/line-map";
+import type { Forecast, ForecastRow } from "@/lib/study/forecast";
+import { MockPaper } from "./MockPaper";
 import { courseLineVar } from "@/lib/course-color";
 import { loadingLines } from "@/components/chat/loading-lines";
 import styles from "./LineMap.module.css";
@@ -15,6 +17,9 @@ const WEIGHT_LABEL = ["", "Rarely examined", "Sometimes examined", "Often examin
 function fillOf(m: number | null): number {
   return m == null ? 0 : Math.max(0, Math.min(1, (m - 0.3) / 0.6));
 }
+
+const STATUS: Record<ForecastRow["status"], string> = { study: "Study now", review: "Review", ready: "Ready" };
+const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 function stateOf(m: number | null): string {
   if (m == null) return "Not started";
@@ -28,12 +33,15 @@ export function LineMap({
   courseName,
   stations: initial,
   readyDocs,
+  forecast,
   demo = false,
 }: {
   courseId: string;
   courseName: string;
   stations: Station[];
   readyDocs: number;
+  /** How likely each station is on the exam, and what to study first. */
+  forecast?: Forecast;
   /** Signed-out demo: read-only, actions point to sign-up. */
   demo?: boolean;
 }) {
@@ -46,6 +54,10 @@ export function LineMap({
   useEffect(() => setStations(initial), [initial]);
 
   const active = stations.find((s) => s.id === selected) ?? null;
+  const rowOf = new Map((forecast?.rows ?? []).map((r) => [r.station.id, r]));
+  const activeRow = active ? rowOf.get(active.id) : undefined;
+  // The forecast's "study now" list, most urgent first: where to start today.
+  const studyFirst = (forecast?.rows ?? []).filter((r) => r.status === "study").slice(0, 3);
   const mastered = stations.filter((s) => (s.mastery ?? 0) >= 0.8).length;
 
   async function build() {
@@ -78,7 +90,7 @@ export function LineMap({
           <h1 className={styles.title}>Line map</h1>
           <p className={styles.sub}>
             {stations.length
-              ? `${courseName}, station by station. ${mastered} of ${stations.length} mastered.`
+              ? `${courseName}, station by station: how likely each topic is on the exam, and how ready you are. ${mastered} of ${stations.length} mastered.`
               : `${courseName}, drawn as a line: main topics in learning order, filled in as you master them.`}
           </p>
         </div>
@@ -122,6 +134,32 @@ export function LineMap({
           )}
         </section>
       ) : (
+        <>
+        {forecast && (
+          <div className={styles.forecastBar}>
+            {studyFirst.length > 0 && (
+              <div className={styles.studyFirst}>
+                <span className={styles.studyLabel}>Study first</span>
+                {studyFirst.map((r) => (
+                  <button
+                    key={r.station.id}
+                    type="button"
+                    className={styles.studyChip}
+                    data-selected={r.station.id === selected}
+                    onClick={() => setSelected(r.station.id)}
+                  >
+                    {r.station.name} <span>{pct(r.likelihood)}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <p className={styles.confidence} data-level={forecast.confidence}>
+              {forecast.confidence === "low"
+                ? "Likelihood comes from your material and the course outline. Add a past exam paper in the course hub to sharpen it."
+                : `Likelihood sharpened by ${forecast.examPapers} past ${forecast.examPapers === 1 ? "paper" : "papers"}.`}
+            </p>
+          </div>
+        )}
         <div className={styles.layout} data-open={!!active}>
           <div className={styles.scroller}>
             <ol className={styles.line}>
@@ -146,7 +184,16 @@ export function LineMap({
                       </span>
                       <span className={styles.stationName}>{s.name}</span>
                       <span className={styles.stationMeta}>
-                        {stateOf(s.mastery)}
+                        {rowOf.get(s.id) ? (
+                          <>
+                            <span className={styles.likely}>{pct(rowOf.get(s.id)!.likelihood)} likely</span>
+                            <span className={styles.status} data-status={rowOf.get(s.id)!.status}>
+                              {STATUS[rowOf.get(s.id)!.status]}
+                            </span>
+                          </>
+                        ) : (
+                          stateOf(s.mastery)
+                        )}
                         {s.examHits > 0 && <span className={styles.examTag}>in {s.examHits} past {s.examHits === 1 ? "paper" : "papers"}</span>}
                       </span>
                     </button>
@@ -187,9 +234,18 @@ export function LineMap({
                 </div>
                 <div>
                   <dt>Exam</dt>
-                  <dd>{WEIGHT_LABEL[active.examWeight]}</dd>
+                  <dd>
+                    {activeRow ? `${pct(activeRow.likelihood)} likely · ${STATUS[activeRow.status]}` : WEIGHT_LABEL[active.examWeight]}
+                  </dd>
                 </div>
               </dl>
+              {activeRow && activeRow.reasons.length > 0 && (
+                <ul className={styles.reasons}>
+                  {activeRow.reasons.map((why) => (
+                    <li key={why}>{why}</li>
+                  ))}
+                </ul>
+              )}
 
               <div className={styles.actions}>
                 <Link href={ask(`Explain ${active.name} using my course material.`)} className={styles.primary}>
@@ -259,6 +315,8 @@ export function LineMap({
             </aside>
           )}
         </div>
+        {forecast && <MockPaper courseId={courseId} courseName={courseName} demo={demo} />}
+        </>
       )}
     </div>
   );

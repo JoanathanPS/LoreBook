@@ -20,7 +20,6 @@ import {
   Settings,
   SquarePen,
   Swords,
-  Target,
   Trash2,
 } from "lucide-react";
 import type { ShellCourse, ShellThread } from "@/lib/shell/load-shell";
@@ -304,7 +303,6 @@ export function AppShell({
               
               <ToolLink href={`/grade/${activeCourse}`} icon={<PenLine size={16} />} label="Grade an answer" active={isActive(`/grade/${activeCourse}`)} />
               <ToolLink href={`/map/${activeCourse}`} icon={<Network size={16} />} label="Line map" active={isActive(`/map/${activeCourse}`)} />
-              <ToolLink href={`/forecast/${activeCourse}`} icon={<Target size={16} />} label="Exam forecast" active={isActive(`/forecast/${activeCourse}`)} />
             </ul>
           </>
         )}

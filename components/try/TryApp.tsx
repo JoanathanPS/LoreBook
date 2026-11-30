@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { ArrowUp, Map as MapIcon, MessageSquare, Square, Target } from "lucide-react";
+import { ArrowUp, Map as MapIcon, MessageSquare, Square } from "lucide-react";
 import type { Station } from "@/lib/study/line-map";
 import type { Forecast } from "@/lib/study/forecast";
 import type { DemoSample } from "@/lib/demo";
@@ -13,11 +13,10 @@ import { BrandMark } from "@/components/brand/Logo";
 import { ThemeToggle } from "@/components/app/ThemeToggle";
 import { SimpleMarkdown } from "@/components/study/SimpleMarkdown";
 import { LineMap } from "@/components/map/LineMap";
-import { ForecastBoard } from "@/components/forecast/ForecastBoard";
 import { loadingLines } from "@/components/chat/loading-lines";
 import styles from "./TryApp.module.css";
 
-type Tab = "ask" | "map" | "forecast";
+type Tab = "ask" | "map";
 
 interface Source {
   index: number;
@@ -123,9 +122,6 @@ export function TryApp({
             <button type="button" data-active={tab === "map"} onClick={() => setTab("map")}>
               <MapIcon size={16} /> Line map
             </button>
-            <button type="button" data-active={tab === "forecast"} onClick={() => setTab("forecast")}>
-              <Target size={16} /> Departures
-            </button>
           </nav>
           <p className={styles.label}>Sources</p>
           <ul className={styles.sources}>
@@ -228,10 +224,14 @@ export function TryApp({
           )}
 
           {tab === "map" && (
-            <LineMap courseId={courseId} courseName={courseName} stations={stations} readyDocs={sourceTitles.length} demo />
-          )}
-          {tab === "forecast" && (
-            <ForecastBoard courseId={courseId} courseName={courseName} forecast={forecast} hasSources demo />
+            <LineMap
+              courseId={courseId}
+              courseName={courseName}
+              stations={stations}
+              readyDocs={sourceTitles.length}
+              forecast={forecast}
+              demo
+            />
           )}
         </main>
       </div>

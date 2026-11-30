@@ -186,7 +186,7 @@ export default async function DashboardPage() {
   const practiseHref = recent
     ? practise
       ? artifactHref(practise.kind, practise.id)
-      : `/forecast/${recent.id}`
+      : `/map/${recent.id}`
     : null;
   const otherCourses = courses.filter((c) => c.id !== recent?.id).slice(0, 4);
   const recentDocs = recent?.documents?.[0]?.count ?? 0;
