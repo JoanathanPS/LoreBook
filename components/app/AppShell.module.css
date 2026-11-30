@@ -66,10 +66,6 @@
   border-radius: var(--radius-md);
 }
 
-.mark {
-  color: var(--primary);
-  flex-shrink: 0;
-}
 
 .brandName {
   font-weight: 700;

@@ -55,7 +55,5 @@
 }
 
 .mark {
-  height: 1.75rem;
-  width: auto;
-  opacity: 0.85;
+  font-size: 1.125rem;
 }

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import { Lockup } from "@/components/brand/Logo";
 import { ArrowRight, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import styles from "./Hero.module.css";
@@ -13,14 +13,9 @@ export function Hero() {
         </span>
 
         <div className={styles.logoWrap} data-anim="headline">
-          <Image
-            src="/brand/lore-header-v2.png"
-            alt="LoreBook"
-            width={450}
-            height={160}
-            priority
-            className={styles.mainLogo}
-          />
+          <h1 className={styles.mainLogo}>
+            <Lockup />
+          </h1>
         </div>
 
         <p className={styles.subhead} data-anim="fade-up">

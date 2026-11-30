@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { Lockup } from "@/components/brand/Logo";
 import styles from "./Footer.module.css";
 
 const COLUMNS = [
@@ -55,13 +55,7 @@ export function Footer() {
         </div>
 
         <div className={styles.colophon}>
-          <Image
-            src="/brand/lore-header-v2.png"
-            alt="LoreBook"
-            width={85}
-            height={24}
-            className={styles.mark}
-          />
+          <Lockup className={styles.mark} />
           <span>© {year} LoreBook — free for every classroom.</span>
         </div>
       </div>

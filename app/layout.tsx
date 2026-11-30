@@ -26,8 +26,9 @@ const fraunces = localFont({
   ],
 });
 
-// Runs before first paint so the saved or system theme never flashes.
-const themeScript = `try{var t=localStorage.getItem("lb-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";if(t==="dark")document.documentElement.classList.add("dark")}catch(e){}`;
+// Light is the default; dark only when chosen with the toggle. Runs before
+// first paint so a saved dark choice never flashes light.
+const themeScript = `try{if(localStorage.getItem("lb-theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}`;
 
 export const metadata: Metadata = {
   title: "LoreBook — AI-powered study workspace for engineering students",
@@ -48,10 +49,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f6f3" },
-    { media: "(prefers-color-scheme: dark)", color: "#121316" },
-  ],
+  themeColor: "#f7f6f3",
 };
 
 export default function RootLayout({

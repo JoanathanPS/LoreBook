@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import { Lockup } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import styles from "./Nav.module.css";
 
@@ -13,14 +13,7 @@ export function Nav() {
     <header className={styles.nav}>
       <div className={styles.inner}>
         <Link href="/" className={styles.brand}>
-          <Image
-            src="/brand/lore-header-v2.png"
-            alt="LoreBook"
-            width={150}
-            height={40}
-            priority
-            className={styles.logoImg}
-          />
+          <Lockup className={styles.logoImg} />
         </Link>
 
         <nav className={styles.links}>
