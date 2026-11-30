@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { detectDocumentType } from "@/lib/ingest/detect-type";
 import { enqueueDocument, workerConfigured } from "@/lib/ingest/enqueue";
 import { kickIngest } from "@/lib/ingest/worker";
+import { MAX_MEDIA_BYTES, mediaTooLargeMessage } from "@/lib/ingest/limits";
+import { enforceQuota } from "@/lib/quota";
 
 // The request itself returns as soon as the document is queued. maxDuration
 // covers the after() kick that starts processing straight away, so small
@@ -20,6 +22,28 @@ async function enqueueAndKick(supabase: SupabaseClient, request: Request, docume
   } else {
     console.warn("[upload] SUPABASE_SERVICE_ROLE_KEY missing: document queued but no worker can run.");
   }
+}
+
+/**
+ * Size of an object the browser already uploaded, read from Storage metadata.
+ * Returns null when it can't be read, in which case the worker's own check
+ * still stops oversized media before transcription.
+ */
+async function storedObjectSize(supabase: SupabaseClient, storagePath: string): Promise<number | null> {
+  const slash = storagePath.lastIndexOf("/");
+  const folder = storagePath.slice(0, slash);
+  const name = storagePath.slice(slash + 1);
+  const { data, error } = await supabase.storage.from("documents").list(folder, { search: name });
+  if (error || !data) return null;
+  const size = (data.find((o) => o.name === name)?.metadata as { size?: number } | undefined)?.size;
+  return typeof size === "number" ? size : null;
+}
+
+/** Deletes a file the browser uploaded for a request we're rejecting. */
+async function removeOrphan(supabase: SupabaseClient, userId: string, storagePath: string) {
+  if (!storagePath.startsWith(`${userId}/`)) return;
+  const { error } = await supabase.storage.from("documents").remove([storagePath]);
+  if (error) console.warn("[upload] could not remove rejected file:", error.message);
 }
 
 export async function POST(request: Request) {
@@ -49,10 +73,25 @@ export async function POST(request: Request) {
 
       const type = detectDocumentType(title);
       if (!type) {
+        await removeOrphan(supabase, user.id, storagePath);
         return NextResponse.json(
           { error: `Unsupported file type: ${title.split(".").pop()}` },
           { status: 400 },
         );
+      }
+
+      if (type === "audio" || type === "video") {
+        const size = await storedObjectSize(supabase, storagePath);
+        if (size !== null && size > MAX_MEDIA_BYTES) {
+          await removeOrphan(supabase, user.id, storagePath);
+          return NextResponse.json({ error: mediaTooLargeMessage(size) }, { status: 413 });
+        }
+      }
+
+      const limited = await enforceQuota(supabase, "upload");
+      if (limited) {
+        await removeOrphan(supabase, user.id, storagePath);
+        return limited;
       }
 
       const { data: doc, error: insertError } = await supabase
@@ -96,6 +135,13 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
+
+    if ((type === "audio" || type === "video") && file.size > MAX_MEDIA_BYTES) {
+      return NextResponse.json({ error: mediaTooLargeMessage(file.size) }, { status: 413 });
+    }
+
+    const limited = await enforceQuota(supabase, "upload");
+    if (limited) return limited;
 
     const documentId = crypto.randomUUID();
     const storagePath = `${user.id}/${documentId}/${file.name}`;

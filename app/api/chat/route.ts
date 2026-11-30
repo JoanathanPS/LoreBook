@@ -2,6 +2,7 @@ import { groq } from "@ai-sdk/groq";
 import { convertToModelMessages, streamText, type UIMessage } from "ai";
 import { createClient } from "@/lib/supabase/server";
 import { embedQuery } from "@/lib/ai/embeddings";
+import { enforceQuota } from "@/lib/quota";
 
 export const maxDuration = 60;
 
@@ -49,6 +50,9 @@ export async function POST(request: Request) {
   const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
   const userId = claimsData?.claims?.sub;
   if (claimsError || !userId) return new Response("Not authenticated", { status: 401 });
+
+  const limited = await enforceQuota(supabase, "chat");
+  if (limited) return limited;
 
   const lastUserMessage = [...messages].reverse().find((m) => m.role === "user");
   const queryText = lastUserMessage?.parts

@@ -32,6 +32,7 @@ import { MediaPlayer } from "@/components/document/MediaPlayer";
 import { SlideViewer, type SlideChunk } from "@/components/document/SlideViewer";
 import { DocumentReader } from "@/components/document/DocumentReader";
 import type { ChatSource } from "@/app/api/chat/route";
+import { readableApiError } from "@/lib/api-error";
 import styles from "./ChatPanel.module.css";
 
 interface SourceDoc {
@@ -749,7 +750,7 @@ export function ChatPanel({
             {voiceError}
           </p>
         )}
-        {error && <p className={styles.error}>{error.message}</p>}
+        {error && <p className={styles.error}>{readableApiError(error.message)}</p>}
 
         <form onSubmit={handleSubmit} className={styles.inputBar}>
           <Input

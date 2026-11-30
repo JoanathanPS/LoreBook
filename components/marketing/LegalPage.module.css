@@ -1,0 +1,71 @@
+.main {
+  margin-inline: auto;
+  max-width: 44rem;
+  padding: clamp(6.5rem, 12vw, 8rem) var(--container-pad-x) var(--space-section-y);
+  font-family: var(--font-body);
+  color: var(--foreground);
+}
+
+.eyebrow {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.875rem;
+  letter-spacing: 0.04em;
+  color: var(--gilt);
+  margin: 0 0 0.75rem;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(2rem, 5vw, 2.75rem);
+  line-height: 1.1;
+  margin: 0 0 0.75rem;
+}
+
+.updated {
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+  margin: 0 0 2.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.body h2 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 1.375rem;
+  line-height: 1.25;
+  margin: 2.5rem 0 0.75rem;
+}
+
+.body p,
+.body li {
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--foreground);
+}
+
+.body p {
+  margin: 0 0 1rem;
+}
+
+.body ul {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.body li + li {
+  margin-top: 0.4rem;
+}
+
+.body a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.body strong {
+  font-weight: 600;
+}

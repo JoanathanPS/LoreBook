@@ -3,9 +3,7 @@ import type { DocumentType } from "./types";
 const EXT_MAP: Record<string, DocumentType> = {
   pdf: "pdf",
   docx: "docx",
-  doc: "docx",
   pptx: "pptx",
-  ppt: "pptx",
   png: "image",
   jpg: "image",
   jpeg: "image",
@@ -17,7 +15,6 @@ const EXT_MAP: Record<string, DocumentType> = {
   ogg: "audio",
   flac: "audio",
   mp4: "video",
-  mov: "video",
   webm: "video",
   txt: "note",
   md: "note",
@@ -27,3 +24,11 @@ export function detectDocumentType(filename: string): DocumentType | null {
   const ext = filename.split(".").pop()?.toLowerCase() ?? "";
   return EXT_MAP[ext] ?? null;
 }
+
+/**
+ * Value for an `<input type="file" accept>` covering every supported extension.
+ * `.doc`, `.ppt` and `.mov` are left out on purpose until they can be read.
+ */
+export const ACCEPT_ATTRIBUTE = Object.keys(EXT_MAP)
+  .map((ext) => `.${ext}`)
+  .join(",");
