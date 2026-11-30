@@ -1,3 +1,5 @@
+import { InkBar } from "@/components/ui/Marginalia";
+import { inkStage } from "@/lib/study/mastery-color";
 import styles from "./MasteryBars.module.css";
 
 interface MasteryRow {
@@ -5,31 +7,26 @@ interface MasteryRow {
   score: number;
 }
 
-function colorFor(score: number): string {
-  if (score < 0.4) return "var(--destructive)";
-  if (score < 0.7) return "var(--gilt)";
-  return "var(--chart-2)";
-}
-
+/** Concept mastery as ink density: sketched names are faint, learned ones inked. */
 export function MasteryBars({ rows }: { rows: MasteryRow[] }) {
   if (rows.length === 0) {
-    return <p className={styles.empty}>No concepts tracked yet — generate some study material.</p>;
+    return (
+      <p className={styles.empty}>
+        No pages written yet. Take a quiz or review flashcards and concepts will appear here.
+      </p>
+    );
   }
 
   return (
-    <div className={styles.list}>
+    <ul className={styles.list}>
       {rows.map((row) => (
-        <div key={row.name} className={styles.row}>
-          <span className={styles.name}>{row.name}</span>
-          <div className={styles.track}>
-            <div
-              className={styles.fill}
-              style={{ width: `${Math.round(row.score * 100)}%`, background: colorFor(row.score) }}
-            />
-          </div>
-          <span className={styles.value}>{Math.round(row.score * 100)}%</span>
-        </div>
+        <li key={row.name} className={styles.row} data-ink={inkStage(row.score)}>
+          <span className={styles.name} title={row.name}>
+            {row.name}
+          </span>
+          <InkBar value={row.score} label={`${row.name} mastery`} />
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }

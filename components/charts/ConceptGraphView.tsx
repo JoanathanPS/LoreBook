@@ -22,8 +22,10 @@ import {
 } from "lucide-react";
 import type { ArtifactRef, GraphEdge, GraphNode, ConceptDrilldownData } from "./types";
 import { artifactHref } from "@/lib/study/artifact-links";
-import { masteryColor, riskColor, RISK_STOPS } from "@/lib/study/mastery-color";
+import { riskColor } from "@/lib/study/mastery-color";
 import { SimpleMarkdown } from "@/components/study/SimpleMarkdown";
+import { InkBar } from "@/components/ui/Marginalia";
+import { ConceptContents } from "./ConceptContents";
 import styles from "./ConceptGraphView.module.css";
 
 // d3 + @xyflow/react are the heaviest client code in the app. Split them into
@@ -72,6 +74,7 @@ export function ConceptGraphView({
   const [generatingDrill, setGeneratingDrill] = useState(false);
   const [drillError, setDrillError] = useState<string | null>(null);
   const [generatingMindMap, setGeneratingMindMap] = useState(false);
+  const [view, setView] = useState<"map" | "contents">("map");
 
   const onSelect = useCallback((id: string) => {
     setSelectedId(id);
@@ -286,6 +289,27 @@ export function ConceptGraphView({
         </div>
 
         <div className={styles.headerRight}>
+          {nodes.length > 0 && (
+            <div className={styles.viewToggle} role="group" aria-label="View">
+              <button
+                type="button"
+                className={styles.viewToggleBtn}
+                aria-pressed={view === "map"}
+                onClick={() => setView("map")}
+              >
+                Map
+              </button>
+              <button
+                type="button"
+                className={styles.viewToggleBtn}
+                aria-pressed={view === "contents"}
+                onClick={() => setView("contents")}
+              >
+                Contents
+              </button>
+            </div>
+          )}
+
           <button
             type="button"
             className={styles.headerRefreshBtn}
@@ -301,18 +325,16 @@ export function ConceptGraphView({
             <span>{generatingMindMap ? "Mapping Course..." : "Map Course Concepts"}</span>
           </button>
 
-          <div className={styles.legend}>
-            <span className={styles.legendItem} title="Priority Score ≥ 2.5 (High Exam Frequency × Low Mastery)">
-              <span className={styles.legendDot} style={{ background: RISK_STOPS.high }} />
-              High Exam Risk
-            </span>
-            <span className={styles.legendItem} title="Priority Score 1.0 - 2.4">
-              <span className={styles.legendDot} style={{ background: RISK_STOPS.moderate }} />
-              Moderate Risk
-            </span>
-            <span className={styles.legendItem} title="Priority Score < 1.0 (Mastered)">
-              <span className={styles.legendDot} style={{ background: RISK_STOPS.low }} />
-              Mastered
+          <div className={styles.legend} aria-label="Mastery key">
+            {(["sketch", "draft", "inked"] as const).map((stage) => (
+              <span key={stage} className={styles.legendItem} data-ink={stage}>
+                <span className={styles.legendSwatch} aria-hidden="true" />
+                {stage === "sketch" ? "Sketched (new)" : stage === "draft" ? "Drafted" : "Inked (learned)"}
+              </span>
+            ))}
+            <span className={styles.legendItem} title="High exam weight and low mastery">
+              <Zap size={11} aria-hidden="true" className={styles.legendRisk} />
+              Drill
             </span>
           </div>
         </div>
@@ -347,6 +369,13 @@ export function ConceptGraphView({
             </button>
             {exploreError && <p className={styles.errorText}>{exploreError}</p>}
           </div>
+        ) : view === "contents" ? (
+          <ConceptContents
+            courseName={courseName}
+            nodes={nodes}
+            selectedId={selectedId}
+            onSelect={onSelect}
+          />
         ) : (
           <ConceptGraph
             courseName={courseName}
@@ -420,16 +449,14 @@ export function ConceptGraphView({
                     </div>
                   </div>
 
-                  {/* Mastery Progress Bar */}
-                  <div className={styles.masteryBar}>
-                    <div
-                      className={styles.masteryFill}
-                      style={{
-                        width: `${Math.round(selected.mastery * 100)}%`,
-                        background: masteryColor(selected.mastery),
-                      }}
-                    />
-                  </div>
+                  {/* Mastery as ink density */}
+                  <InkBar
+                    value={selected.mastery}
+                    label={`${selected.name} mastery`}
+                    showValue={false}
+                    showStage
+                    className={styles.inkBar}
+                  />
                 </div>
 
                 {/* Primary Action: "⚡ Drill This Concept" */}

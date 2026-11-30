@@ -15,11 +15,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 1rem;
 }
 
 .brand {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
 }
 
 .logoImg {
@@ -28,26 +30,21 @@
   object-fit: contain;
 }
 
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  overflow-x: auto;
+}
+
 .main {
   margin-inline: auto;
-  max-width: var(--container-max);
+  max-width: 60rem;
   padding-inline: var(--container-pad-x);
-  padding-block: 3rem;
+  padding-block: clamp(2rem, 5vw, 3.5rem) 4rem;
   display: grid;
-  gap: 2rem;
-}
-
-.title {
-  font-family: var(--font-display);
-  font-size: clamp(1.75rem, 3vw, 2.25rem);
-  font-weight: 600;
-  color: var(--foreground);
-}
-
-.createForm {
-  display: flex;
-  gap: 0.5rem;
-  max-width: 24rem;
+  gap: 2.5rem;
 }
 
 .empty {
@@ -57,53 +54,129 @@
   font-size: 0.9375rem;
 }
 
-.courses {
+/* ---- empty library: creating the first volume is the primary action ---- */
+
+.firstVolume {
   display: grid;
-  gap: 1.5rem;
+  gap: 0.6rem;
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  border: 1.5px dashed var(--pencil);
+  border-radius: var(--radius-lg);
+  background: var(--background);
 }
 
-.courseCard {
-  border: 1px solid var(--border);
-  border-left-width: 3px;
-  padding: 1.75rem;
-  display: grid;
-  gap: 1.25rem;
+.firstVolumeTitle {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 600;
+  color: var(--foreground);
 }
 
-.courseHeader {
+.firstVolumeText {
+  font-size: 0.9375rem;
+  color: var(--muted-foreground);
+}
+
+.createFormLead {
+  margin-top: 0.5rem;
   display: flex;
+  gap: 0.5rem;
+  max-width: 28rem;
+}
+
+/* ---- the shelf of volumes (secondary to the dropzone) ---- */
+
+.shelf {
+  display: grid;
+  gap: 1rem;
+}
+
+.shelfHead {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding-bottom: 1.25rem;
-  border-bottom: 1px solid var(--border);
+  gap: 0.75rem 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--rule-gilt);
 }
 
-.courseActions {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.courseName {
+.shelfTitle {
   font-family: var(--font-display);
+  font-size: 1.125rem;
   font-weight: 600;
-  font-size: 1.1875rem;
   color: var(--foreground);
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
 }
 
-.sharedBadge {
-  font-size: 0.6875rem;
-  font-weight: 400;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--primary);
-  border: 1px solid color-mix(in oklab, var(--primary) 35%, transparent);
-  border-radius: var(--radius-4xl);
-  padding: 0.1rem 0.5rem;
+.createForm {
+  display: flex;
+  gap: 0.5rem;
+  width: min(100%, 22rem);
+}
+
+.volumes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.85rem;
+}
+
+/* ---- inside a volume: documents + study tools, collapsed by default ---- */
+
+.details {
+  border-top: 1px solid var(--rule);
+  padding-top: 0.6rem;
+}
+
+.summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  list-style: none;
+  padding: 0.2rem 0;
+  border-radius: var(--radius-sm);
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+.summary::before {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform var(--duration-ui) var(--ease-ui);
+}
+
+.details[open] > .summary::before {
+  transform: rotate(45deg);
+}
+
+.summary:hover {
+  color: var(--foreground);
+}
+
+.summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.detailsBody {
+  display: grid;
+  gap: 1.25rem;
+  padding-top: 0.75rem;
+}
+
+.noDocs {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
 }
 
 .docList {
@@ -114,7 +187,7 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.7rem 0;
+  padding: 0.6rem 0;
   border-bottom: 1px solid var(--border);
   font-size: 0.875rem;
 }
@@ -125,6 +198,7 @@
 
 .docTitle {
   flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -135,32 +209,41 @@
   font-size: 0.75rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--gilt);
-}
-
-.docMeta {
-  font-size: 0.75rem;
-  color: var(--muted-foreground);
-}
-
-.docError {
-  font-size: 0.75rem;
-  color: var(--destructive);
+  color: var(--gilt-text);
 }
 
 .studySection {
   display: grid;
   gap: 0.75rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--border);
 }
 
 .studyLabel {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gilt-text);
+}
+
+.manage {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  font-size: 0.8125rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--gilt);
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--rule);
+}
+
+@media (max-width: 560px) {
+  .createFormLead,
+  .createForm {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .summary::before {
+    transition: none;
+  }
 }

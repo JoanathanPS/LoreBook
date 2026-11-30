@@ -31,6 +31,7 @@ import { SimpleMarkdown } from "@/components/study/SimpleMarkdown";
 import { MediaPlayer } from "@/components/document/MediaPlayer";
 import { SlideViewer, type SlideChunk } from "@/components/document/SlideViewer";
 import { DocumentReader } from "@/components/document/DocumentReader";
+import { MarginNote, MarginNotes } from "@/components/ui/Marginalia";
 import type { ChatSource } from "@/app/api/chat/route";
 import { readableApiError } from "@/lib/api-error";
 import styles from "./ChatPanel.module.css";
@@ -223,10 +224,35 @@ function formatTimestamp(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 }
 
+function citationLocator(s: ChatSource): string | null {
+  if (s.timestampRef !== null) return formatTimestamp(s.timestampRef);
+  if (s.pageRef !== null) return `p. ${s.pageRef}`;
+  return null;
+}
+
 function citationLabel(s: ChatSource): string {
-  if (s.timestampRef !== null) return `${s.documentTitle} · ${formatTimestamp(s.timestampRef)}`;
-  if (s.pageRef !== null) return `${s.documentTitle}, p. ${s.pageRef}`;
-  return s.documentTitle;
+  const locator = citationLocator(s);
+  return locator ? `${s.documentTitle}, ${locator}` : s.documentTitle;
+}
+
+function citationHref(s: ChatSource): string {
+  if (s.timestampRef !== null) return `/document/${s.documentId}?t=${Math.floor(s.timestampRef)}`;
+  if (s.pageRef !== null) return `/document/${s.documentId}?page=${s.pageRef}`;
+  return `/document/${s.documentId}`;
+}
+
+function noteId(messageId: string, n: number): string {
+  return `note-${messageId}-${n}`;
+}
+
+/** Move focus to a margin note from its inline [n] marker. */
+function goToNote(e: React.MouseEvent<HTMLAnchorElement>, id: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  e.preventDefault();
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+  el.querySelector<HTMLAnchorElement>("a")?.focus({ preventScroll: true });
 }
 
 const RATES = [0.75, 1, 1.25, 1.5] as const;
@@ -663,8 +689,22 @@ export function ChatPanel({
 
             const sourceByIndex = new Map((sources ?? []).map((s) => [s.index, s]));
 
+            // Only sources the answer actually cites become margin notes.
+            const citedNumbers = new Set(
+              [...text.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])),
+            );
+            const usedSources =
+              message.role === "assistant"
+                ? (sources ?? []).filter((s) => citedNumbers.has(s.index))
+                : [];
+
             return (
-              <div key={message.id} className={styles.messageRow} data-role={message.role}>
+              <div
+                key={message.id}
+                className={styles.messageRow}
+                data-role={message.role}
+                data-notes={usedSources.length > 0}
+              >
                 <div className={styles.bubble} data-role={message.role}>
                   {message.role === "assistant" ? (
                     <SimpleMarkdown
@@ -672,22 +712,17 @@ export function ChatPanel({
                       renderCitation={(n) => {
                         const s = sourceByIndex.get(n);
                         if (!s) return `[${n}]`;
+                        const id = noteId(message.id, n);
                         return (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleOpenPreview({
-                                documentId: s.documentId,
-                                documentTitle: s.documentTitle,
-                                pageRef: s.pageRef,
-                                timestampRef: s.timestampRef,
-                              })
-                            }
+                          <a
+                            href={`#${id}`}
+                            onClick={(e) => goToNote(e, id)}
                             className={styles.inlineCitationBtn}
                             title={citationLabel(s)}
+                            aria-label={`Source ${n}: ${citationLabel(s)}`}
                           >
-                            [{n}]
-                          </button>
+                            {n}
+                          </a>
                         );
                       }}
                     />
@@ -707,38 +742,33 @@ export function ChatPanel({
                     />
                   )}
 
-                  {(() => {
-                    const citedNumbers = new Set(
-                      [...text.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])),
-                    );
-                    const usedSources = (sources ?? []).filter((s) => citedNumbers.has(s.index));
-
-                    if (usedSources.length === 0) return null;
-
-                    return (
-                      <div className={styles.citations}>
-                        {usedSources.map((s) => (
-                          <button
-                            key={s.index}
-                            type="button"
-                            onClick={() =>
-                              handleOpenPreview({
-                                documentId: s.documentId,
-                                documentTitle: s.documentTitle,
-                                pageRef: s.pageRef,
-                                timestampRef: s.timestampRef,
-                              })
-                            }
-                            className={styles.citationChipBtn}
-                            title={citationLabel(s)}
-                          >
-                            [{s.index}] {citationLabel(s)}
-                          </button>
-                        ))}
-                      </div>
-                    );
-                  })()}
                 </div>
+
+                {usedSources.length > 0 && (
+                  <MarginNotes layout="responsive" className={styles.marginNotes}>
+                    {usedSources.map((s) => (
+                      <MarginNote
+                        key={s.index}
+                        id={noteId(message.id, s.index)}
+                        n={s.index}
+                        title={s.documentTitle}
+                        locator={citationLocator(s)}
+                        href={citationHref(s)}
+                        onOpen={(e) => {
+                          // Plain click opens the cited page beside the chat;
+                          // modified clicks follow the link to the full reader.
+                          e.preventDefault();
+                          handleOpenPreview({
+                            documentId: s.documentId,
+                            documentTitle: s.documentTitle,
+                            pageRef: s.pageRef,
+                            timestampRef: s.timestampRef,
+                          });
+                        }}
+                      />
+                    ))}
+                  </MarginNotes>
+                )}
               </div>
             );
           })}
