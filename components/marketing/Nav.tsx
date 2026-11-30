@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Lockup } from "@/components/brand/Logo";
+import { ThemeToggle } from "@/components/app/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import styles from "./Nav.module.css";
 
@@ -25,6 +26,7 @@ export function Nav() {
         </nav>
 
         <div className={styles.actions}>
+          <ThemeToggle />
           <Button
             render={<Link href="/login" />}
             nativeButton={false}

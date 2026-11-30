@@ -62,6 +62,7 @@ export default async function DashboardPage() {
     { data: lastDoc },
     { data: courseMasteryRows },
     { data: practiseRows },
+    { data: quizRows },
   ] = await Promise.all([
     getSessionUser(supabase),
     supabase.rpc("get_dashboard_summary"),
@@ -94,11 +95,16 @@ export default async function DashboardPage() {
       .order("created_at", { ascending: false })
       .limit(30)
       .returns<PractiseArtifactRow[]>(),
+    supabase
+      .from("quiz_attempts")
+      .select("id, score, taken_at, quiz_id, study_artifacts(title, course_id)")
+      .gte("taken_at", new Date(Date.now() - 60 * 86_400_000).toISOString())
+      .order("taken_at", { ascending: false })
+      .limit(80),
   ]);
   if (!user) redirect("/login");
 
   let streakData = { current_streak: 0, longest_streak: 0, xp: 0 };
-  let attemptsData: Array<{ score: number; taken_at: string }> = [];
   let masteryData: Array<{ name: string; score: number }> = [];
   let dueCards = 0;
   let docCount = 0;
@@ -115,7 +121,6 @@ export default async function DashboardPage() {
       artifact_count?: number;
     };
     streakData = summary.streak ?? streakData;
-    attemptsData = summary.attempts ?? [];
     masteryData = (summary.mastery ?? []).map((m) => ({
       name: m.concept_name ?? "Unknown",
       score: m.score ?? 0,
@@ -128,18 +133,12 @@ export default async function DashboardPage() {
     const nowIso = new Date().toISOString();
     const [
       { data: streaks },
-      { data: attempts },
       { data: masteryRows },
       { count: dueCount },
       { count: documentCount },
       { count: artifactCount },
     ] = await Promise.all([
       supabase.from("streaks").select("current_streak, longest_streak, xp").maybeSingle(),
-      supabase
-        .from("quiz_attempts")
-        .select("score, taken_at")
-        .order("taken_at", { ascending: false })
-        .limit(20),
       supabase
         .from("mastery_scores")
         .select("score, concepts(name)")
@@ -159,7 +158,6 @@ export default async function DashboardPage() {
       longest_streak: streaks?.longest_streak ?? 0,
       xp: streaks?.xp ?? 0,
     };
-    attemptsData = attempts ?? [];
     masteryData = (masteryRows ?? []).map((row) => {
       const concept = Array.isArray(row.concepts) ? row.concepts[0] : row.concepts;
       return { name: concept?.name ?? "Unknown", score: row.score };
@@ -338,7 +336,21 @@ export default async function DashboardPage() {
             <div className={styles.charts}>
               <div className={styles.chartCard}>
                 <h3 className={styles.chartLabel}>Quiz accuracy over time</h3>
-                <AccuracyTrend attempts={attemptsData} />
+                <AccuracyTrend
+                  attempts={(quizRows ?? []).map((q) => {
+                    const art = Array.isArray(q.study_artifacts) ? q.study_artifacts[0] : q.study_artifacts;
+                    const courseId = (art?.course_id as string | undefined) ?? null;
+                    return {
+                      id: q.id as string,
+                      score: Number(q.score),
+                      takenAt: q.taken_at as string,
+                      quizId: q.quiz_id as string,
+                      title: (art?.title as string | undefined) ?? "Quiz",
+                      courseId,
+                      courseName: courses.find((c) => c.id === courseId)?.name ?? "Course",
+                    };
+                  })}
+                />
               </div>
               <div className={styles.chartCard}>
                 <h3 className={styles.chartLabel}>Concept mastery</h3>

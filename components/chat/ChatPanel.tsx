@@ -34,6 +34,7 @@ import {
   type ConceptItem,
   type SourceDoc,
 } from "./suggestions";
+import { loadingLines } from "./loading-lines";
 import styles from "./ChatPanel.module.css";
 
 interface ActiveDocPreview {
@@ -652,7 +653,7 @@ export function ChatPanel({
                     <span className={styles.track} aria-hidden>
                       <span className={styles.train} />
                     </span>
-                    Reading {courseName}
+                    <LoadingLine courseName={courseName} />
                   </div>
                 </li>
               )}
@@ -741,5 +742,24 @@ export function ChatPanel({
         </aside>
       )}
     </div>
+  );
+}
+
+/** Cycles through the loading lines while the answer hasn't started yet. */
+function LoadingLine({ courseName }: { courseName: string }) {
+  const [lines] = useState(() => {
+    const [first, ...rest] = loadingLines(courseName);
+    // Plain line first, then the jokes in a random order each time.
+    return [first, ...rest.sort(() => Math.random() - 0.5)];
+  });
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setI((n) => (n + 1) % lines.length), 1600);
+    return () => window.clearInterval(id);
+  }, [lines.length]);
+  return (
+    <span key={i} className={styles.loadingLine}>
+      {lines[i]}…
+    </span>
   );
 }

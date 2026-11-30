@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -409,44 +410,89 @@ function ToolLink({
 }
 
 function ThreadMenu({ onRename, onDelete }: { onRename: () => void; onDelete: () => void }) {
-  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const open = pos !== null;
+
   useEffect(() => {
     if (!open) return;
-    const close = () => setOpen(false);
+    const close = () => setPos(null);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    // Any scroll or resize would leave a fixed menu floating away from its row.
     window.addEventListener("click", close);
-    window.addEventListener("keydown", close);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("resize", close);
+    window.addEventListener("scroll", close, true);
     return () => {
       window.removeEventListener("click", close);
-      window.removeEventListener("keydown", close);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("scroll", close, true);
     };
   }, [open]);
 
+  function toggle(e: React.MouseEvent) {
+    e.stopPropagation();
+    if (open) return setPos(null);
+    const r = btnRef.current?.getBoundingClientRect();
+    if (!r) return;
+    const MENU_W = 160;
+    const MENU_H = 96;
+    const below = r.bottom + 4 + MENU_H < window.innerHeight;
+    setPos({
+      top: below ? r.bottom + 4 : r.top - 4 - MENU_H,
+      left: Math.min(Math.max(8, r.right - MENU_W), window.innerWidth - MENU_W - 8),
+    });
+  }
+
   return (
-    <div className={styles.menuWrap}>
+    <>
       <button
+        ref={btnRef}
         type="button"
         className={styles.stopMore}
         aria-label="Chat options"
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={(e) => {
-          e.stopPropagation();
-          setOpen((o) => !o);
-        }}
+        onClick={toggle}
       >
         <MoreHorizontal size={15} />
       </button>
-      {open && (
-        <div className={styles.menu} role="menu">
-          <button type="button" role="menuitem" className={styles.menuItem} onClick={onRename}>
-            <PenLine size={14} /> Rename
-          </button>
-          <div className={styles.menuSeam} />
-          <button type="button" role="menuitem" className={styles.menuItem} data-danger onClick={onDelete}>
-            <Trash2 size={14} /> Delete
-          </button>
-        </div>
-      )}
-    </div>
+      {pos &&
+        createPortal(
+          <div
+            className={styles.menu}
+            role="menu"
+            style={{ top: pos.top, left: pos.left }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              role="menuitem"
+              className={styles.menuItem}
+              onClick={() => {
+                setPos(null);
+                onRename();
+              }}
+            >
+              <PenLine size={14} /> Rename
+            </button>
+            <div className={styles.menuSeam} />
+            <button
+              type="button"
+              role="menuitem"
+              className={styles.menuItem}
+              data-danger
+              onClick={() => {
+                setPos(null);
+                onDelete();
+              }}
+            >
+              <Trash2 size={14} /> Delete
+            </button>
+          </div>,
+          document.body,
+        )}
+    </>
   );
 }

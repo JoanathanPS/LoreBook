@@ -363,10 +363,6 @@
 
 /* ---- per-thread menu ---- */
 
-.menuWrap {
-  position: relative;
-}
-
 .stopMore {
   display: inline-grid;
   place-items: center;
@@ -397,11 +393,9 @@
 }
 
 .menu {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 4px);
-  z-index: 40;
-  min-width: 9rem;
+  position: fixed;
+  z-index: 70;
+  width: 10rem;
   padding: 0.25rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);

@@ -554,6 +554,10 @@
   font-size: 0.875rem;
 }
 
+.loadingLine {
+  animation: rise 260ms var(--ease-out-expo) both;
+}
+
 /* ---- composer ---- */
 
 .dock {
