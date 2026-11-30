@@ -43,6 +43,7 @@ import {
 } from "./suggestions";
 import { loadingLines } from "./loading-lines";
 import { MadeMenu } from "./MadeMenu";
+import { normalizeCitations } from "@/lib/chat/citations";
 import type { MadeItem, PickUp } from "@/lib/chat/made";
 import styles from "./ChatPanel.module.css";
 
@@ -89,10 +90,12 @@ function citationLabel(s: ChatSource): string {
 }
 
 function messageText(m: UIMessage): string {
-  return m.parts
-    .filter((p) => p.type === "text")
-    .map((p) => (p as { text: string }).text)
-    .join("");
+  return normalizeCitations(
+    m.parts
+      .filter((p) => p.type === "text")
+      .map((p) => (p as { text: string }).text)
+      .join(""),
+  );
 }
 
 const RATES = [1, 1.25, 1.5, 0.75] as const;

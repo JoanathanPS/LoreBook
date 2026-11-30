@@ -1,12 +1,20 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// The study-loop test needs Supabase keys; take them from .env.local when present.
+// Values already in the environment win, so CI secrets aren't overridden.
+try {
+  process.loadEnvFile(".env.local");
+} catch {
+  // No .env.local: only the public tests run.
+}
+
 /**
  * E2E tests. By default Playwright starts `npm run dev` on port 3000 (or
  * reuses one already running). Point it at a deployment instead with
  *   PLAYWRIGHT_BASE_URL=https://staging.example.com npm run test:e2e
  *
- * The public smoke test needs no secrets. The authenticated flow runs only
- * when E2E_EMAIL and E2E_PASSWORD are set (an existing, confirmed account).
+ * The public smoke tests need no secrets. The study loop runs when the
+ * Supabase URL and service key are set; it makes and deletes its own account.
  */
 const PORT = Number(process.env.PORT ?? 3000);
 const externalBaseURL = process.env.PLAYWRIGHT_BASE_URL;

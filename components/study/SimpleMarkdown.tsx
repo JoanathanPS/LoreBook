@@ -6,6 +6,7 @@ import remarkMath from "remark-math";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import { MathTex } from "./MathTex";
+import { normalizeCitations } from "@/lib/chat/citations";
 import styles from "./SimpleMarkdown.module.css";
 
 /**
@@ -193,7 +194,7 @@ const CITE = /^#(?:user-content-)?cite-(\d+)$/;
 /** Turns model text into what remark understands: $/$$ maths, [n] as links. */
 function prepare(text: string): string {
   return (
-    normalizeMathText(text)
+    normalizeMathText(normalizeCitations(text))
       // remark-math reads $…$ and $$…$$; the clean-up above emits \( \) and \[ \].
       .replace(/\\\[([\s\S]+?)\\\]/g, (_, m: string) => `\n$$\n${m.trim()}\n$$\n`)
       .replace(/\\\(([\s\S]+?)\\\)/g, (_, m: string) => `$${m.trim()}$`)

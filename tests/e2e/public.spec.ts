@@ -42,6 +42,15 @@ test.describe("public pages", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText(/isn.t in the book/i);
   });
 
+  test("the try-it demo shows the line map with its exam forecast", async ({ page }) => {
+    await page.goto("/try");
+    await page.getByRole("button", { name: "Line map" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Line map" })).toBeVisible();
+    await expect(page.getByText(/study first/i)).toBeVisible();
+    await expect(page.getByText(/% likely/).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Mock paper" })).toBeVisible();
+  });
+
   test("protected routes redirect to login when signed out", async ({ page }) => {
     await page.goto("/library");
     await expect(page).toHaveURL(/\/login/);

@@ -16,8 +16,13 @@ interface TextItem {
  */
 export async function extractPdf(buffer: Buffer): Promise<ExtractedSegment[]> {
   const pages: string[] = [];
+  // The old pdf.js inside pdf-parse misreads Node Buffers on newer Node (a
+  // small Buffer is also a view into a shared pool), so valid PDFs came back
+  // as "bad XRef entry". A plain Uint8Array over its own copy reads correctly.
+  const own = new Uint8Array(buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength));
   try {
-    await pdfParse(buffer, {
+    // pdf-parse types say Buffer; any Uint8Array works at runtime.
+    await pdfParse(own as unknown as Buffer, {
       // pdf-parse calls this once per page, in order.
       pagerender: async (page: { getTextContent: () => Promise<{ items: TextItem[] }> }) => {
         const content = await page.getTextContent();
