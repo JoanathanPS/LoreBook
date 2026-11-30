@@ -201,7 +201,21 @@
 }
 
 .danger {
-  margin-top: 3.5rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 4rem;
+  padding: 1.25rem;
+  border: 1px solid color-mix(in oklab, var(--destructive) 25%, var(--border));
+  border-radius: 1rem;
+}
+.danger h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+}
+.danger .hint {
+  margin-top: 0.25rem;
 }

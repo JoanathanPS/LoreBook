@@ -200,7 +200,11 @@ export default async function CourseHubPage({ params }: { params: Promise<{ id: 
       )}
 
       {isOwner && (
-        <section className={styles.danger}>
+        <section className={styles.danger} aria-labelledby="danger">
+          <div>
+            <h2 id="danger">Delete course</h2>
+            <p className={styles.hint}>Removes its sources, chats and practice material for everyone in it.</p>
+          </div>
           <DeleteCourseButton courseId={course.id} courseName={course.name} />
         </section>
       )}

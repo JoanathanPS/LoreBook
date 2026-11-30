@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Lockup } from "@/components/brand/Logo";
+import { WritingLockup } from "@/components/brand/WritingLockup";
 import { ArrowRight, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import styles from "./Hero.module.css";
@@ -12,9 +12,9 @@ export function Hero() {
           A study workspace, not another app to manage
         </span>
 
-        <div className={styles.logoWrap} data-anim="headline">
+        <div className={styles.logoWrap}>
           <h1 className={styles.mainLogo}>
-            <Lockup />
+            <WritingLockup />
           </h1>
         </div>
 

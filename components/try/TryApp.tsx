@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
@@ -79,6 +79,10 @@ export function TryApp({
     },
   });
   const pending = status === "submitted" || status === "streaming";
+  const endRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (messages.length) endRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+  }, [messages, status]);
 
   function send(q: string) {
     const clean = q.trim();
@@ -164,6 +168,7 @@ export function TryApp({
                     </li>
                   )}
                 </ol>
+                <div ref={endRef} />
               </div>
 
               <div className={styles.dock}>

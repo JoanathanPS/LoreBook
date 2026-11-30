@@ -1,0 +1,99 @@
+.lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  color: var(--foreground);
+  line-height: 1;
+}
+
+.mark {
+  display: inline-flex;
+  color: var(--primary);
+  transform-origin: 50% 80%;
+  animation: open-book 700ms 150ms var(--ease-out-expo) both;
+}
+
+.markSvg {
+  width: 1.45em;
+  height: 1.45em;
+}
+
+.words {
+  width: 3.1em;
+  height: auto;
+  overflow: visible;
+}
+
+/* The pen: a thin stroke traces each letter, then the ink fills in. */
+.lore {
+  font-family: var(--font-serif);
+  font-size: 100px;
+  font-weight: 500;
+  letter-spacing: 2px;
+  fill: currentColor;
+  fill-opacity: 0;
+  stroke: currentColor;
+  stroke-width: 1.6px;
+  stroke-linejoin: round;
+  stroke-dasharray: 900;
+  stroke-dashoffset: 900;
+  animation:
+    write 1.9s 250ms cubic-bezier(0.45, 0.05, 0.25, 1) forwards,
+    ink 600ms 1.85s ease-out forwards;
+}
+
+.book {
+  font-family: var(--font-serif);
+  font-size: 19px;
+  letter-spacing: 11px;
+  fill: currentColor;
+  opacity: 0;
+  animation: settle 600ms 2.05s var(--ease-out-expo) forwards;
+}
+
+@keyframes write {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes ink {
+  to {
+    fill-opacity: 1;
+    stroke-width: 0;
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes open-book {
+  from {
+    opacity: 0;
+    transform: scaleX(0.2) rotate(-6deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lore,
+  .book,
+  .mark {
+    animation: none;
+  }
+  .lore {
+    fill-opacity: 1;
+    stroke-width: 0;
+    stroke-dashoffset: 0;
+  }
+  .book {
+    opacity: 1;
+  }
+}

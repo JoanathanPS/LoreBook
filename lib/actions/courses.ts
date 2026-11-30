@@ -14,8 +14,10 @@ export async function createCourse(formData: FormData) {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  await supabase.from("courses").insert({ user_id: user.id, name });
+  const { data } = await supabase.from("courses").insert({ user_id: user.id, name }).select("id").single();
   revalidatePath("/library");
+  // Straight to the new course's hub, where its first upload goes.
+  if (data?.id) redirect(`/course/${data.id}`);
 }
 
 export async function deleteCourse(formData: FormData) {
@@ -32,4 +34,6 @@ export async function deleteCourse(formData: FormData) {
   // study_artifacts, etc. all reference courses with `on delete cascade`.
   await supabase.from("courses").delete().eq("id", courseId);
   revalidatePath("/library");
+  // The course's own pages no longer exist; land back on the Depot.
+  redirect("/library");
 }

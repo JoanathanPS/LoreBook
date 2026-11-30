@@ -24,14 +24,9 @@ export function DeleteCourseButton({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <Button
-        type="button"
-        variant="destructive"
-        size="icon-sm"
-        aria-label={`Delete ${courseName}`}
-        onClick={() => setOpen(true)}
-      >
+      <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)} className="text-destructive">
         <Trash2 size={14} />
+        Delete this course
       </Button>
       <DialogContent className="w-full max-w-md">
         <DialogHeader>
