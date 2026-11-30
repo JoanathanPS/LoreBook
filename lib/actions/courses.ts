@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { requireUserId } from "@/lib/supabase/session-user";
 
 export async function createCourse(formData: FormData) {
   const name = String(formData.get("name") ?? "").trim();
@@ -36,4 +37,26 @@ export async function deleteCourse(formData: FormData) {
   revalidatePath("/library");
   // The course's own pages no longer exist; land back on the Depot.
   redirect("/library");
+}
+
+/** Renames a course. Only the owner can (RLS courses_owner_all). */
+export async function renameCourse(courseId: string, rawName: string): Promise<{ error?: string }> {
+  const name = rawName.trim().replace(/\s+/g, " ");
+  if (!name) return { error: "Give the course a name." };
+  if (name.length > 80) return { error: "Keep it under 80 characters." };
+
+  const supabase = await createClient();
+  const userId = await requireUserId(supabase);
+  if (!userId) return { error: "Sign in again." };
+
+  const { data, error } = await supabase.from("courses").update({ name }).eq("id", courseId).select("id");
+  if (error) {
+    // 23505: a unique (user_id, name) constraint, if the database has one.
+    return { error: error.code === "23505" ? "You already have a course with that name." : "Couldn't rename it. Try again." };
+  }
+  if (!data?.length) return { error: "Only the course owner can rename it." };
+
+  // The name shows in the sidebar, the Depot and every course page.
+  revalidatePath("/", "layout");
+  return {};
 }

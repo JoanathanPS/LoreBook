@@ -13,6 +13,7 @@ import { ContributorBadge } from "@/components/library/ContributorBadge";
 import { StudyArtifactsList, type ArtifactItem } from "@/components/library/StudyArtifactsList";
 import { InviteButton } from "@/components/collab/InviteButton";
 import { DeleteCourseButton } from "@/components/library/DeleteCourseButton";
+import { CourseTitle } from "@/components/library/CourseTitle";
 import styles from "./page.module.css";
 
 interface DocRow {
@@ -90,7 +91,7 @@ export default async function CourseHubPage({ params }: { params: Promise<{ id: 
         <span className={styles.lineMark} aria-hidden />
         <div className={styles.titleRow}>
           <div>
-            <h1 className={styles.title}>{course.name}</h1>
+            <CourseTitle courseId={course.id} name={course.name} canEdit={isOwner} />
             <p className={styles.sub}>
               {ready} {ready === 1 ? "source" : "sources"} ready
               {mastery !== null && <> · {Math.round(mastery * 100)}% mastered</>}

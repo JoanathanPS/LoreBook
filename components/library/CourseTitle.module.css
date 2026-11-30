@@ -1,0 +1,71 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.title,
+.input {
+  margin: 0;
+  min-width: 0;
+  font-size: clamp(1.875rem, 1.4rem + 1.6vw, 2.5rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.title {
+  overflow-wrap: anywhere;
+}
+
+.input {
+  flex: 1;
+  width: 100%;
+  max-width: 28rem;
+  padding: 0.125rem 0.5rem;
+  margin-left: -0.5rem;
+  border: 1px solid var(--line, var(--border-strong));
+  border-radius: 0.625rem;
+  background: var(--card);
+  color: var(--foreground);
+  font-family: inherit;
+}
+.input:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--line, var(--primary)) 40%, transparent);
+  outline-offset: 1px;
+}
+
+.icon {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition:
+    background var(--duration-ui) var(--ease-ui),
+    color var(--duration-ui) var(--ease-ui);
+}
+.icon:hover {
+  background: var(--secondary);
+  color: var(--foreground);
+}
+.icon[data-tone="save"] {
+  background: var(--line, var(--primary));
+  color: var(--background);
+}
+.icon:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.error {
+  margin: 0.375rem 0 0;
+  color: var(--destructive);
+  font-size: 0.875rem;
+}
