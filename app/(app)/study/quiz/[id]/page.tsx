@@ -1,7 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
-import { GradientMesh } from "@/components/marketing/GradientMesh";
 import { QuizRunner } from "@/components/study/QuizRunner";
 import type { QuizQuestion } from "@/lib/ai/generate";
 
@@ -33,7 +32,6 @@ export default async function QuizPage({
 
   return (
     <>
-      <GradientMesh />
       <QuizRunner
         quizId={artifact.id}
         courseId={artifact.course_id}

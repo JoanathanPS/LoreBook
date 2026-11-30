@@ -54,3 +54,8 @@ next-env.d.ts
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# impeccable scratch
+.impeccable/questions/
+.impeccable/direction-payload.json
+.impeccable/brief-app.md

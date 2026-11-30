@@ -1,12 +1,6 @@
-import Link from "next/link";
-import Image from "next/image";
 import { redirect } from "next/navigation";
-import { Library, LayoutDashboard, UserCheck, Volume2 } from "lucide-react";
+import { UserCheck, Volume2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { signOut } from "@/lib/actions/auth";
-import { GradientMesh } from "@/components/marketing/GradientMesh";
-import { Button } from "@/components/ui/button";
-import { CommandPaletteTrigger } from "@/components/command/CommandPaletteTrigger";
 import { SoundToggle } from "@/components/audio/SoundToggle";
 import { DeleteAccountModal } from "@/components/settings/DeleteAccountModal";
 import styles from "./page.module.css";
@@ -30,37 +24,7 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <GradientMesh />
       <div className={styles.wrap}>
-        <header className={styles.header}>
-          <Link href="/library" className={styles.brand}>
-            <Image
-              src="/brand/lore-header-v2.png"
-              alt="LoreBook"
-              width={150}
-              height={40}
-              priority
-              className={styles.logoImg}
-            />
-          </Link>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <CommandPaletteTrigger />
-            <SoundToggle />
-            <Button render={<Link href="/library" />} nativeButton={false} variant="ghost" size="sm">
-              <Library size={14} />
-              Library
-            </Button>
-            <Button render={<Link href="/dashboard" />} nativeButton={false} variant="ghost" size="sm">
-              <LayoutDashboard size={14} />
-              Dashboard
-            </Button>
-            <form action={signOut}>
-              <Button type="submit" variant="ghost" size="sm">
-                Sign out
-              </Button>
-            </form>
-          </div>
-        </header>
 
         <main className={styles.main}>
           <div className={styles.heading}>

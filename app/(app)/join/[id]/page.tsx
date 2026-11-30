@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
-import { GradientMesh } from "@/components/marketing/GradientMesh";
 import { Button } from "@/components/ui/button";
 import { JoinCourseForm } from "./JoinCourseForm";
 import styles from "./page.module.css";
@@ -69,7 +68,6 @@ export default async function JoinPage({
 
   return (
     <>
-      <GradientMesh />
       <div className={styles.wrap}>
         <div className={styles.card}>
           <h1 className={styles.title}>{title}</h1>

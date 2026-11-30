@@ -262,9 +262,6 @@ export function ConceptGraphView({
       {/* Header Bar */}
       <div className={styles.header}>
         <div className={styles.headerLeft}>
-          <Link href="/library" className={styles.backLink}>
-            ← Back to library
-          </Link>
           <div className={styles.titleRow}>
             <h1 className={styles.title}>{courseName} — Exam-Risk Map</h1>
             {nodes.length > 0 && (

@@ -1,19 +1,14 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { redirect } from "next/navigation";
-import { ArrowRight, Flame, Library, MessageSquare, Settings, Star, Target } from "lucide-react";
+import { ArrowRight, Flame, Library, MessageSquare, Star, Target } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
-import { signOut } from "@/lib/actions/auth";
-import { GradientMesh } from "@/components/marketing/GradientMesh";
 import { Button } from "@/components/ui/button";
-import { Eyebrow, InkBar } from "@/components/ui/Marginalia";
+import { InkBar } from "@/components/ui/Marginalia";
 import { Volume } from "@/components/library/Volume";
 import { AccuracyTrend } from "@/components/charts/AccuracyTrend";
 import { MasteryBars } from "@/components/charts/MasteryBars";
-import { CommandPaletteTrigger } from "@/components/command/CommandPaletteTrigger";
-import { SoundToggle } from "@/components/audio/SoundToggle";
 import { artifactHref } from "@/lib/study/artifact-links";
 import { courseAccent } from "@/lib/study/course-accent";
 import { averageMasteryByCourse, type CourseMasteryRow } from "@/lib/study/course-mastery";
@@ -201,39 +196,7 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <GradientMesh />
       <div className={styles.wrap}>
-        <header className={styles.header}>
-          <div className={styles.headerInner}>
-            <Link href="/library" className={styles.brand}>
-              <Image
-                src="/brand/lore-header-v2.png"
-                alt="LoreBook"
-                width={150}
-                height={40}
-                priority
-                className={styles.logoImg}
-              />
-            </Link>
-            <div className={styles.nav}>
-              <CommandPaletteTrigger />
-              <SoundToggle />
-              <Button render={<Link href="/library" />} nativeButton={false} variant="ghost" size="sm">
-                <Library size={14} />
-                Library
-              </Button>
-              <Button render={<Link href="/settings" />} nativeButton={false} variant="ghost" size="sm">
-                <Settings size={14} />
-                Settings
-              </Button>
-              <form action={signOut}>
-                <Button type="submit" variant="ghost" size="sm">
-                  Sign out
-                </Button>
-              </form>
-            </div>
-          </div>
-        </header>
 
         <main className={styles.main}>
           {recent ? (
@@ -244,7 +207,6 @@ export default async function DashboardPage() {
             >
               <span className={styles.continueSpine} aria-hidden="true" />
               <div className={styles.continueBody}>
-                <Eyebrow>Continue where you left off</Eyebrow>
                 <h1 id="continue-heading" className={styles.continueTitle}>
                   {recent.name}
                 </h1>
@@ -285,9 +247,8 @@ export default async function DashboardPage() {
             <section className={styles.continue} aria-labelledby="continue-heading">
               <span className={styles.continueSpine} aria-hidden="true" />
               <div className={styles.continueBody}>
-                <Eyebrow>Your first volume</Eyebrow>
                 <h1 id="continue-heading" className={styles.continueTitle}>
-                  Nothing written yet.
+                  Start your first course
                 </h1>
                 <p className={styles.continueMeta}>
                   Create a course in the library and drop in your slides or notes to start.
@@ -311,10 +272,10 @@ export default async function DashboardPage() {
             <section className={styles.section} aria-labelledby="volumes-heading">
               <div className={styles.sectionHead}>
                 <h2 id="volumes-heading" className={styles.sectionTitle}>
-                  Other volumes
+                  Your other courses
                 </h2>
                 <Link href="/library" className={styles.sectionLink}>
-                  All volumes <ArrowRight size={13} aria-hidden="true" />
+                  All courses <ArrowRight size={13} aria-hidden="true" />
                 </Link>
               </div>
               <ul className={styles.volumes}>
@@ -337,7 +298,7 @@ export default async function DashboardPage() {
           <section className={styles.section} aria-labelledby="ledger-heading">
             <div className={styles.sectionHead}>
               <h2 id="ledger-heading" className={styles.sectionTitle}>
-                The ledger
+                This week
               </h2>
             </div>
 

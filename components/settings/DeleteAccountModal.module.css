@@ -1,6 +1,6 @@
 .dangerBox {
-  border: 1px solid rgba(220, 38, 38, 0.25);
-  background: rgba(220, 38, 38, 0.03);
+  border: 1px solid color-mix(in oklab, var(--destructive) 25%, transparent);
+  background: color-mix(in oklab, var(--destructive) 4%, transparent);
   border-radius: var(--radius-xl);
   padding: 1.5rem;
   display: flex;

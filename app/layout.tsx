@@ -1,13 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Overpass } from "next/font/google";
 import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Interface face: a signage sans, fitting the transit-map system.
+const overpass = Overpass({
+  variable: "--font-overpass",
   subsets: ["latin"],
+  display: "swap",
 });
 
 const geistMono = Geist_Mono({
@@ -15,9 +17,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-// "Nostalgia" display + body typefaces — self-hosted (not next/font/google)
-// so they never depend on reaching fonts.gstatic.com from whatever machine
-// is running the dev server or build. Files live in public/fonts/.
+// Serif display face for the marketing pages, self-hosted from public/fonts/.
 const fraunces = localFont({
   variable: "--font-fraunces",
   src: [
@@ -26,10 +26,8 @@ const fraunces = localFont({
   ],
 });
 
-const lora = localFont({
-  variable: "--font-lora",
-  src: [{ path: "../public/fonts/lora-normal.woff2", weight: "400 600", style: "normal" }],
-});
+// Runs before first paint so the saved or system theme never flashes.
+const themeScript = `try{var t=localStorage.getItem("lb-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";if(t==="dark")document.documentElement.classList.add("dark")}catch(e){}`;
 
 export const metadata: Metadata = {
   title: "LoreBook — AI-powered study workspace for engineering students",
@@ -50,7 +48,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f3ecda",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f7f6f3" },
+    { media: "(prefers-color-scheme: dark)", color: "#121316" },
+  ],
 };
 
 export default function RootLayout({
@@ -61,8 +62,12 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} ${lora.variable}`}
+      className={`${overpass.variable} ${geistMono.variable} ${fraunces.variable}`}
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className="antialiased">
         {children}
         <ServiceWorkerRegister />

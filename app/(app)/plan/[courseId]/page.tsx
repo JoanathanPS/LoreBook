@@ -1,7 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
-import { GradientMesh } from "@/components/marketing/GradientMesh";
 import { ExamPlanView, type PlanDeck } from "@/components/plan/ExamPlanView";
 import { loadCoursePriorities } from "@/lib/study/priorities";
 import type { PlanConcept } from "@/lib/study/exam-plan";
@@ -85,7 +84,6 @@ export default async function PlanPage({
 
   return (
     <>
-      <GradientMesh />
       <ExamPlanView
         courseId={course.id}
         courseName={course.name}

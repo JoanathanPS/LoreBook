@@ -2,8 +2,8 @@
   height: 100dvh;
   display: grid;
   grid-template-rows: auto 1fr;
-  background: var(--color-surface, #fcfbf9);
-  color: var(--color-ink, #26313f);
+  background: var(--card);
+  color: var(--foreground);
 }
 
 .header {
@@ -11,8 +11,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-  background: rgba(243, 236, 218, 0.6);
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in oklab, var(--background) 60%, transparent);
   backdrop-filter: blur(8px);
   gap: 1rem;
   flex-wrap: wrap;
@@ -33,21 +33,21 @@
 
 .backLink {
   font-size: 0.8125rem;
-  color: var(--color-ink-muted, #5f6c7b);
+  color: var(--muted-foreground);
   text-decoration: none;
   font-weight: 500;
   transition: color 0.15s ease;
 }
 
 .backLink:hover {
-  color: var(--color-ink, #26313f);
+  color: var(--foreground);
 }
 
 .title {
   font-family: var(--font-heading, "Fraunces", Georgia, serif);
   font-size: 1.375rem;
   font-weight: 700;
-  color: var(--color-ink, #26313f);
+  color: var(--foreground);
   margin: 0;
   letter-spacing: -0.01em;
 }
@@ -62,9 +62,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  background: rgba(123, 50, 50, 0.12);
-  color: var(--color-terracotta, #7b3232);
-  border: 1px solid rgba(123, 50, 50, 0.28);
+  background: color-mix(in oklab, var(--primary) 12%, transparent);
+  color: var(--primary);
+  border: 1px solid color-mix(in oklab, var(--primary) 28%, transparent);
   font-size: 0.6875rem;
   font-weight: 700;
   padding: 0.15rem 0.55rem;
@@ -77,9 +77,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  background: rgba(75, 106, 78, 0.12);
-  color: var(--color-moss, #4b6a4e);
-  border: 1px solid rgba(75, 106, 78, 0.28);
+  background: color-mix(in oklab, var(--line-green) 12%, transparent);
+  color: var(--line-green);
+  border: 1px solid color-mix(in oklab, var(--line-green) 28%, transparent);
   font-size: 0.6875rem;
   font-weight: 700;
   padding: 0.15rem 0.55rem;
@@ -91,9 +91,9 @@
 .statPillReadiness {
   display: inline-flex;
   align-items: center;
-  background: rgba(160, 124, 62, 0.14);
-  color: var(--color-ink, #26313f);
-  border: 1px solid rgba(160, 124, 62, 0.3);
+  background: color-mix(in oklab, var(--line-amber) 14%, transparent);
+  color: var(--foreground);
+  border: 1px solid color-mix(in oklab, var(--line-amber) 30%, transparent);
   font-size: 0.6875rem;
   font-weight: 700;
   padding: 0.15rem 0.55rem;
@@ -106,7 +106,7 @@
   gap: 1.25rem;
   font-size: 0.75rem;
   font-weight: 500;
-  color: var(--color-ink-muted, #5f6c7b);
+  color: var(--muted-foreground);
 }
 
 .legendItem {
@@ -212,8 +212,8 @@
 }
 
 .emptyIcon {
-  color: var(--color-gold, #a07c3e);
-  background: rgba(160, 124, 62, 0.12);
+  color: var(--gilt-text);
+  background: color-mix(in oklab, var(--line-amber) 12%, transparent);
   padding: 1rem;
   border-radius: 50%;
 }
@@ -223,12 +223,12 @@
   font-size: 1.25rem;
   font-weight: 700;
   margin: 0;
-  color: var(--color-ink, #26313f);
+  color: var(--foreground);
 }
 
 .emptySub {
   font-size: 0.875rem;
-  color: var(--color-ink-muted, #5f6c7b);
+  color: var(--muted-foreground);
   max-width: 380px;
   margin: 0;
   line-height: 1.5;
@@ -236,8 +236,8 @@
 
 /* Right Panel / Deep Inspector */
 .panel {
-  border-left: 1px solid rgba(0, 0, 0, 0.08);
-  background: #ffffff;
+  border-left: 1px solid var(--border);
+  background: var(--card);
   display: flex;
   flex-direction: column;
   overflow-y: auto;
@@ -252,11 +252,11 @@
   padding: 4rem 2rem;
   text-align: center;
   gap: 0.75rem;
-  color: var(--color-ink-muted, #7c8ba0);
+  color: var(--muted-foreground);
 }
 
 .panelPromptIcon {
-  color: var(--color-gold, #a07c3e);
+  color: var(--gilt-text);
   opacity: 0.8;
 }
 
@@ -264,7 +264,7 @@
   font-family: var(--font-heading, "Fraunces", Georgia, serif);
   font-size: 1.125rem;
   font-weight: 700;
-  color: var(--color-ink, #26313f);
+  color: var(--foreground);
   margin: 0;
 }
 
@@ -286,7 +286,7 @@
   flex-direction: column;
   gap: 0.75rem;
   padding-bottom: 1.25rem;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  border-bottom: 1px solid var(--border);
 }
 
 .panelHeaderTop {
@@ -306,8 +306,8 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--color-ink, #26313f);
-  background: rgba(0, 0, 0, 0.06);
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
   padding: 0.15rem 0.5rem;
   border-radius: 4px;
 }
@@ -322,21 +322,21 @@
 }
 
 .riskStatusBadge[data-risk="high"] {
-  background: rgba(123, 50, 50, 0.15);
-  color: var(--color-terracotta, #7b3232);
-  border: 1px solid rgba(123, 50, 50, 0.35);
+  background: color-mix(in oklab, var(--primary) 15%, transparent);
+  color: var(--primary);
+  border: 1px solid color-mix(in oklab, var(--primary) 35%, transparent);
 }
 
 .riskStatusBadge[data-risk="moderate"] {
-  background: rgba(160, 124, 62, 0.15);
-  color: var(--color-gold, #a07c3e);
-  border: 1px solid rgba(160, 124, 62, 0.35);
+  background: color-mix(in oklab, var(--line-amber) 15%, transparent);
+  color: var(--gilt-text);
+  border: 1px solid color-mix(in oklab, var(--line-amber) 35%, transparent);
 }
 
 .riskStatusBadge[data-risk="low"] {
-  background: rgba(75, 106, 78, 0.15);
-  color: var(--color-moss, #4b6a4e);
-  border: 1px solid rgba(75, 106, 78, 0.35);
+  background: color-mix(in oklab, var(--line-green) 15%, transparent);
+  color: var(--line-green);
+  border: 1px solid color-mix(in oklab, var(--line-green) 35%, transparent);
 }
 
 .closeBtn {
@@ -346,16 +346,16 @@
   width: 26px;
   height: 26px;
   border-radius: 6px;
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--border);
   background: transparent;
-  color: var(--color-ink-muted, #5f6c7b);
+  color: var(--muted-foreground);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .closeBtn:hover {
-  background: rgba(0, 0, 0, 0.06);
-  color: var(--color-ink, #26313f);
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
+  color: var(--foreground);
 }
 
 .panelTitle {
@@ -363,14 +363,14 @@
   font-size: 1.375rem;
   font-weight: 700;
   line-height: 1.3;
-  color: var(--color-ink, #26313f);
+  color: var(--foreground);
   margin: 0;
 }
 
 /* Risk Assessment Card */
 .riskCard {
-  background: rgba(243, 236, 218, 0.45);
-  border: 1px solid rgba(160, 124, 62, 0.25);
+  background: color-mix(in oklab, var(--background) 45%, transparent);
+  border: 1px solid color-mix(in oklab, var(--line-amber) 25%, transparent);
   border-radius: 8px;
   padding: 0.875rem;
   display: flex;
@@ -395,13 +395,13 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--color-ink-muted, #5f6c7b);
+  color: var(--muted-foreground);
 }
 
 .riskStatVal {
   font-size: 0.9375rem;
   font-weight: 700;
-  color: var(--color-ink, #26313f);
+  color: var(--foreground);
 }
 
 .inkBar {
@@ -418,8 +418,8 @@
   padding: 0.75rem 1rem;
   font-size: 0.875rem;
   font-weight: 700;
-  color: #ffffff;
-  background: var(--color-terracotta, #7b3232);
+  color: var(--primary-foreground);
+  background: var(--primary);
   border: none;
   border-radius: 8px;
   cursor: pointer;
@@ -440,8 +440,8 @@
 
 /* Explore Trigger Card */
 .exploreTriggerCard {
-  background: linear-gradient(135deg, rgba(243, 236, 218, 0.7) 0%, rgba(255, 255, 255, 0.9) 100%);
-  border: 1px solid rgba(160, 124, 62, 0.3);
+  background: linear-gradient(135deg, color-mix(in oklab, var(--background) 70%, transparent) 0%, color-mix(in oklab, var(--card) 90%, transparent) 100%);
+  border: 1px solid color-mix(in oklab, var(--line-amber) 30%, transparent);
   border-radius: 8px;
   padding: 1rem;
   display: flex;
@@ -455,11 +455,11 @@
   gap: 0.5rem;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--color-ink, #26313f);
+  color: var(--foreground);
 }
 
 .sparkleIcon {
-  color: var(--color-gold, #a07c3e);
+  color: var(--gilt-text);
 }
 
 .exploreBtn {
@@ -470,17 +470,17 @@
   padding: 0.55rem 1rem;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--color-ink, #26313f);
-  background: #ffffff;
-  border: 1px solid rgba(160, 124, 62, 0.4);
+  color: var(--foreground);
+  background: var(--card);
+  border: 1px solid color-mix(in oklab, var(--line-amber) 40%, transparent);
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .exploreBtn:hover:not(:disabled) {
-  background: rgba(243, 236, 218, 0.5);
-  border-color: var(--color-gold, #a07c3e);
+  background: color-mix(in oklab, var(--background) 50%, transparent);
+  border-color: var(--gilt-text);
 }
 
 .exploreBtn:disabled {
@@ -503,7 +503,7 @@
 
 .errorText {
   font-size: 0.75rem;
-  color: #c0392b;
+  color: var(--destructive);
   margin: 0;
 }
 
@@ -528,14 +528,14 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--color-ink-muted, #5f6c7b);
+  color: var(--muted-foreground);
   margin: 0;
 }
 
 .sectionBodyText {
   font-size: 0.875rem;
   line-height: 1.6;
-  color: var(--color-ink, #26313f);
+  color: var(--foreground);
 }
 
 /* Mechanisms (Under the hood) */
@@ -548,8 +548,8 @@
 .mechanismItem {
   display: flex;
   gap: 0.6rem;
-  background: rgba(243, 236, 218, 0.4);
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  background: color-mix(in oklab, var(--background) 40%, transparent);
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 0.625rem 0.75rem;
 }
@@ -561,8 +561,8 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--color-ink, #26313f);
-  color: #ffffff;
+  background: var(--foreground);
+  color: var(--primary-foreground);
   font-size: 0.6875rem;
   font-weight: 700;
   flex-shrink: 0;
@@ -572,7 +572,7 @@
 .mechanismContent {
   font-size: 0.8125rem;
   line-height: 1.5;
-  color: var(--color-ink, #26313f);
+  color: var(--foreground);
   flex: 1;
 }
 
@@ -584,8 +584,8 @@
 }
 
 .subconceptCard {
-  background: #ffffff;
-  border: 1px solid rgba(160, 124, 62, 0.25);
+  background: var(--card);
+  border: 1px solid color-mix(in oklab, var(--line-amber) 25%, transparent);
   border-radius: 6px;
   padding: 0.625rem 0.75rem;
   display: flex;
@@ -597,9 +597,9 @@
 }
 
 .subconceptCard:hover {
-  border-color: var(--color-terracotta, #7b3232);
+  border-color: var(--primary);
   transform: translateX(2px);
-  background: rgba(243, 236, 218, 0.35);
+  background: color-mix(in oklab, var(--background) 35%, transparent);
 }
 
 .subconceptHeader {
@@ -612,24 +612,24 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--color-gold, #a07c3e);
+  background: var(--gilt-text);
 }
 
 .subconceptName {
   font-size: 0.8125rem;
   font-weight: 700;
-  color: var(--color-ink, #26313f);
+  color: var(--foreground);
   flex: 1;
 }
 
 .subArrow {
-  color: var(--color-ink-muted, #7c8ba0);
+  color: var(--muted-foreground);
 }
 
 .subconceptBrief {
   font-size: 0.75rem;
   line-height: 1.45;
-  color: var(--color-ink-muted, #5f6c7b);
+  color: var(--muted-foreground);
   margin: 0;
   padding-left: 0.75rem;
 }
@@ -647,8 +647,8 @@
 .prereqItem {
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--color-ink, #26313f);
-  background: rgba(0, 0, 0, 0.05);
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--foreground) 5%, transparent);
   padding: 0.25rem 0.55rem;
   border-radius: 4px;
 }
@@ -661,8 +661,8 @@
 }
 
 .formulaBox {
-  background: rgba(243, 236, 218, 0.4);
-  border: 1px solid rgba(160, 124, 62, 0.25);
+  background: color-mix(in oklab, var(--background) 40%, transparent);
+  border: 1px solid color-mix(in oklab, var(--line-amber) 25%, transparent);
   border-radius: 6px;
   padding: 0.625rem 0.75rem;
   font-size: 0.875rem;
@@ -681,12 +681,12 @@
 .questionItem {
   font-size: 0.8125rem;
   line-height: 1.5;
-  color: var(--color-ink, #26313f);
-  background: rgba(255, 255, 255, 0.8);
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--card) 80%, transparent);
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 0.5rem 0.75rem;
-  border-left: 3px solid var(--color-gold, #a07c3e);
+  border-left: 3px solid var(--gilt-text);
 }
 
 /* Sources List */
@@ -701,15 +701,15 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.45rem 0.75rem;
-  background: rgba(243, 236, 218, 0.4);
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  background: color-mix(in oklab, var(--background) 40%, transparent);
+  border: 1px solid var(--border);
   border-radius: 6px;
   font-size: 0.8125rem;
-  color: var(--color-ink, #26313f);
+  color: var(--foreground);
 }
 
 .sourceIcon {
-  color: var(--color-gold, #a07c3e);
+  color: var(--gilt-text);
   flex-shrink: 0;
 }
 
@@ -730,17 +730,17 @@
 .noArtifacts {
   font-size: 0.75rem;
   line-height: 1.4;
-  color: var(--color-ink-muted, #7c8ba0);
+  color: var(--muted-foreground);
   margin: 0;
 }
 
 .artifactLink {
   padding: 0.5rem 0.75rem;
   border-radius: 6px;
-  background: rgba(243, 236, 218, 0.4);
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  background: color-mix(in oklab, var(--background) 40%, transparent);
+  border: 1px solid var(--border);
   font-size: 0.8125rem;
-  color: var(--color-ink, #26313f);
+  color: var(--foreground);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -749,8 +749,8 @@
 }
 
 .artifactLink:hover {
-  background: rgba(160, 124, 62, 0.15);
-  border-color: rgba(160, 124, 62, 0.35);
+  background: color-mix(in oklab, var(--line-amber) 15%, transparent);
+  border-color: color-mix(in oklab, var(--line-amber) 35%, transparent);
 }
 
 .artifactTitle {
@@ -764,8 +764,8 @@
   font-family: var(--font-mono, monospace);
   font-size: 0.6875rem;
   text-transform: uppercase;
-  color: var(--color-ink-muted, #7c8ba0);
-  background: rgba(0, 0, 0, 0.06);
+  color: var(--muted-foreground);
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
   padding: 0.1rem 0.4rem;
   border-radius: 4px;
 }
@@ -774,7 +774,7 @@
 .tutorActionWrap {
   margin-top: 0.5rem;
   padding-top: 1rem;
-  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  border-top: 1px solid var(--border);
 }
 
 .tutorLinkBtn {
@@ -786,8 +786,8 @@
   padding: 0.625rem 1rem;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: #ffffff;
-  background: var(--color-ink, #26313f);
+  color: var(--primary-foreground);
+  background: var(--foreground);
   border-radius: 6px;
   text-decoration: none;
   transition: opacity 0.15s ease;
@@ -811,9 +811,9 @@
   padding: 0.45rem 0.85rem;
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--color-ink, #26313f);
-  background: #ffffff;
-  border: 1px solid rgba(160, 124, 62, 0.35);
+  color: var(--foreground);
+  background: var(--card);
+  border: 1px solid color-mix(in oklab, var(--line-amber) 35%, transparent);
   border-radius: 6px;
   cursor: pointer;
   box-shadow: 0 1px 3px rgba(38, 49, 63, 0.05);
@@ -821,9 +821,9 @@
 }
 
 .headerRefreshBtn:hover:not(:disabled) {
-  border-color: var(--color-terracotta, #7b3232);
-  color: var(--color-terracotta, #7b3232);
-  background: rgba(243, 236, 218, 0.35);
+  border-color: var(--primary);
+  color: var(--primary);
+  background: color-mix(in oklab, var(--background) 35%, transparent);
 }
 
 .headerRefreshBtn:disabled {
@@ -838,8 +838,8 @@
   padding: 0.75rem 1.4rem;
   font-size: 0.9375rem;
   font-weight: 600;
-  color: #ffffff;
-  background: var(--color-terracotta, #7b3232);
+  color: var(--primary-foreground);
+  background: var(--primary);
   border: none;
   border-radius: 8px;
   cursor: pointer;

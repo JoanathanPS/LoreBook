@@ -82,28 +82,28 @@
 }
 
 .iconFlashcards {
-  background: rgba(245, 158, 11, 0.12);
-  color: #d97706;
+  background: color-mix(in oklab, var(--line-amber) 12%, transparent);
+  color: var(--line-amber);
 }
 
 .iconSummary {
-  background: rgba(99, 102, 241, 0.12);
-  color: #6366f1;
+  background: color-mix(in oklab, var(--line-blue) 12%, transparent);
+  color: var(--line-blue);
 }
 
 .iconQuiz {
-  background: rgba(16, 185, 129, 0.12);
-  color: #059669;
+  background: color-mix(in oklab, var(--line-green) 12%, transparent);
+  color: var(--line-green);
 }
 
 .iconFormula {
-  background: rgba(14, 165, 233, 0.12);
-  color: #0284c7;
+  background: color-mix(in oklab, var(--line-teal) 12%, transparent);
+  color: var(--line-teal);
 }
 
 .iconReel {
-  background: rgba(168, 85, 247, 0.12);
-  color: #9333ea;
+  background: color-mix(in oklab, var(--line-violet) 12%, transparent);
+  color: var(--line-violet);
 }
 
 .content {

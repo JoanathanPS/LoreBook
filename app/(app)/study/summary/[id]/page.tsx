@@ -2,7 +2,6 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
-import { GradientMesh } from "@/components/marketing/GradientMesh";
 import { SimpleMarkdown } from "@/components/study/SimpleMarkdown";
 import { Skeleton } from "@/components/ui/skeleton";
 import styles from "./page.module.css";
@@ -30,7 +29,6 @@ export default async function SummaryPage({
 
   return (
     <>
-      <GradientMesh />
       <div className={styles.wrap}>
         <div className={styles.inner}>
           <Link href="/library" className={styles.backLink}>

@@ -1,7 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
-import { GradientMesh } from "@/components/marketing/GradientMesh";
 import { ConceptGraphView } from "@/components/charts/ConceptGraphView";
 import type { GraphEdge, GraphNode, ArtifactRef, SourceDocRef } from "@/components/charts/types";
 
@@ -121,7 +120,6 @@ export default async function GraphPage({
 
   return (
     <>
-      <GradientMesh />
       <ConceptGraphView
         courseId={course.id}
         courseName={course.name}

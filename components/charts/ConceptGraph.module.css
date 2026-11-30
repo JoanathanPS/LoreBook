@@ -3,7 +3,7 @@
   height: 100%;
   min-height: 32rem;
   position: relative;
-  background: var(--color-surface, #fcfbf9);
+  background: var(--card);
   overflow: hidden;
 }
 
@@ -28,9 +28,9 @@
 
 .modeToggleGroup {
   display: inline-flex;
-  background: rgba(255, 255, 255, 0.95);
+  background: color-mix(in oklab, var(--card) 95%, transparent);
   backdrop-filter: blur(8px);
-  border: 1px solid rgba(160, 124, 62, 0.25);
+  border: 1px solid color-mix(in oklab, var(--line-amber) 25%, transparent);
   border-radius: 8px;
   padding: 3px;
   gap: 3px;
@@ -44,7 +44,7 @@
   padding: 0.3rem 0.65rem;
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--color-ink-muted, #5f6c7b);
+  color: var(--muted-foreground);
   border: none;
   background: transparent;
   border-radius: 6px;
@@ -53,15 +53,15 @@
 }
 
 .controlBtn[data-active="true"] {
-  background: var(--color-ink, #26313f);
-  color: #ffffff;
+  background: var(--foreground);
+  color: var(--primary-foreground);
 }
 
 .actionToggleGroup {
   display: inline-flex;
-  background: rgba(255, 255, 255, 0.95);
+  background: color-mix(in oklab, var(--card) 95%, transparent);
   backdrop-filter: blur(8px);
-  border: 1px solid rgba(160, 124, 62, 0.25);
+  border: 1px solid color-mix(in oklab, var(--line-amber) 25%, transparent);
   border-radius: 8px;
   padding: 3px;
   gap: 3px;
@@ -75,7 +75,7 @@
   padding: 0.3rem 0.55rem;
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--color-ink, #26313f);
+  color: var(--foreground);
   border: none;
   background: transparent;
   border-radius: 6px;
@@ -84,36 +84,36 @@
 }
 
 .iconActionBtn:hover {
-  background: rgba(160, 124, 62, 0.15);
+  background: color-mix(in oklab, var(--line-amber) 15%, transparent);
 }
 
 .searchBox {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  background: rgba(255, 255, 255, 0.95);
+  background: color-mix(in oklab, var(--card) 95%, transparent);
   backdrop-filter: blur(8px);
-  border: 1px solid rgba(160, 124, 62, 0.25);
+  border: 1px solid color-mix(in oklab, var(--line-amber) 25%, transparent);
   border-radius: 8px;
   padding: 0.3rem 0.65rem;
   box-shadow: 0 4px 12px rgba(38, 49, 63, 0.08);
 }
 
 .searchIcon {
-  color: var(--color-ink-muted, #7c8ba0);
+  color: var(--muted-foreground);
 }
 
 .searchInput {
   border: none;
   background: transparent;
   font-size: 0.75rem;
-  color: var(--color-ink, #26313f);
+  color: var(--foreground);
   width: 130px;
   outline: none;
 }
 
 .searchInput::placeholder {
-  color: var(--color-ink-muted, #7c8ba0);
+  color: var(--muted-foreground);
 }
 
 .container :global(.react-flow__attribution) {
@@ -122,24 +122,24 @@
 
 .container :global(.react-flow__controls) {
   box-shadow: 0 4px 12px rgba(38, 49, 63, 0.08);
-  border: 1px solid rgba(160, 124, 62, 0.25);
+  border: 1px solid color-mix(in oklab, var(--line-amber) 25%, transparent);
   border-radius: 8px;
   overflow: hidden;
-  background: #ffffff;
+  background: var(--card);
 }
 
 .container :global(.react-flow__controls-button) {
-  background: #ffffff;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-  fill: var(--color-ink, #26313f);
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  fill: var(--foreground);
 }
 
 .container :global(.react-flow__controls-button:hover) {
-  background: rgba(160, 124, 62, 0.15);
+  background: color-mix(in oklab, var(--line-amber) 15%, transparent);
 }
 
 .minimap {
-  border: 1px solid rgba(160, 124, 62, 0.25);
+  border: 1px solid color-mix(in oklab, var(--line-amber) 25%, transparent);
   border-radius: 8px;
   overflow: hidden;
   box-shadow: 0 4px 12px rgba(38, 49, 63, 0.08);

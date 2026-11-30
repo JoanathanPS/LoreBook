@@ -68,9 +68,6 @@ export function ExamPredictorView({
   return (
     <div className={styles.wrap}>
       <div className={styles.inner}>
-        <Link href="/library" className={styles.backLink}>
-          ← Back to library
-        </Link>
         <h1 className={styles.title}>Exam Predictor — {courseName}</h1>
         <nav className={styles.toolLinks} aria-label="Exam tools">
           <Link href={`/plan/${courseId}`} className={styles.toolLink}>

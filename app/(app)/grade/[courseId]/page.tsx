@@ -1,7 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
-import { GradientMesh } from "@/components/marketing/GradientMesh";
 import { GradeAnswerView, type PastPaper } from "@/components/grade/GradeAnswerView";
 import {
   attemptFromRow,
@@ -72,7 +71,6 @@ export default async function GradePage({
 
   return (
     <>
-      <GradientMesh />
       <GradeAnswerView
         courseId={course.id}
         courseName={course.name}

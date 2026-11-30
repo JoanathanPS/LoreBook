@@ -1,60 +1,40 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import {
-  FileText,
-  Send,
-  Mic,
-  Play,
-  Pause,
-  GraduationCap,
   AlertCircle,
-  Sparkles,
-  BookOpen,
-  Lightbulb,
-  Compass,
-  HelpCircle,
-  RefreshCw,
-  Layers,
-  ArrowRight,
-  Calculator,
-  RotateCcw,
-  X,
+  ArrowUp,
+  Check,
+  Copy,
   ExternalLink,
+  FileText,
+  GraduationCap,
+  Mic,
+  Pause,
+  Play,
+  RefreshCw,
+  RotateCcw,
+  Square,
+  Upload,
+  X,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { SimpleMarkdown } from "@/components/study/SimpleMarkdown";
 import { MediaPlayer } from "@/components/document/MediaPlayer";
 import { SlideViewer, type SlideChunk } from "@/components/document/SlideViewer";
 import { DocumentReader } from "@/components/document/DocumentReader";
-import { MarginNote, MarginNotes } from "@/components/ui/Marginalia";
+import { useShell } from "@/components/app/AppShell";
 import type { ChatSource } from "@/app/api/chat/route";
 import { readableApiError } from "@/lib/api-error";
+import { courseLineVar } from "@/lib/course-color";
+import {
+  generatePromptSuggestions,
+  type ConceptItem,
+  type SourceDoc,
+} from "./suggestions";
 import styles from "./ChatPanel.module.css";
-
-interface SourceDoc {
-  id: string;
-  title: string;
-  status: string;
-  type: string;
-}
-
-interface ConceptItem {
-  id: string;
-  name: string;
-}
-
-interface PromptSuggestion {
-  id: string;
-  category: string;
-  title: string;
-  prompt: string;
-  iconType: "summary" | "concept" | "compare" | "quiz" | "formula";
-}
 
 interface ActiveDocPreview {
   documentId: string;
@@ -62,143 +42,6 @@ interface ActiveDocPreview {
   type?: string;
   pageRef?: number | null;
   timestampRef?: number | null;
-}
-
-function generatePromptSuggestions(
-  courseName: string,
-  documents: SourceDoc[],
-  concepts: ConceptItem[],
-  tutorMode: boolean,
-  seed: number,
-): PromptSuggestion[] {
-  const readyDocs = documents.filter((d) => d.status === "ready" || !d.status);
-  const pool: PromptSuggestion[] = [];
-
-  if (tutorMode) {
-    if (concepts.length > 0) {
-      concepts.forEach((c, idx) => {
-        pool.push({
-          id: `tutor-c-${idx}`,
-          category: "Socratic Inquiry",
-          title: `Quiz me: ${c.name}`,
-          prompt: `Quiz me step-by-step on ${c.name} without revealing the answer immediately.`,
-          iconType: "concept",
-        });
-      });
-    }
-    if (readyDocs.length > 0) {
-      readyDocs.forEach((d, idx) => {
-        pool.push({
-          id: `tutor-d-${idx}`,
-          category: "Active Recall",
-          title: `Challenge me: ${d.title}`,
-          prompt: `Guide me through the hardest concept in ${d.title} by asking me diagnostic questions.`,
-          iconType: "quiz",
-        });
-      });
-    }
-    pool.push({
-      id: "tutor-diagnostic",
-      category: "Oral Exam",
-      title: "Evaluate my mastery",
-      prompt: `Act as a strict but encouraging professor. Ask me 3 probing questions to evaluate my mastery of ${courseName}.`,
-      iconType: "quiz",
-    });
-  } else {
-    // 1. Document Deep Dives
-    if (readyDocs.length > 0) {
-      readyDocs.forEach((d, idx) => {
-        pool.push({
-          id: `doc-sum-${idx}`,
-          category: "Document Overview",
-          title: `Summarize "${d.title}"`,
-          prompt: `Summarize the core arguments and key takeaways from ${d.title}.`,
-          iconType: "summary",
-        });
-        pool.push({
-          id: `doc-form-${idx}`,
-          category: "Formulas & Definitions",
-          title: `Key formulas in "${d.title}"`,
-          prompt: `Extract and explain the most crucial formulas, definitions, and theorems in ${d.title}.`,
-          iconType: "formula",
-        });
-      });
-    }
-
-    // 2. Concept Deep Dives
-    if (concepts.length > 0) {
-      concepts.forEach((c, idx) => {
-        pool.push({
-          id: `conc-exp-${idx}`,
-          category: "Core Concept",
-          title: `Explain ${c.name}`,
-          prompt: `Explain ${c.name} intuitively with a real-world analogy and step-by-step intuition.`,
-          iconType: "concept",
-        });
-      });
-
-      if (concepts.length >= 2) {
-        for (let i = 0; i < concepts.length - 1; i += 2) {
-          const c1 = concepts[i];
-          const c2 = concepts[i + 1];
-          pool.push({
-            id: `conc-comp-${i}`,
-            category: "Synthesis",
-            title: `${c1.name} vs. ${c2.name}`,
-            prompt: `Compare and contrast ${c1.name} and ${c2.name}. How do they relate and differ?`,
-            iconType: "compare",
-          });
-        }
-      }
-    }
-
-    // 3. Exam & Practice Questions
-    if (readyDocs.length > 0 || concepts.length > 0) {
-      pool.push({
-        id: "practice-quiz",
-        category: "Exam Prep",
-        title: "Practice questions with answers",
-        prompt: `Generate 3 challenging conceptual exam questions from the material with detailed step-by-step explanations.`,
-        iconType: "quiz",
-      });
-    }
-
-    // Fallbacks if empty
-    if (pool.length === 0) {
-      pool.push(
-        {
-          id: "fb-overview",
-          category: "Orientation",
-          title: `Overview of ${courseName}`,
-          prompt: `Give me a structured overview of what topics are covered in ${courseName}.`,
-          iconType: "summary",
-        },
-        {
-          id: "fb-foundations",
-          category: "Foundations",
-          title: "Foundational concepts",
-          prompt: `What are the most essential foundational principles I need to understand for ${courseName}?`,
-          iconType: "concept",
-        },
-        {
-          id: "fb-study-guide",
-          category: "Study Guide",
-          title: "Create a revision plan",
-          prompt: `Create a prioritized study roadmap for mastering ${courseName}.`,
-          iconType: "quiz",
-        },
-      );
-    }
-  }
-
-  // Pick up to 4 items cyclically based on seed
-  const count = Math.min(4, pool.length);
-  const result: PromptSuggestion[] = [];
-  for (let i = 0; i < count; i++) {
-    const pickIdx = (seed + i) % pool.length;
-    result.push(pool[pickIdx]);
-  }
-  return result;
 }
 
 interface SpeechRecognitionLike {
@@ -235,229 +78,171 @@ function citationLabel(s: ChatSource): string {
   return locator ? `${s.documentTitle}, ${locator}` : s.documentTitle;
 }
 
-function citationHref(s: ChatSource): string {
-  if (s.timestampRef !== null) return `/document/${s.documentId}?t=${Math.floor(s.timestampRef)}`;
-  if (s.pageRef !== null) return `/document/${s.documentId}?page=${s.pageRef}`;
-  return `/document/${s.documentId}`;
+function messageText(m: UIMessage): string {
+  return m.parts
+    .filter((p) => p.type === "text")
+    .map((p) => (p as { text: string }).text)
+    .join("");
 }
 
-function noteId(messageId: string, n: number): string {
-  return `note-${messageId}-${n}`;
-}
-
-/** Move focus to a margin note from its inline [n] marker. */
-function goToNote(e: React.MouseEvent<HTMLAnchorElement>, id: string) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  e.preventDefault();
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  el.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
-  el.querySelector<HTMLAnchorElement>("a")?.focus({ preventScroll: true });
-}
-
-const RATES = [0.75, 1, 1.25, 1.5] as const;
-
-function SpeechControls({
-  messageId,
-  text,
-  speakingId,
-  paused,
-  rate,
-  onToggle,
-  onRateChange,
-}: {
-  messageId: string;
-  text: string;
-  speakingId: string | null;
-  paused: boolean;
-  rate: number;
-  onToggle: (id: string, text: string) => void;
-  onRateChange: (id: string, text: string, rate: number) => void;
-}) {
-  const isThis = speakingId === messageId;
-  const isPlaying = isThis && !paused;
-
-  return (
-    <div className={styles.speechControls}>
-      <Button
-        type="button"
-        variant="outline"
-        size="icon-sm"
-        onClick={() => onToggle(messageId, text)}
-        aria-label={isPlaying ? "Pause reading this reply" : "Read this reply aloud"}
-      >
-        {isPlaying ? <Pause size={13} /> : <Play size={13} />}
-      </Button>
-      <div className={styles.rateGroup}>
-        {RATES.map((r) => (
-          <button
-            key={r}
-            type="button"
-            className={styles.rateButton}
-            data-active={isThis && rate === r}
-            onClick={() => onRateChange(messageId, text, r)}
-          >
-            {r}×
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function getSuggestionIcon(type: PromptSuggestion["iconType"]) {
-  switch (type) {
-    case "summary":
-      return <BookOpen size={14} />;
-    case "concept":
-      return <Lightbulb size={14} />;
-    case "compare":
-      return <Layers size={14} />;
-    case "quiz":
-      return <HelpCircle size={14} />;
-    case "formula":
-      return <Calculator size={14} />;
-    default:
-      return <Sparkles size={14} />;
-  }
-}
+const RATES = [1, 1.25, 1.5, 0.75] as const;
 
 export function ChatPanel({
   courseId,
   courseName,
   documents,
   concepts = [],
+  threadId: initialThreadId,
+  threadTitle,
   initialMessages = [],
 }: {
   courseId: string;
   courseName: string;
   documents: SourceDoc[];
   concepts?: ConceptItem[];
+  threadId: string | null;
+  threadTitle: string | null;
   initialMessages?: UIMessage[];
 }) {
+  const shell = useShell();
   const [input, setInput] = useState("");
   const [tutorMode, setTutorMode] = useState(false);
   const [listening, setListening] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [voiceSupported, setVoiceSupported] = useState(false);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [paused, setPaused] = useState(false);
-  const [rate, setRate] = useState(1);
+  const [rate, setRate] = useState<number>(1);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [promptSeed, setPromptSeed] = useState(0);
-  const [clearing, setClearing] = useState(false);
+  const [title, setTitle] = useState(threadTitle);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const endRef = useRef<HTMLDivElement>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const stickToBottom = useRef(true);
+
+  // The thread id is fixed for this component's life: a new chat mints one
+  // up front and the server creates the row with the first message.
+  const [threadId] = useState(() => initialThreadId ?? crypto.randomUUID());
+  const isNewThread = useRef(initialThreadId === null);
+  const draftRef = useRef<string | null>(null);
 
   const [transport] = useState(
-    () =>
-      new DefaultChatTransport({
-        api: "/api/chat",
-        body: () => ({ courseId }),
-      }),
+    () => new DefaultChatTransport({ api: "/api/chat", body: () => ({ courseId, threadId }) }),
   );
-  const { messages, sendMessage, status, error, setMessages } = useChat({
+  const { messages, sendMessage, status, error, stop, regenerate } = useChat({
+    id: threadId,
     transport,
     messages: initialMessages,
+    onFinish: ({ isError, isAbort }) => {
+      // The server names a new chat after its first answer; pick that up
+      // without a refresh, which would remount this chat mid-conversation.
+      if (isNewThread.current && !isError && !isAbort) {
+        isNewThread.current = false;
+        void pollTitle();
+      }
+    },
   });
 
   const pending = status === "submitted" || status === "streaming";
 
-  // 1. Sync from localStorage if server has no messages yet (offline fallback)
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const saved = localStorage.getItem(`lorebook_chat_${courseId}`);
-      if (saved && initialMessages.length === 0 && messages.length === 0) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setMessages(parsed);
-        }
+  async function pollTitle() {
+    for (const wait of [1200, 2500, 4000]) {
+      await new Promise((r) => setTimeout(r, wait));
+      try {
+        const res = await fetch(`/api/chat/threads/${threadId}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const t = (await res.json()) as { title: string; updated_at: string };
+        setTitle(t.title);
+        shell.upsertThread({ id: threadId, courseId, title: t.title, updatedAt: t.updated_at });
+        // Stop once the model's name replaces the title drafted from the question.
+        const question = draftRef.current ?? "";
+        if (!question.startsWith(t.title.replace(/…$/, ""))) return;
+      } catch {
+        return;
       }
-    } catch {
-      // ignore
-    }
-  }, [courseId, initialMessages.length, messages.length, setMessages]);
-
-  // 2. Persist to localStorage on every update
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      if (messages.length > 0) {
-        localStorage.setItem(`lorebook_chat_${courseId}`, JSON.stringify(messages));
-      }
-    } catch {
-      // ignore
-    }
-  }, [messages, courseId]);
-
-  async function handleClearChat() {
-    if (typeof window !== "undefined" && !window.confirm("Start a new conversation? This will clear current chat history.")) {
-      return;
-    }
-    setClearing(true);
-    try {
-      setMessages([]);
-      if (typeof window !== "undefined") {
-        localStorage.removeItem(`lorebook_chat_${courseId}`);
-      }
-      await fetch("/api/chat/clear", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ courseId }),
-      });
-    } catch {
-      // ignore
-    } finally {
-      setClearing(false);
     }
   }
+  const readyDocs = documents.filter((d) => d.status === "ready");
+  const suggestions = generatePromptSuggestions(courseName, documents, concepts, tutorMode, promptSeed);
 
-  // Dynamic suggested prompts
-  const suggestions = generatePromptSuggestions(
-    courseName,
-    documents,
-    concepts,
-    tutorMode,
-    promptSeed,
-  );
+  useEffect(() => setVoiceSupported(getSpeechRecognition() !== null), []);
+  useEffect(() => setTitle(threadTitle), [threadTitle]);
 
-  function handlePromptClick(promptText: string) {
-    if (pending) return;
-    sendMessage({ text: promptText }, { body: { courseId, tutorMode } });
-  }
-
-  function handleShufflePrompts() {
-    setPromptSeed((prev) => prev + 3);
-  }
-
-  // Speech-recognition support depends on `window`, so it must start out
-  // false on both server and first client render (they need to match for
-  // hydration) and only flip on after mount — otherwise the mic button
-  // exists in the client tree but not the server tree, which shifts every
-  // node after it (including the submit button) and breaks hydration.
-  const [voiceSupported, setVoiceSupported] = useState(false);
+  // Keep the newest text in view while streaming, unless the reader scrolled up.
   useEffect(() => {
-    setVoiceSupported(getSpeechRecognition() !== null);
+    const el = scrollerRef.current;
+    if (!el) return;
+    const onScroll = () => {
+      stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
   }, []);
+  useEffect(() => {
+    if (stickToBottom.current) endRef.current?.scrollIntoView({ block: "end" });
+  }, [messages, status]);
+
+  // Auto-grow the composer up to ~8 lines.
+  useLayoutEffect(() => {
+    const ta = textareaRef.current;
+    if (!ta) return;
+    ta.style.height = "auto";
+    ta.style.height = `${Math.min(ta.scrollHeight, 220)}px`;
+  }, [input]);
+
+  useEffect(() => () => window.speechSynthesis?.cancel(), []);
+
+  function send(text: string, opts?: { tutor?: boolean }) {
+    const clean = text.trim();
+    if (!clean || pending) return;
+    const firstMessage = isNewThread.current && messages.length === 0;
+    stickToBottom.current = true;
+    sendMessage(
+      { text: clean },
+      { body: { courseId, threadId, tutorMode: opts?.tutor ?? tutorMode, newThread: firstMessage } },
+    );
+    if (firstMessage) {
+      const draft = clean.length > 60 ? `${clean.slice(0, 57)}…` : clean;
+      draftRef.current = clean.replace(/\s+/g, " ");
+      setTitle(draft);
+      shell.upsertThread({ id: threadId, courseId, title: draft, updatedAt: new Date().toISOString() });
+      // Swap the URL to the thread without remounting this component.
+      window.history.replaceState(null, "", `/chat/${courseId}/${threadId}`);
+    }
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    send(input);
+    setInput("");
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      send(input);
+      setInput("");
+    }
+  }
 
   function toggleTutorMode() {
     const turningOn = !tutorMode;
     setTutorMode(turningOn);
-    if (turningOn) {
-      sendMessage(
-        { text: "Start tutoring me on this material." },
-        { body: { courseId, tutorMode: true } },
-      );
-    }
+    if (turningOn && messages.length === 0) send("Start tutoring me on this material.", { tutor: true });
+    textareaRef.current?.focus();
   }
 
   function toggleListening() {
-    const SpeechRecognitionCtor = getSpeechRecognition();
-    if (!SpeechRecognitionCtor) return;
+    const Ctor = getSpeechRecognition();
+    if (!Ctor) return;
     setVoiceError(null);
     if (listening) {
       recognitionRef.current?.stop();
       return;
     }
-    const recognition = new SpeechRecognitionCtor();
+    const recognition = new Ctor();
     recognition.continuous = false;
     recognition.interimResults = false;
     recognition.onresult = (event) => {
@@ -467,15 +252,15 @@ export function ChatPanel({
     };
     recognition.onerror = (event) => {
       const err = (event as { error?: string }).error ?? "unknown";
-      const message =
+      setVoiceError(
         err === "not-allowed" || err === "service-not-allowed"
-          ? "Microphone access was blocked — allow it in your browser's site settings."
+          ? "Microphone access is blocked. Allow it in your browser's site settings."
           : err === "network"
-            ? "Voice input needs a network connection some browsers (e.g. Brave, with Shields on) block by default."
+            ? "Voice input needs a connection your browser is blocking (Brave Shields does this)."
             : err === "no-speech"
-              ? "Didn't catch that — try again."
-              : `Voice input failed (${err}).`;
-      setVoiceError(message);
+              ? "Didn't catch that. Try again."
+              : `Voice input stopped (${err}).`,
+      );
       setListening(false);
     };
     recognition.onend = () => setListening(false);
@@ -489,24 +274,21 @@ export function ChatPanel({
   }
 
   function speakFrom(id: string, text: string, atRate: number) {
-    if (typeof window === "undefined" || !text.trim()) return;
+    if (!text.trim()) return;
     window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = atRate;
-    utterance.onend = () => {
-      setSpeakingId((current) => (current === id ? null : current));
+    const u = new SpeechSynthesisUtterance(text.replace(/\[(\d+)\]/g, ""));
+    u.rate = atRate;
+    u.onend = () => {
+      setSpeakingId((cur) => (cur === id ? null : cur));
       setPaused(false);
     };
     setSpeakingId(id);
     setPaused(false);
-    window.speechSynthesis.speak(utterance);
+    window.speechSynthesis.speak(u);
   }
 
-  function handleTogglePlay(id: string, text: string) {
-    if (speakingId !== id) {
-      speakFrom(id, text, rate);
-      return;
-    }
+  function togglePlay(id: string, text: string) {
+    if (speakingId !== id) return speakFrom(id, text, rate);
     if (paused) {
       window.speechSynthesis.resume();
       setPaused(false);
@@ -516,26 +298,41 @@ export function ChatPanel({
     }
   }
 
-  function handleRateChange(id: string, text: string, newRate: number) {
-    setRate(newRate);
-    if (speakingId === id) speakFrom(id, text, newRate);
+  function cycleRate(id: string, text: string) {
+    const next = RATES[(RATES.indexOf(rate as (typeof RATES)[number]) + 1) % RATES.length];
+    setRate(next);
+    if (speakingId === id) speakFrom(id, text, next);
   }
 
-  const [activePreview, setActivePreview] = useState<ActiveDocPreview | null>(null);
-  const [previewLoading, setPreviewLoading] = useState(false);
-  const [previewSignedUrl, setPreviewSignedUrl] = useState<string | null>(null);
-  const [previewDocType, setPreviewDocType] = useState<string>("pdf");
-  const [previewChunks, setPreviewChunks] = useState<SlideChunk[]>([]);
+  async function copy(id: string, text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      window.setTimeout(() => setCopiedId((c) => (c === id ? null : c)), 1400);
+    } catch {
+      /* clipboard blocked: nothing to do */
+    }
+  }
 
-  async function handleOpenPreview(target: ActiveDocPreview) {
-    setActivePreview(target);
+  /* ---- source preview beside the chat ---- */
+  const [preview, setPreview] = useState<ActiveDocPreview | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewType, setPreviewType] = useState("pdf");
+  const [previewChunks, setPreviewChunks] = useState<SlideChunk[]>([]);
+  const [sourcesOpen, setSourcesOpen] = useState(false);
+
+  async function openPreview(target: ActiveDocPreview) {
+    setPreview(target);
+    setSourcesOpen(false);
     setPreviewLoading(true);
+    setPreviewUrl(null);
     try {
       const res = await fetch(`/api/documents/${target.documentId}/preview`);
       if (res.ok) {
         const data = await res.json();
-        setPreviewSignedUrl(data.signedUrl ?? null);
-        setPreviewDocType(data.type ?? target.type ?? "pdf");
+        setPreviewUrl(data.signedUrl ?? null);
+        setPreviewType(data.type ?? target.type ?? "pdf");
         setPreviewChunks(data.chunks ?? []);
       }
     } catch (err) {
@@ -545,350 +342,400 @@ export function ChatPanel({
     }
   }
 
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!input.trim() || pending) return;
-    sendMessage({ text: input }, { body: { courseId, tutorMode } });
-    setInput("");
-  }
+  useEffect(() => {
+    if (!preview && !sourcesOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setPreview(null);
+      setSourcesOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [preview, sourcesOpen]);
+
+  const empty = messages.length === 0;
+  const lastAssistantId = [...messages].reverse().find((m) => m.role === "assistant")?.id;
+
+  const composer = (
+    <form onSubmit={handleSubmit} className={styles.composer} data-tutor={tutorMode}>
+      <label htmlFor="chat-input" className="sr-only">
+        Message
+      </label>
+      <textarea
+        id="chat-input"
+        ref={textareaRef}
+        rows={1}
+        value={input}
+        onChange={(e) => setInput(e.target.value)}
+        onKeyDown={handleKeyDown}
+        placeholder={tutorMode ? "Answer, or ask for a hint" : `Ask anything about ${courseName}`}
+        className={styles.textarea}
+        autoFocus
+      />
+      <div className={styles.composerBar}>
+        <button
+          type="button"
+          className={styles.modeChip}
+          data-on={tutorMode}
+          aria-pressed={tutorMode}
+          onClick={toggleTutorMode}
+          title="Tutor mode asks you guiding questions instead of giving the answer"
+        >
+          <GraduationCap size={15} />
+          Tutor
+        </button>
+        <span className={styles.spacer} />
+        {voiceSupported && (
+          <button
+            type="button"
+            className={styles.roundBtn}
+            data-on={listening}
+            onClick={toggleListening}
+            aria-label={listening ? "Stop voice input" : "Speak your question"}
+          >
+            <Mic size={17} />
+          </button>
+        )}
+        {pending ? (
+          <button type="button" className={styles.sendBtn} onClick={() => stop()} aria-label="Stop answering">
+            <Square size={13} fill="currentColor" />
+          </button>
+        ) : (
+          <button type="submit" className={styles.sendBtn} disabled={!input.trim()} aria-label="Send">
+            <ArrowUp size={18} strokeWidth={2.4} />
+          </button>
+        )}
+      </div>
+    </form>
+  );
 
   return (
-    <div className={styles.wrap} data-tutor={tutorMode} data-preview={!!activePreview}>
-      <aside className={styles.sidebar}>
-        <Link href="/library" className={styles.backLink}>
-          ← Back to library
-        </Link>
-        <div className={styles.courseName}>{courseName}</div>
-
-        <div className={styles.modeRow}>
-          <Button
-            type="button"
-            variant={tutorMode ? "default" : "outline"}
-            size="sm"
-            onClick={toggleTutorMode}
-          >
-            <GraduationCap size={14} />
-            Tutor mode
-          </Button>
-
-          {messages.length > 0 && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleClearChat}
-              disabled={clearing || pending}
-              className={styles.resetBtn}
-              title="Start a new conversation and clear chat history"
-            >
-              <RotateCcw size={13} />
-              Reset
-            </Button>
-          )}
-        </div>
-        {tutorMode && (
-          <p className={styles.modeHint} data-active="true">
-            Tutor mode is on — I&apos;ll ask you questions instead of just
-            answering, starting with your next message.
-          </p>
-        )}
-
-        <div className={styles.sourceList}>
-          {documents.map((doc) => (
-            <button
-              key={doc.id}
-              type="button"
-              onClick={() =>
-                handleOpenPreview({
-                  documentId: doc.id,
-                  documentTitle: doc.title,
-                  type: doc.type,
-                  pageRef: 1,
-                })
-              }
-              className={styles.sourceItem}
-              data-status={doc.status}
-              data-active={activePreview?.documentId === doc.id}
-              title={doc.title}
-            >
-              <FileText size={14} className={styles.sourceIcon} />
-              <span className={styles.sourceTitle}>{doc.title}</span>
-            </button>
-          ))}
-          {documents.length === 0 && (
-            <p className={styles.empty}>No documents in this course yet.</p>
-          )}
-        </div>
-      </aside>
-
-      <div className={styles.chatArea}>
-        <div className={styles.messages}>
-          {messages.length === 0 && (
-            <div className={styles.emptyStateContainer}>
-              <div className={styles.emptyStateBanner}>
-                <div className={styles.emptyStateBadge}>
-                  <Sparkles size={13} />
-                  <span>LoreBook Knowledge Scribe</span>
+    <div
+      className={styles.wrap}
+      style={{ "--line": courseLineVar(courseId) } as React.CSSProperties}
+      data-preview={!!preview}
+    >
+      <div className={styles.chatCol}>
+        <header className={styles.header}>
+          <div className={styles.headTitle}>
+            <span className={styles.headSwatch} aria-hidden />
+            <span className={styles.headCourse}>{courseName}</span>
+            {title && (
+              <>
+                <span className={styles.headSep} aria-hidden>
+                  /
+                </span>
+                <span className={styles.headThread} title={title}>
+                  {title}
+                </span>
+              </>
+            )}
+          </div>
+          <div className={styles.headActions}>
+            <div className={styles.sourcesWrap}>
+              <button
+                type="button"
+                className={styles.ghostBtn}
+                aria-expanded={sourcesOpen}
+                onClick={() => setSourcesOpen((o) => !o)}
+              >
+                <FileText size={15} />
+                <span>
+                  Sources <span className={styles.count}>{readyDocs.length}</span>
+                </span>
+              </button>
+              {sourcesOpen && (
+                <div className={styles.sourcesMenu} role="dialog" aria-label="Course sources">
+                  <p className={styles.sourcesNote}>Answers in this chat come only from these.</p>
+                  <ul>
+                    {documents.map((doc) => (
+                      <li key={doc.id}>
+                        <button
+                          type="button"
+                          className={styles.sourceRow}
+                          data-status={doc.status}
+                          disabled={doc.status !== "ready"}
+                          onClick={() =>
+                            openPreview({ documentId: doc.id, documentTitle: doc.title, type: doc.type, pageRef: 1 })
+                          }
+                        >
+                          <FileText size={14} />
+                          <span className={styles.truncate}>{doc.title}</span>
+                          {doc.status !== "ready" && <span className={styles.sourceState}>{doc.status}</span>}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <Link href="/library" className={styles.sourcesAdd}>
+                    <Upload size={14} /> Add material in the library
+                  </Link>
                 </div>
-                <h2 className={styles.emptyStateHeading}>Inquire into {courseName}</h2>
-                <p className={styles.emptyStateSub}>
-                  Interrogate your course manuscripts, test concepts, or explore the curated lines of inquiry below.
-                </p>
-              </div>
+              )}
+            </div>
+          </div>
+        </header>
 
-              <div className={styles.suggestionsSection}>
-                <div className={styles.suggestionsHeader}>
-                  <div className={styles.suggestionsTitle}>
-                    <Compass size={15} />
-                    <span>Suggested Lines of Inquiry</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleShufflePrompts}
-                    className={styles.shuffleButton}
-                    title="Explore more questions"
-                  >
-                    <RefreshCw size={12} />
-                    <span>Shuffle prompts</span>
-                  </button>
-                </div>
-
-                <div className={styles.suggestionsGrid}>
-                  {suggestions.map((s) => (
+        <div className={styles.scroller} ref={scrollerRef}>
+          {empty ? (
+            <div className={styles.welcome}>
+              <h1 className={styles.greeting}>
+                What should we learn from <span className={styles.greetCourse}>{courseName}</span>?
+              </h1>
+              <p className={styles.welcomeSub}>
+                {readyDocs.length > 0
+                  ? `Answers come from your ${readyDocs.length} ${readyDocs.length === 1 ? "source" : "sources"}, with the page each claim came from.`
+                  : "Add a PDF, slides or a lecture recording to this course first, and answers will cite it page by page."}
+              </p>
+              {composer}
+              {readyDocs.length > 0 ? (
+                <div className={styles.suggestions}>
+                  {suggestions.map((s, i) => (
                     <button
                       key={s.id}
                       type="button"
-                      className={styles.suggestionCard}
-                      onClick={() => handlePromptClick(s.prompt)}
-                      disabled={pending}
+                      className={styles.suggestion}
+                      style={{ animationDelay: `${60 + i * 40}ms` }}
+                      onClick={() => send(s.prompt)}
+                      title={s.prompt}
                     >
-                      <div className={styles.suggestionCardTop}>
-                        <span className={styles.suggestionCategory}>
-                          {getSuggestionIcon(s.iconType)}
-                          {s.category}
-                        </span>
-                        <span className={styles.suggestionArrow}>
-                          <ArrowRight size={13} />
-                        </span>
-                      </div>
-                      <h3 className={styles.suggestionCardTitle}>{s.title}</h3>
-                      <p className={styles.suggestionCardPrompt}>&ldquo;{s.prompt}&rdquo;</p>
+                      {s.title}
                     </button>
                   ))}
+                  <button
+                    type="button"
+                    className={styles.shuffle}
+                    onClick={() => setPromptSeed((n) => n + 3)}
+                    aria-label="Show other suggestions"
+                  >
+                    <RefreshCw size={14} />
+                  </button>
                 </div>
-              </div>
+              ) : (
+                <Link href="/library" className={styles.uploadCta}>
+                  <Upload size={16} /> Upload course material
+                </Link>
+              )}
             </div>
-          )}
-          {messages.map((message) => {
-            const sources = (message.metadata as { sources?: ChatSource[] } | undefined)
-              ?.sources;
-            const text = message.parts
-              .filter((part) => part.type === "text")
-              .map((part) => (part as { text: string }).text)
-              .join("");
+          ) : (
+            <ol className={styles.thread}>
+              {messages.map((message) => {
+                const text = messageText(message);
+                if (message.role === "user") {
+                  return (
+                    <li key={message.id} className={styles.userTurn}>
+                      <div className={styles.userText}>{text}</div>
+                    </li>
+                  );
+                }
+                const sources = (message.metadata as { sources?: ChatSource[] } | undefined)?.sources ?? [];
+                const byIndex = new Map(sources.map((s) => [s.index, s]));
+                const cited = new Set([...text.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])));
+                const used = sources.filter((s) => cited.has(s.index));
+                const streamingThis = status === "streaming" && message.id === lastAssistantId;
+                return (
+                  <li key={message.id} className={styles.botTurn}>
+                    <span className={styles.station} data-live={streamingThis} aria-hidden />
+                    <div className={styles.botBody}>
+                      <div className={styles.answer}>
+                        <SimpleMarkdown
+                          text={text}
+                          renderCitation={(n) => {
+                            const s = byIndex.get(n);
+                            if (!s) return `[${n}]`;
+                            return (
+                              <button
+                                type="button"
+                                className={styles.cite}
+                                title={citationLabel(s)}
+                                aria-label={`Source ${n}: ${citationLabel(s)}`}
+                                onClick={() =>
+                                  openPreview({
+                                    documentId: s.documentId,
+                                    documentTitle: s.documentTitle,
+                                    pageRef: s.pageRef,
+                                    timestampRef: s.timestampRef,
+                                  })
+                                }
+                              >
+                                {n}
+                              </button>
+                            );
+                          }}
+                        />
+                      </div>
 
-            const sourceByIndex = new Map((sources ?? []).map((s) => [s.index, s]));
+                      {used.length > 0 && !streamingThis && (
+                        <ul className={styles.stations} aria-label="Sources for this answer">
+                          {used.map((s) => (
+                            <li key={s.index}>
+                              <a
+                                href={
+                                  s.timestampRef !== null
+                                    ? `/document/${s.documentId}?t=${Math.floor(s.timestampRef)}`
+                                    : `/document/${s.documentId}${s.pageRef !== null ? `?page=${s.pageRef}` : ""}`
+                                }
+                                className={styles.stationChip}
+                                onClick={(e) => {
+                                  if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+                                  e.preventDefault();
+                                  openPreview({
+                                    documentId: s.documentId,
+                                    documentTitle: s.documentTitle,
+                                    pageRef: s.pageRef,
+                                    timestampRef: s.timestampRef,
+                                  });
+                                }}
+                              >
+                                <span className={styles.chipNum}>{s.index}</span>
+                                <span className={styles.truncate}>{s.documentTitle}</span>
+                                {citationLocator(s) && <span className={styles.chipLoc}>{citationLocator(s)}</span>}
+                                {!s.addedByYou && <span className={styles.chipLoc}>· classmate</span>}
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
 
-            // Only sources the answer actually cites become margin notes.
-            const citedNumbers = new Set(
-              [...text.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])),
-            );
-            const usedSources =
-              message.role === "assistant"
-                ? (sources ?? []).filter((s) => citedNumbers.has(s.index))
-                : [];
-
-            return (
-              <div
-                key={message.id}
-                className={styles.messageRow}
-                data-role={message.role}
-                data-notes={usedSources.length > 0}
-              >
-                <div className={styles.bubble} data-role={message.role}>
-                  {message.role === "assistant" ? (
-                    <SimpleMarkdown
-                      text={text}
-                      renderCitation={(n) => {
-                        const s = sourceByIndex.get(n);
-                        if (!s) return `[${n}]`;
-                        const id = noteId(message.id, n);
-                        return (
-                          <a
-                            href={`#${id}`}
-                            onClick={(e) => goToNote(e, id)}
-                            className={styles.inlineCitationBtn}
-                            title={citationLabel(s)}
-                            aria-label={`Source ${n}: ${citationLabel(s)}`}
+                      {text.trim() && !streamingThis && (
+                        <div className={styles.actions}>
+                          <button
+                            type="button"
+                            className={styles.actionBtn}
+                            onClick={() => copy(message.id, text)}
+                            aria-label="Copy answer"
+                            title="Copy"
                           >
-                            {n}
-                          </a>
-                        );
-                      }}
-                    />
-                  ) : (
-                    <div className={styles.bubbleText}>{text}</div>
-                  )}
-
-                  {message.role === "assistant" && text.trim() && (
-                    <SpeechControls
-                      messageId={message.id}
-                      text={text}
-                      speakingId={speakingId}
-                      paused={paused}
-                      rate={rate}
-                      onToggle={handleTogglePlay}
-                      onRateChange={handleRateChange}
-                    />
-                  )}
-
-                </div>
-
-                {usedSources.length > 0 && (
-                  <MarginNotes layout="responsive" className={styles.marginNotes}>
-                    {usedSources.map((s) => (
-                      <MarginNote
-                        key={s.index}
-                        id={noteId(message.id, s.index)}
-                        n={s.index}
-                        title={s.documentTitle}
-                        locator={citationLocator(s)}
-                        href={citationHref(s)}
-                        onOpen={(e) => {
-                          // Plain click opens the cited page beside the chat;
-                          // modified clicks follow the link to the full reader.
-                          e.preventDefault();
-                          handleOpenPreview({
-                            documentId: s.documentId,
-                            documentTitle: s.documentTitle,
-                            pageRef: s.pageRef,
-                            timestampRef: s.timestampRef,
-                          });
-                        }}
-                      />
-                    ))}
-                  </MarginNotes>
-                )}
-              </div>
-            );
-          })}
+                            {copiedId === message.id ? <Check size={15} /> : <Copy size={15} />}
+                          </button>
+                          <button
+                            type="button"
+                            className={styles.actionBtn}
+                            onClick={() => togglePlay(message.id, text)}
+                            aria-label={speakingId === message.id && !paused ? "Pause reading" : "Read aloud"}
+                            title="Read aloud"
+                          >
+                            {speakingId === message.id && !paused ? <Pause size={15} /> : <Play size={15} />}
+                          </button>
+                          {speakingId === message.id && (
+                            <button
+                              type="button"
+                              className={styles.rateBtn}
+                              onClick={() => cycleRate(message.id, text)}
+                              aria-label="Change reading speed"
+                            >
+                              {rate}×
+                            </button>
+                          )}
+                          {message.id === lastAssistantId && !pending && (
+                            <button
+                              type="button"
+                              className={styles.actionBtn}
+                              onClick={() =>
+                                regenerate({ body: { courseId, threadId, tutorMode, newThread: false } })
+                              }
+                              aria-label="Answer again"
+                              title="Answer again"
+                            >
+                              <RotateCcw size={15} />
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+              {status === "submitted" && (
+                <li className={styles.botTurn} aria-live="polite">
+                  <span className={styles.station} data-live="true" aria-hidden />
+                  <div className={styles.thinking}>
+                    <span className={styles.track} aria-hidden>
+                      <span className={styles.train} />
+                    </span>
+                    Reading {courseName}
+                  </div>
+                </li>
+              )}
+            </ol>
+          )}
+          <div ref={endRef} />
         </div>
 
-        {voiceError && (
-          <p className={styles.error}>
-            <AlertCircle size={13} />
-            {voiceError}
+        {(voiceError || error) && (
+          <p className={styles.error} role="alert">
+            <AlertCircle size={14} />
+            {voiceError ?? readableApiError(error?.message ?? "")}
           </p>
         )}
-        {error && <p className={styles.error}>{readableApiError(error.message)}</p>}
 
-        <form onSubmit={handleSubmit} className={styles.inputBar}>
-          <Input
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder={
-              tutorMode ? "Answer, or ask for a hint…" : "Ask about this course's material…"
-            }
-            disabled={pending}
-          />
-          {voiceSupported && (
-            <Button
-              type="button"
-              variant={listening ? "default" : "outline"}
-              size="icon"
-              onClick={toggleListening}
-              aria-label={listening ? "Stop voice input" : "Start voice input"}
-            >
-              <Mic size={16} />
-            </Button>
-          )}
-          <Button type="submit" disabled={pending || !input.trim()} size="icon">
-            <Send size={16} />
-          </Button>
-        </form>
+        {!empty && (
+          <div className={styles.dock}>
+            {composer}
+            <p className={styles.disclaimer}>Answers use only this course&apos;s material. Check the cited page.</p>
+          </div>
+        )}
       </div>
 
-      {activePreview && (
-        <aside className={styles.inspectorPanel}>
-          <div className={styles.inspectorHeader}>
-            <div className={styles.inspectorTitleWrap}>
-              <FileText size={15} className={styles.inspectorIcon} />
-              <span className={styles.inspectorTitle} title={activePreview.documentTitle}>
-                {activePreview.documentTitle}
-              </span>
-            </div>
-            <div className={styles.inspectorActions}>
-              {activePreview.pageRef && (
-                <span className={styles.inspectorPageBadge}>Page {activePreview.pageRef}</span>
-              )}
-              {activePreview.timestampRef !== null && activePreview.timestampRef !== undefined && (
-                <span className={styles.inspectorPageBadge}>{formatTimestamp(activePreview.timestampRef)}</span>
-              )}
-              {previewSignedUrl && (
-                <a
-                  href={previewSignedUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={styles.inspectorOpenBtn}
-                  title="Open full document"
-                >
-                  <ExternalLink size={13} />
-                </a>
-              )}
-              <button
-                type="button"
-                onClick={() => setActivePreview(null)}
-                className={styles.inspectorCloseBtn}
-                title="Close document viewer"
-              >
-                <X size={16} />
-              </button>
-            </div>
+      {preview && (
+        <aside className={styles.inspector} aria-label={`Source: ${preview.documentTitle}`}>
+          <div className={styles.inspectorHead}>
+            <FileText size={15} />
+            <span className={styles.inspectorTitle} title={preview.documentTitle}>
+              {preview.documentTitle}
+            </span>
+            {preview.pageRef ? <span className={styles.badge}>p. {preview.pageRef}</span> : null}
+            {preview.timestampRef != null && <span className={styles.badge}>{formatTimestamp(preview.timestampRef)}</span>}
+            {previewUrl && (
+              <a href={previewUrl} target="_blank" rel="noreferrer" className={styles.iconBtn} aria-label="Open the full file">
+                <ExternalLink size={15} />
+              </a>
+            )}
+            <button type="button" onClick={() => setPreview(null)} className={styles.iconBtn} aria-label="Close source">
+              <X size={17} />
+            </button>
           </div>
-
           <div className={styles.inspectorBody}>
             {previewLoading ? (
-              <div className={styles.inspectorLoading}>
-                <div className={styles.spinner} />
-                <span>Opening document at citation...</span>
+              <div className={styles.inspectorState}>
+                <span className={styles.track} aria-hidden>
+                  <span className={styles.train} />
+                </span>
+                Opening at the cited page
               </div>
-            ) : previewDocType === "pdf" && previewSignedUrl ? (
+            ) : previewType === "pdf" && previewUrl ? (
               <iframe
-                key={`${previewSignedUrl}#page=${activePreview.pageRef ?? 1}`}
-                src={`${previewSignedUrl}#page=${activePreview.pageRef ?? 1}`}
-                className={styles.inspectorIframe}
-                title={activePreview.documentTitle}
+                key={`${previewUrl}#page=${preview.pageRef ?? 1}`}
+                src={`${previewUrl}#page=${preview.pageRef ?? 1}`}
+                className={styles.inspectorFrame}
+                title={preview.documentTitle}
               />
-            ) : previewDocType === "image" && previewSignedUrl ? (
-              <div className={styles.inspectorImageWrap}>
-                <img src={previewSignedUrl} alt={activePreview.documentTitle} className={styles.inspectorImage} />
-              </div>
-            ) : (previewDocType === "audio" || previewDocType === "video") && previewSignedUrl ? (
-              <div className={styles.inspectorMediaWrap}>
+            ) : previewType === "image" && previewUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={previewUrl} alt={preview.documentTitle} className={styles.inspectorImage} />
+            ) : (previewType === "audio" || previewType === "video") && previewUrl ? (
+              <div className={styles.inspectorMedia}>
                 <MediaPlayer
-                  src={previewSignedUrl}
-                  kind={previewDocType as "audio" | "video"}
-                  startAt={activePreview.timestampRef ?? undefined}
+                  src={previewUrl}
+                  kind={previewType as "audio" | "video"}
+                  startAt={preview.timestampRef ?? undefined}
                 />
               </div>
-            ) : previewDocType === "pptx" || previewDocType === "ppt" ? (
+            ) : previewType === "pptx" || previewType === "ppt" ? (
               <SlideViewer
                 chunks={previewChunks}
-                initialSlide={activePreview.pageRef ?? 1}
-                title={activePreview.documentTitle}
-                signedUrl={previewSignedUrl}
+                initialSlide={preview.pageRef ?? 1}
+                title={preview.documentTitle}
+                signedUrl={previewUrl}
               />
-            ) : previewChunks.length > 0 || previewSignedUrl ? (
+            ) : previewChunks.length > 0 || previewUrl ? (
               <DocumentReader
                 chunks={previewChunks}
-                initialPage={activePreview.pageRef ?? 1}
-                title={activePreview.documentTitle}
-                signedUrl={previewSignedUrl}
+                initialPage={preview.pageRef ?? 1}
+                title={preview.documentTitle}
+                signedUrl={previewUrl}
               />
             ) : (
-              <div className={styles.inspectorError}>
-                <p>Unable to load preview for this file.</p>
-              </div>
+              <div className={styles.inspectorState}>This file can&apos;t be previewed here.</div>
             )}
           </div>
         </aside>

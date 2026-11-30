@@ -207,9 +207,6 @@ export function ExamPlanView({
   return (
     <div className={styles.wrap}>
       <div className={styles.inner}>
-        <Link href={`/chat/${courseId}`} className={styles.backLink}>
-          ← Back to {courseName}
-        </Link>
 
         <header className={styles.header}>
           <p className={styles.eyebrow}>Exam-week mode</p>

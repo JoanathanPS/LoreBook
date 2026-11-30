@@ -1,7 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
-import { GradientMesh } from "@/components/marketing/GradientMesh";
 import { FlashcardReview } from "@/components/study/FlashcardReview";
 
 export default async function FlashcardsPage({
@@ -58,7 +57,6 @@ export default async function FlashcardsPage({
 
   return (
     <>
-      <GradientMesh />
       <FlashcardReview
         deckId={deck.id}
         title={deck.title}

@@ -1,5 +1,5 @@
 import { groq } from "@ai-sdk/groq";
-import { convertToModelMessages, streamText, type UIMessage } from "ai";
+import { convertToModelMessages, generateText, streamText, type UIMessage } from "ai";
 import { createClient } from "@/lib/supabase/server";
 import { embedQuery } from "@/lib/ai/embeddings";
 import { enforceQuota } from "@/lib/quota";
@@ -37,12 +37,31 @@ export interface ChatSource {
   addedByYou: boolean;
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A readable first title from the question, until the model names the chat. */
+function draftThreadTitle(question: string): string {
+  const flat = question.replace(/\s+/g, " ").trim();
+  if (flat.length <= 60) return flat || "New chat";
+  const cut = flat.slice(0, 60);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > 30 ? cut.slice(0, space) : cut).trim()}…`;
+}
+
 export async function POST(request: Request) {
   const {
     messages,
     courseId,
     tutorMode,
-  }: { messages: UIMessage[]; courseId: string; tutorMode?: boolean } = await request.json();
+    threadId: rawThreadId,
+    newThread,
+  }: {
+    messages: UIMessage[];
+    courseId: string;
+    tutorMode?: boolean;
+    threadId?: string;
+    newThread?: boolean;
+  } = await request.json();
 
   const supabase = await createClient();
   // getClaims verifies the JWT locally (cached JWKS) instead of a round trip
@@ -60,6 +79,33 @@ export async function POST(request: Request) {
     .map((p) => (p as { text: string }).text)
     .join(" ") ?? "";
 
+  // Every message belongs to a thread. A new chat's id comes from the client
+  // so the URL can switch to it before the answer finishes streaming.
+  const threadId = rawThreadId && UUID.test(rawThreadId) ? rawThreadId : null;
+  if (!threadId) return new Response("Missing chat thread", { status: 400 });
+
+  if (newThread) {
+    const { error: threadError } = await supabase.from("chat_threads").insert({
+      id: threadId,
+      course_id: courseId,
+      user_id: userId,
+      title: draftThreadTitle(queryText),
+    });
+    // A duplicate id means a retried request for a thread that already exists.
+    if (threadError && threadError.code !== "23505") {
+      console.error("[chat] failed to create thread:", threadError.message);
+      return new Response("Couldn't start a new chat", { status: 500 });
+    }
+  } else {
+    const { data: owned } = await supabase
+      .from("chat_threads")
+      .select("id")
+      .eq("id", threadId)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (!owned) return new Response("Chat not found", { status: 404 });
+  }
+
   const isGreeting =
     /^(hi|hello|hey|hey there|greetings|good morning|good afternoon|good evening|howdy|sup|thanks|thank you|ok|okay|bye|goodbye|who are you|what can you do)[!.?]*$/i.test(
       queryText.trim(),
@@ -72,6 +118,7 @@ export async function POST(request: Request) {
         supabase.from("chat_messages").insert({
           course_id: courseId,
           user_id: userId,
+          thread_id: threadId,
           role: "user",
           content: queryText,
           metadata: {},
@@ -181,11 +228,13 @@ ${contextBlock}`;
         const { error } = await supabase.from("chat_messages").insert({
           course_id: courseId,
           user_id: userId,
+          thread_id: threadId,
           role: "assistant",
           content: text,
           metadata: { sources: usedSources },
         });
         if (error) console.error("[chat] failed to save assistant message:", error.message);
+        if (newThread) await nameThread(supabase, threadId, queryText, text);
       }
     },
   });
@@ -193,4 +242,31 @@ ${contextBlock}`;
   return result.toUIMessageStreamResponse({
     messageMetadata: ({ part }) => (part.type === "finish" ? { sources } : undefined),
   });
+}
+
+/**
+ * Give a new chat a short name, the way Gemini and ChatGPT do. Runs after
+ * the answer is saved; on any failure the drafted title simply stays.
+ */
+async function nameThread(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  threadId: string,
+  question: string,
+  answer: string,
+): Promise<void> {
+  try {
+    const { text } = await generateText({
+      model: groq("llama-3.1-8b-instant"),
+      maxOutputTokens: 20,
+      prompt: `Write a 2 to 5 word title for this study chat. Plain words, no quotes, no punctuation at the end.
+
+Question: ${question.slice(0, 500)}
+
+Answer start: ${answer.slice(0, 400)}`,
+    });
+    const title = text.replace(/["'`*#]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
+    if (title) await supabase.from("chat_threads").update({ title }).eq("id", threadId);
+  } catch (err) {
+    console.error("[chat] naming thread failed:", err);
+  }
 }

@@ -49,48 +49,63 @@
 }
 
 /*
- * StudyLens design tokens — "nostalgia": ink-on-parchment, the whole app,
- * not just the landing page. One palette in :root; no separate dark theme
- * exists (the `dark` variant/class stay wired for shadcn primitives but
- * nothing currently opts into it).
+ * LoreBook tokens: "Syllabus Transit Map".
+ * Flat neutral ground, one ink, and six line colors. Each course owns one
+ * line color (lib/course-color.ts) and carries it everywhere it appears.
+ * Light is the default; `.dark` on <html> switches the whole set, chosen
+ * before paint by the inline script in app/layout.tsx.
  */
 :root {
-  /* ---- surfaces ---- */
-  --background: #f3ecda;
-  --background-subtle: #ede3cb;
-  --foreground: #26313f;
+  color-scheme: light;
 
-  --card: #ede3cb;
+  /* ---- surfaces ---- */
+  --background: #f7f6f3;
+  --background-subtle: #efeee9; /* rail, toolbars: the second neutral layer */
+  --foreground: #1b1c1f;
+
+  --card: #fdfdfb;
   --card-foreground: var(--foreground);
-  --popover: #f3ecda;
+  --popover: #fdfdfb;
   --popover-foreground: var(--foreground);
 
-  /* ---- brand ---- */
-  --primary: #7b3232; /* oxblood — leather binding, wax seal */
-  --primary-foreground: #f3ecda;
+  /* ---- brand: the LoreBook line (oxblood from the logo) ---- */
+  --primary: #9b2f2f;
+  --primary-foreground: #ffffff;
 
-  --secondary: #e6dcc2;
+  --secondary: #ebe9e3;
   --secondary-foreground: var(--foreground);
-  --muted: #e6dcc2;
-  --muted-foreground: #5b6a78;
-  --accent: #e6dcc2;
+  --muted: #ebe9e3;
+  --muted-foreground: #5d5e64;
+  --accent: #e6e4dd;
   --accent-foreground: var(--foreground);
 
-  --gilt: #a07c3e; /* rare decorative accent — dividers, small marks */
+  --destructive: #b42d26;
+  --border: rgba(27, 28, 31, 0.1);
+  --border-strong: rgba(27, 28, 31, 0.18);
+  --input: rgba(27, 28, 31, 0.16);
+  --ring: color-mix(in oklab, var(--primary) 55%, transparent);
 
-  --destructive: #a13b2e;
-  --border: rgba(38, 49, 64, 0.16);
-  --input: rgba(38, 49, 64, 0.2);
-  --ring: rgba(123, 50, 50, 0.45);
+  /* ---- line colors: one per course ---- */
+  --line-red: #b3332e;
+  --line-teal: #0d7a78;
+  --line-amber: #a86e06;
+  --line-blue: #2b5bd7;
+  --line-green: #2d7d3a;
+  --line-violet: #7346bd;
 
-  /* qualitative chart palette — muted, ink-compatible, tuned for parchment */
-  --chart-1: #7b3232;
-  --chart-2: #4b6a4e;
-  --chart-3: #a07c3e;
-  --chart-4: #52708a;
-  --chart-5: #6b4c6b;
+  /* ---- semantic state ---- */
+  --success: var(--line-green);
+  --warning: var(--line-amber);
+  --info: var(--line-blue);
+  --danger: var(--destructive);
 
-  --radius: 0.25rem;
+  --chart-1: var(--line-red);
+  --chart-2: var(--line-teal);
+  --chart-3: var(--line-amber);
+  --chart-4: var(--line-blue);
+  --chart-5: var(--line-violet);
+
+  --radius: 0.625rem;
 
   --sidebar: var(--background-subtle);
   --sidebar-foreground: var(--foreground);
@@ -101,57 +116,90 @@
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
 
-  /* ---- fonts (bound to next/font-local variables set in layout.tsx) ----
-   * Fallbacks deliberately stop at Georgia — never fall through to a bare
-   * `serif` keyword, which resolves to Times New Roman on Windows. Fraunces
-   * and Lora are self-hosted (public/fonts/), so this fallback should only
-   * ever be seen for a flash before the local font file paints.
+  /* ---- fonts ----
+   * Overpass (a signage sans) is the interface voice everywhere in the app.
+   * The marketing pages keep Fraunces for display headings via
+   * [data-surface="marketing"].
    */
-  --font-display: var(--font-fraunces), "Fraunces", Georgia, "Palatino Linotype", sans-serif;
-  --font-body: var(--font-lora), "Lora", Georgia, "Palatino Linotype", sans-serif;
-  --font-sans: var(--font-lora), "Lora", Georgia, "Palatino Linotype", sans-serif;
+  --font-ui: var(--font-overpass), "Segoe UI", system-ui, sans-serif;
+  --font-display: var(--font-ui);
+  --font-serif: var(--font-fraunces), Georgia, "Palatino Linotype", serif;
+  --font-body: var(--font-ui);
+  --font-sans: var(--font-ui);
   --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
 
-  /* ---- ambient background + surfaces: flat paper, no glass/blur ---- */
+  /* ---- surfaces: flat, elevation only for floating things ---- */
   --glass-bg: var(--card);
   --glass-border: var(--border);
   --glass-blur: 0px;
-  --shadow-glass: 0 1px 0 var(--border), 0 12px 24px -16px rgba(38, 49, 64, 0.35);
-  --shadow-glow-primary: 0 0 0 1px rgba(123, 50, 50, 0.35);
+  --shadow-glass: 0 1px 2px rgba(27, 28, 31, 0.05), 0 8px 24px -12px rgba(27, 28, 31, 0.18);
+  --shadow-float: 0 2px 6px rgba(27, 28, 31, 0.06), 0 16px 40px -16px rgba(27, 28, 31, 0.28);
+  --shadow-glow-primary: 0 0 0 1px color-mix(in oklab, var(--primary) 40%, transparent);
 
-  /* ---- layout rhythm (shared source of truth: Tailwind + CSS Modules) ---- */
-  --space-section-y: clamp(4rem, 8vw, 7rem);
+  /* ---- layout rhythm ---- */
+  --space-section-y: clamp(3rem, 6vw, 5.5rem);
   --container-max: 80rem;
-  --container-pad-x: clamp(1.25rem, 5vw, 3rem);
+  --container-pad-x: clamp(1rem, 4vw, 2.5rem);
+  --rail-width: 17rem;
 
   /* ---- motion ---- */
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --duration-fast: 150ms;
-  --duration-base: 250ms;
-
-  /* ---- "the book you write by studying" ----
-   * Ink density encodes mastery: a concept starts as a pencil sketch and is
-   * inked in oxblood as it is learned. --pencil is for strokes and rules
-   * only (non-text, ≥3:1 on parchment); text that must read as "pencil"
-   * uses --pencil-text, which keeps AA (≥4.5:1). --gilt itself is ~3:1, so
-   * gilt-coloured *text* (eyebrows, margin numerals) uses --gilt-text.
-   */
-  --ink: var(--primary);
-  --ink-wash: color-mix(in oklab, var(--primary) 7%, transparent);
-  --pencil: #857c6b;
-  --pencil-text: var(--muted-foreground);
-  --gilt-text: #7a5c27;
-  --rule: var(--border);
-  --rule-gilt: color-mix(in oklab, var(--gilt) 45%, transparent);
-
-  /* margin gutter for marginalia citations */
-  --margin-gutter: 15rem;
-  --margin-gap: 2rem;
-
-  /* in-app motion budget: 150–200ms, opacity/transform only */
+  --duration-base: 220ms;
   --duration-ui: 180ms;
   --ease-ui: cubic-bezier(0.2, 0, 0, 1);
+
+  /* ---- legacy names, remapped so older components follow the theme ---- */
+  --ink: var(--primary);
+  --ink-wash: color-mix(in oklab, var(--primary) 8%, transparent);
+  --pencil: color-mix(in oklab, var(--foreground) 38%, var(--background));
+  --pencil-text: var(--muted-foreground);
+  --gilt: var(--line-amber);
+  --gilt-text: color-mix(in oklab, var(--line-amber) 80%, var(--foreground));
+  --rule: var(--border);
+  --rule-gilt: color-mix(in oklab, var(--line-amber) 40%, transparent);
+  --margin-gutter: 15rem;
+  --margin-gap: 2rem;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: #121316;
+  --background-subtle: #17181c;
+  --foreground: #ececee;
+
+  --card: #1b1c20;
+  --popover: #1e1f24;
+
+  --primary: #e0645b;
+  --primary-foreground: #160d0c;
+
+  --secondary: #24252a;
+  --muted: #222328;
+  --muted-foreground: #a2a3ab;
+  --accent: #2a2b31;
+
+  --destructive: #f07167;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --input: rgba(255, 255, 255, 0.14);
+
+  --line-red: #f0756b;
+  --line-teal: #3cc2b4;
+  --line-amber: #f0b43c;
+  --line-blue: #7c9cff;
+  --line-green: #5cc46a;
+  --line-violet: #ad8df2;
+
+  --shadow-glass: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+  --shadow-float: 0 2px 6px rgba(0, 0, 0, 0.4), 0 16px 40px -16px rgba(0, 0, 0, 0.7);
+}
+
+/* Marketing keeps its serif display voice. */
+[data-surface="marketing"] {
+  --font-display: var(--font-serif);
 }
 
 @layer base {
@@ -181,15 +229,32 @@
   h2,
   h3 {
     font-family: var(--font-display);
+    text-wrap: balance;
+    letter-spacing: -0.015em;
+  }
+  body {
+    font-variant-numeric: tabular-nums;
+    -webkit-tap-highlight-color: transparent;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 22%, transparent);
+    color: var(--foreground);
+  }
+  html {
+    caret-color: var(--primary);
+    accent-color: var(--primary);
+    scrollbar-color: var(--border-strong) transparent;
+    scrollbar-width: thin;
+  }
+  a {
+    text-underline-offset: 0.2em;
   }
 }
 
 /*
- * Font mandate — deliberately unlayered (not inside @layer base) and
- * !important. Cascade layers always lose to unlayered rules regardless of
- * specificity, so this is the one declaration in the app that nothing else
- * can accidentally override: every page gets Lora body text and Fraunces
- * headings, full stop, no per-component opt-out.
+ * Font mandate: unlayered and !important so no component can drift off the
+ * system faces. Display headings follow --font-display, which marketing
+ * pages switch back to the serif.
  */
 html,
 body {
@@ -262,4 +327,13 @@ h3 {
     animation: none;
     background: var(--muted);
   }
+}
+
+/* Theme switch: a short crossfade on color only, then back to normal. */
+.theme-switching,
+.theme-switching * {
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    color 220ms ease !important;
 }

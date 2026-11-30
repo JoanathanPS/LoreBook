@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Turn PDFs, lecture recordings, and handwritten notes into a chat-able, quizzable, mastery-tracked study workspace.",
     start_url: "/library",
     display: "standalone",
-    background_color: "#f3ecda",
-    theme_color: "#f3ecda",
+    background_color: "#f7f6f3",
+    theme_color: "#f7f6f3",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },

@@ -1,7 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
-import { GradientMesh } from "@/components/marketing/GradientMesh";
 import { ExamPredictorView } from "@/components/predict/ExamPredictorView";
 import { loadCoursePriorities } from "@/lib/study/priorities";
 
@@ -23,7 +22,6 @@ export default async function PredictPage({
 
   return (
     <>
-      <GradientMesh />
       <ExamPredictorView
         courseId={course.id}
         courseName={course.name}

@@ -257,11 +257,8 @@ export function GradeAnswerView({
   return (
     <div className={styles.wrap}>
       <div className={styles.inner}>
-        <Link href={`/chat/${courseId}`} className={styles.backLink}>
-          ← Back to {courseName}
-        </Link>
         <header className={styles.header}>
-          <p className={styles.eyebrow}>Answer marking</p>
+          <p className={styles.eyebrow}>{courseName}</p>
           <h1 className={styles.title}>Grade a handwritten answer</h1>
           <p className={styles.sub}>
             Photograph your answer and LoreBook marks it step by step against your own course

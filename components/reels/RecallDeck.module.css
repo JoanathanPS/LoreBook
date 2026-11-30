@@ -1,7 +1,7 @@
 .stage {
   position: fixed;
   inset: 0;
-  background: #060608;
+  background: #121316;
   display: grid;
   place-items: center;
   padding: 1.5rem;
@@ -70,16 +70,16 @@
 
 /*
  * This stage is a fixed near-black surface independent of the app theme
- * (like ReelPlayer's), so these read against #060608 directly rather than
+ * (like ReelPlayer's), so these read against #121316 directly rather than
  * the shared --chart-* tokens, which are tuned for the light parchment
  * background and would be nearly invisible here.
  */
 .legendFalse {
-  color: #e08585;
+  color: #f0756b;
 }
 
 .legendTrue {
-  color: #7dc9a0;
+  color: #5cc46a;
 }
 
 .done {

@@ -1,7 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
-import { GradientMesh } from "@/components/marketing/GradientMesh";
 import { BattlePanel, type BattleQuestion } from "@/components/battle/BattlePanel";
 
 export default async function BattlePage({
@@ -42,7 +41,6 @@ export default async function BattlePage({
 
   return (
     <>
-      <GradientMesh />
       <BattlePanel
         battleId={battle.id}
         initialTitle={title}

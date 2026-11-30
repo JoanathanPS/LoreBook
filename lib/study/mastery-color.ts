@@ -43,10 +43,10 @@ export type InkStage = "sketch" | "pencil" | "draft" | "inked";
 export const INK_STAGES: readonly InkStage[] = ["sketch", "pencil", "draft", "inked"];
 
 export const INK_STAGE_LABEL: Record<InkStage, string> = {
-  sketch: "Sketched",
-  pencil: "Pencilled",
-  draft: "Drafted",
-  inked: "Inked",
+  sketch: "Started",
+  pencil: "Learning",
+  draft: "Nearly there",
+  inked: "Mastered",
 };
 
 /** Mastery (0–1) → how inked the page is. */

@@ -99,7 +99,7 @@
 .secondary {
   background: transparent;
   color: var(--foreground, #26313f);
-  border: 1px solid var(--border, rgba(38, 49, 64, 0.16));
+  border: 1px solid var(--border, color-mix(in oklab, var(--foreground) 16%, transparent));
 }
 
 .secondary:hover {

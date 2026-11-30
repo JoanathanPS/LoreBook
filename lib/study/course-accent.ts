@@ -1,14 +1,6 @@
-// Deterministic per-course accent, picked from the app's own qualitative
-// palette (--chart-1..5, already tuned to sit against the parchment
-// background) so a course's color is stable across reloads without storing
-// one.
-const ACCENT_COUNT = 5;
+import { courseLineVar } from "@/lib/course-color";
 
+/** A course's accent is its line color, so it matches the rail, chat and chips. */
 export function courseAccent(courseId: string): string {
-  let hash = 0;
-  for (let i = 0; i < courseId.length; i++) {
-    hash = (hash * 31 + courseId.charCodeAt(i)) | 0;
-  }
-  const index = (Math.abs(hash) % ACCENT_COUNT) + 1;
-  return `var(--chart-${index})`;
+  return courseLineVar(courseId);
 }

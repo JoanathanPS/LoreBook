@@ -104,9 +104,9 @@
   align-items: center;
   gap: 0.2rem;
   padding: 0.1rem 0.4rem;
-  background: rgba(123, 50, 50, 0.12);
+  background: color-mix(in oklab, var(--primary) 12%, transparent);
   color: var(--ink);
-  border: 1px solid rgba(123, 50, 50, 0.3);
+  border: 1px solid color-mix(in oklab, var(--primary) 30%, transparent);
   border-radius: 9999px;
   font-size: 0.625rem;
   font-weight: 700;
@@ -120,8 +120,8 @@
   align-items: center;
   gap: 0.15rem;
   padding: 0.125rem 0.3rem;
-  background: rgba(160, 124, 62, 0.15);
-  border: 1px solid rgba(160, 124, 62, 0.35);
+  background: color-mix(in oklab, var(--line-amber) 15%, transparent);
+  border: 1px solid color-mix(in oklab, var(--line-amber) 35%, transparent);
   color: var(--foreground);
   border-radius: 9999px;
   font-size: 0.6875rem;

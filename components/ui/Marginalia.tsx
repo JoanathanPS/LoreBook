@@ -1,6 +1,6 @@
 import type { ElementType, MouseEvent, ReactNode } from "react";
 import Link from "next/link";
-import { INK_STAGE_LABEL, inkColor, inkStage } from "@/lib/study/mastery-color";
+import { INK_STAGE_LABEL, inkStage } from "@/lib/study/mastery-color";
 import styles from "./Marginalia.module.css";
 
 /*
@@ -72,7 +72,7 @@ export function InkBar({
   const clamped = known ? Math.min(1, Math.max(0, value as number)) : 0;
   const pct = Math.round(clamped * 100);
   const stage = known ? inkStage(clamped) : null;
-  const stageLabel = stage ? INK_STAGE_LABEL[stage] : "Unwritten";
+  const stageLabel = stage ? INK_STAGE_LABEL[stage] : "Not started";
 
   return (
     <div className={cx(styles.inkBar, className)} data-ink={stage ?? "blank"}>
@@ -88,7 +88,7 @@ export function InkBar({
         {known ? (
           <span
             className={styles.inkFill}
-            style={{ width: `${Math.max(pct, 2)}%`, background: inkColor(clamped) }}
+            style={{ width: `${Math.max(pct, 2)}%`, background: `color-mix(in oklab, var(--primary) ${Math.round(35 + clamped * 65)}%, var(--pencil))` }}
           />
         ) : null}
       </div>

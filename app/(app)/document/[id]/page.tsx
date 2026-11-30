@@ -2,7 +2,6 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
-import { GradientMesh } from "@/components/marketing/GradientMesh";
 import { MediaPlayer } from "@/components/document/MediaPlayer";
 import { SlideViewer } from "@/components/document/SlideViewer";
 import { DocumentReader } from "@/components/document/DocumentReader";
@@ -51,7 +50,6 @@ export default async function DocumentPage({
 
   return (
     <>
-      <GradientMesh />
       <div className={styles.wrap} data-wide={isPdf || isImage || isPptx || isDocxOrNote ? "true" : undefined}>
         <div className={styles.inner}>
           <div className={styles.headerRow}>

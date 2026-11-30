@@ -1,12 +1,9 @@
 import Link from "next/link";
-import Image from "next/image";
 import { redirect } from "next/navigation";
-import { FileText, MessageSquare, Share2, LayoutDashboard, Target, Settings } from "lucide-react";
+import { FileText, MessageSquare, Share2, Target } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
 import { createCourse } from "@/lib/actions/courses";
-import { signOut } from "@/lib/actions/auth";
-import { GradientMesh } from "@/components/marketing/GradientMesh";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeading } from "@/components/ui/Marginalia";
@@ -14,8 +11,6 @@ import { LibraryUploadLead } from "@/components/library/LibraryUploadLead";
 import { Volume } from "@/components/library/Volume";
 import { ArtifactGenerator } from "@/components/library/ArtifactGenerator";
 import { StudyArtifactsList, type ArtifactItem } from "@/components/library/StudyArtifactsList";
-import { CommandPaletteTrigger } from "@/components/command/CommandPaletteTrigger";
-import { SoundToggle } from "@/components/audio/SoundToggle";
 import { InviteButton } from "@/components/collab/InviteButton";
 import { DeleteCourseButton } from "@/components/library/DeleteCourseButton";
 import { DocumentLiveProvider } from "@/components/library/DocumentLiveProvider";
@@ -97,46 +92,13 @@ export default async function LibraryPage() {
 
   return (
     <>
-      <GradientMesh />
       <div className={styles.wrap}>
-        <header className={styles.header}>
-          <div className={styles.headerInner}>
-            <Link href="/dashboard" className={styles.brand}>
-              <Image
-                src="/brand/lore-header-v2.png"
-                alt="LoreBook"
-                width={150}
-                height={40}
-                priority
-                className={styles.logoImg}
-              />
-            </Link>
-            <div className={styles.nav}>
-              <CommandPaletteTrigger />
-              <SoundToggle />
-              <Button render={<Link href="/dashboard" />} nativeButton={false} variant="ghost" size="sm">
-                <LayoutDashboard size={14} />
-                Dashboard
-              </Button>
-              <Button render={<Link href="/settings" />} nativeButton={false} variant="ghost" size="sm">
-                <Settings size={14} />
-                Settings
-              </Button>
-              <form action={signOut}>
-                <Button type="submit" variant="ghost" size="sm">
-                  Sign out
-                </Button>
-              </form>
-            </div>
-          </div>
-        </header>
 
         <DocumentLiveProvider userId={user.id}>
           <main className={styles.main}>
             <PageHeading
-              eyebrow="Library"
-              title="The shelf."
-              lede="Each course is a volume. Drop in slides, notes or lecture recordings and LoreBook reads them, so you can ask questions and practise from your own material."
+              title="Library"
+              lede="Each course keeps its own material. Drop in slides, notes or lecture recordings and LoreBook reads them, so every answer can cite them."
             />
 
             {coursesError ? (
@@ -147,17 +109,17 @@ export default async function LibraryPage() {
                 supabase/migrations has been run, especially 0009_fix_rls_recursion.sql.
               </div>
             ) : courseList.length === 0 || !defaultCourseId ? (
-              // No volumes yet: starting one is the only thing to do here.
+              // No courses yet: starting one is the only thing to do here.
               <section className={styles.firstVolume} aria-labelledby="first-volume-heading">
                 <h2 id="first-volume-heading" className={styles.firstVolumeTitle}>
-                  Start your first volume
+                  Start your first course
                 </h2>
                 <p className={styles.firstVolumeText}>
                   Name it after the course you&rsquo;re studying. You&rsquo;ll add its material next.
                 </p>
                 <form action={createCourse} className={styles.createFormLead}>
                   <Input name="name" placeholder="e.g. Thermodynamics" aria-label="Course name" required />
-                  <Button type="submit">Create volume</Button>
+                  <Button type="submit">Create course</Button>
                 </form>
               </section>
             ) : (
@@ -171,12 +133,12 @@ export default async function LibraryPage() {
               <section className={styles.shelf} aria-labelledby="shelf-heading">
                 <div className={styles.shelfHead}>
                   <h2 id="shelf-heading" className={styles.shelfTitle}>
-                    Volumes
+                    Courses
                   </h2>
                   <form action={createCourse} className={styles.createForm}>
                     <Input name="name" placeholder="New course name" aria-label="New course name" required />
                     <Button type="submit" variant="outline">
-                      Add volume
+                      Add course
                     </Button>
                   </form>
                 </div>
