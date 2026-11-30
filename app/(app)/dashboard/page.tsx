@@ -186,7 +186,7 @@ export default async function DashboardPage() {
   const practiseHref = recent
     ? practise
       ? artifactHref(practise.kind, practise.id)
-      : `/predict/${recent.id}`
+      : `/forecast/${recent.id}`
     : null;
   const otherCourses = courses.filter((c) => c.id !== recent?.id).slice(0, 4);
   const recentDocs = recent?.documents?.[0]?.count ?? 0;
@@ -235,7 +235,7 @@ export default async function DashboardPage() {
                         ? practise.kind === "quiz"
                           ? "Practise with a quiz"
                           : "Practise with flashcards"
-                        : "Practise predicted questions"}
+                        : "See what's likely on the exam"}
                     </Link>
                   )}
                 </div>

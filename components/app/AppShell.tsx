@@ -52,7 +52,7 @@ export function useShell(): ShellContextValue {
   );
 }
 
-const COURSE_ROUTE = /^\/(chat|course|grade|map|predict|study)\/([0-9a-f-]{36})(?:\/([0-9a-f-]{36}))?/i;
+const COURSE_ROUTE = /^\/(chat|course|grade|map|forecast|study)\/([0-9a-f-]{36})(?:\/([0-9a-f-]{36}))?/i;
 const LAST_COURSE_KEY = "lb-last-course";
 const RAIL_KEY = "lb-rail";
 /** Stops shown per course before "Show all". */
@@ -303,7 +303,7 @@ export function AppShell({
               
               <ToolLink href={`/grade/${activeCourse}`} icon={<PenLine size={16} />} label="Grade an answer" active={isActive(`/grade/${activeCourse}`)} />
               <ToolLink href={`/map/${activeCourse}`} icon={<Network size={16} />} label="Line map" active={isActive(`/map/${activeCourse}`)} />
-              <ToolLink href={`/predict/${activeCourse}`} icon={<Target size={16} />} label="Exam predictor" active={isActive(`/predict/${activeCourse}`)} />
+              <ToolLink href={`/forecast/${activeCourse}`} icon={<Target size={16} />} label="Exam forecast" active={isActive(`/forecast/${activeCourse}`)} />
             </ul>
           </>
         )}

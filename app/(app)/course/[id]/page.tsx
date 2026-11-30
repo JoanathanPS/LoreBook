@@ -106,7 +106,7 @@ export default async function CourseHubPage({ params }: { params: Promise<{ id: 
           <Link href={`/map/${course.id}`} className={styles.tool}>
             <Network size={15} /> Line map
           </Link>
-          <Link href={`/predict/${course.id}`} className={styles.tool}>
+          <Link href={`/forecast/${course.id}`} className={styles.tool}>
             <Target size={15} /> Departures
           </Link>
           <Link href="/plan" className={styles.tool}>
