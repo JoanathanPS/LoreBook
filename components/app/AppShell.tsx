@@ -23,7 +23,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { ShellCourse, ShellThread } from "@/lib/shell/load-shell";
-import { courseLineVar } from "@/lib/course-color";
+import { courseColorCss, courseLineVar } from "@/lib/course-color";
 import { deleteThread, renameThread } from "@/lib/actions/chat";
 import { signOut } from "@/lib/actions/auth";
 import { OPEN_COMMAND_PALETTE_EVENT } from "@/components/command/CommandPalette";
@@ -342,6 +342,7 @@ export function AppShell({
 
   return (
     <ShellContext.Provider value={ctx}>
+      <style>{courseColorCss(courses.map((c) => c.id))}</style>
       <div className={styles.shell} data-collapsed={collapsed} data-drawer={drawerOpen}>
         <a href="#main" className={styles.skip}>
           Skip to content

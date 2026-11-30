@@ -12,7 +12,18 @@ export function courseLine(courseId: string): LineColor {
   return LINE_COLORS[Math.abs(h) % LINE_COLORS.length];
 }
 
-/** `var(--line-<color>)` for the course, for inline `style` use. */
+/**
+ * The course's color as a CSS value. The app shell assigns each of your
+ * courses its own color in creation order (`--c-<id>`, see courseColorCss),
+ * so two courses never share one; the hash is only the fallback outside it.
+ */
 export function courseLineVar(courseId: string): string {
-  return `var(--line-${courseLine(courseId)})`;
+  return `var(--c-${courseId}, var(--line-${courseLine(courseId)}))`;
+}
+
+/** `:root` rules giving each course a distinct line color, in the given order. */
+export function courseColorCss(courseIds: string[]): string {
+  const safe = courseIds.filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+  if (!safe.length) return "";
+  return `:root{${safe.map((id, i) => `--c-${id}:var(--line-${LINE_COLORS[i % LINE_COLORS.length]})`).join(";")}}`;
 }

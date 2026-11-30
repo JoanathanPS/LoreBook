@@ -156,16 +156,16 @@
   position: relative;
   display: flex;
   list-style: none;
-  margin: 0;
+  width: max-content;
+  margin: 0 auto;
   padding: 0 1rem;
-  min-width: max-content;
 }
-/* The track: one thick stroke behind every station. */
+/* The track: one thick stroke from the first station to the last. */
 .line::before {
   content: "";
   position: absolute;
-  left: 4rem;
-  right: 4rem;
+  left: calc(1rem + 4.75rem);
+  right: calc(1rem + 4.75rem);
   top: calc(2.5rem - var(--track) / 2);
   height: var(--track);
   border-radius: 999px;
@@ -477,7 +477,7 @@
   }
   .line {
     flex-direction: column;
-    min-width: 0;
+    width: auto;
     padding: 0;
   }
   .line::before {
