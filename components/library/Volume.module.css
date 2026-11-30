@@ -1,0 +1,125 @@
+.volume {
+  --volume-accent: var(--primary);
+  position: relative;
+  display: grid;
+  grid-template-columns: 0.75rem minmax(0, 1fr);
+  background: var(--background);
+  border: 1px solid var(--rule);
+  border-left: none;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  box-shadow: 0 1px 0 var(--rule);
+  list-style: none;
+}
+
+/* the spine: course accent with two gilt bands, like a cloth binding */
+.spine {
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+  background:
+    linear-gradient(
+      to bottom,
+      transparent 0.9rem,
+      var(--gilt) 0.9rem,
+      var(--gilt) calc(0.9rem + 2px),
+      transparent calc(0.9rem + 2px),
+      transparent calc(1.2rem + 2px),
+      var(--gilt) calc(1.2rem + 2px),
+      var(--gilt) calc(1.2rem + 4px),
+      transparent calc(1.2rem + 4px)
+    ),
+    var(--volume-accent);
+}
+
+.body {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1.1rem 1.25rem 1.2rem;
+  min-width: 0;
+}
+
+.volume[data-size="compact"] .body {
+  gap: 0.6rem;
+  padding: 0.85rem 1rem 0.95rem;
+}
+
+.top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  flex-wrap: wrap;
+}
+
+.titleBlock {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.name {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--foreground);
+}
+
+.volume[data-size="compact"] .name {
+  font-size: 1.0625rem;
+}
+
+.nameLink {
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+/* the whole volume is the hit area for its primary action */
+.nameLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.nameLink:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--volume-accent);
+  text-underline-offset: 4px;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+
+.badge {
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  border: 1px solid color-mix(in oklab, var(--ink) 35%, transparent);
+  border-radius: var(--radius-4xl);
+  padding: 0.05rem 0.45rem;
+}
+
+/* actions and expandable content sit above the stretched title link */
+.actions,
+.body > :not(.top):not(.ink) {
+  position: relative;
+  z-index: 1;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.ink {
+  max-width: 28rem;
+}

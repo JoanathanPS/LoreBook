@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { enforceQuota } from "@/lib/quota";
 import { groq } from "@ai-sdk/groq";
 import { generateObject } from "ai";
 import { z } from "zod";
@@ -83,6 +84,10 @@ export async function POST(request: Request) {
       subconcepts: existingSubconcepts,
     });
   }
+
+  // Only a cache miss costs an LLM call, so only that counts toward the quota.
+  const limited = await enforceQuota(supabase, "generation");
+  if (limited) return limited;
 
   // 2. Fetch relevant course document chunks for context grounding
   const { data: chunks } = await supabase

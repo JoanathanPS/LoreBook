@@ -41,6 +41,9 @@ export function ArtifactGenerator({
       const json = (await res.json().catch(() => null)) as { id?: string; error?: string } | null;
       if (!res.ok || !json?.id) {
         if (json?.error) throw new Error(json.error);
+        if (res.status === 429) {
+          throw new Error("You've hit the hourly generation limit. Give it a little while and try again.");
+        }
         if (res.status === 504 || res.status === 524) {
           throw new Error(
             "Generation took too long and timed out. Try again — it usually works on a second attempt.",

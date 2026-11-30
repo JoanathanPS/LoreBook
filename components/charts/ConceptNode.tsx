@@ -1,7 +1,7 @@
 import React from "react";
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import { BookOpen, ChevronDown, ChevronRight, Zap } from "lucide-react";
-import { riskColor } from "@/lib/study/mastery-color";
+import { INK_STAGE_LABEL, inkStage } from "@/lib/study/mastery-color";
 import styles from "./ConceptNode.module.css";
 
 export interface ConceptNodeData {
@@ -30,7 +30,8 @@ export function ConceptNode({ data }: NodeProps<ConceptFlowNode>) {
   const examWeight = data.examWeight ?? (isSub ? 2 : 4);
   const riskScore = data.riskScore ?? Number((examWeight * (1 - (data.mastery ?? 0.5))).toFixed(2));
   const nodeRiskLevel = data.riskLevel ?? (riskScore >= 2.5 ? "high" : riskScore >= 1.0 ? "moderate" : "low");
-  const color = isRoot ? "#26313f" : riskColor(riskScore);
+  const mastery = data.mastery ?? 0.5;
+  const stage = inkStage(mastery);
 
   function handleToggle(e: React.MouseEvent) {
     e.stopPropagation();
@@ -46,9 +47,8 @@ export function ConceptNode({ data }: NodeProps<ConceptFlowNode>) {
       data-root={isRoot}
       data-sub={isSub}
       data-risk={nodeRiskLevel}
-      style={{
-        borderColor: isRoot ? "#26313f" : color,
-      }}
+      data-ink={isRoot ? undefined : stage}
+      title={isRoot ? undefined : `${data.name} — ${INK_STAGE_LABEL[stage].toLowerCase()} (${Math.round(mastery * 100)}% mastery)`}
     >
       {/* Handles for tree connectors */}
       <Handle type="target" position={Position.Left} className={styles.handle} id="left" />
@@ -58,13 +58,7 @@ export function ConceptNode({ data }: NodeProps<ConceptFlowNode>) {
         <span className={styles.rootIcon}>
           <BookOpen size={14} />
         </span>
-      ) : (
-        <span
-          className={styles.dot}
-          style={{ background: color }}
-          data-pulse={nodeRiskLevel === "high"}
-        />
-      )}
+      ) : null}
 
       <span className={styles.label}>{data.name}</span>
 

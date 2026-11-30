@@ -145,6 +145,23 @@ Everyone has "chat with your PDF". What nobody does well: **a course's shared, c
 
 Pitch: *"Your class's notes become one living book that cites itself and grades your answers like your professor would."*
 
+### Shared course lore (built)
+
+Sharing is scoped to a course group: the course owner plus the members who joined through an invite link. It is never public.
+
+**What the owner must run:** apply `supabase/migrations/0021_shared_course_lore.sql` once in the Supabase SQL editor, after 0001–0020. It is safe to re-run, and it ends with `notify pgrst, 'reload schema'` so the API picks up the new function signature. Until it is applied, the app keeps working as before: chat retrieval only finds your own uploads, members can't open classmates' files, and the library shows "added by a classmate" without names.
+
+What the migration does:
+
+- **Documents and chunks:** the owner and every member can read every document in the course, its chunks and its stored file. Only the uploader can rename, re-process or delete a document. Uploads are only accepted into a course you belong to, with the file in your own storage folder.
+- **Chunks are worker-only:** clients can no longer write `document_chunks`. The ingest worker (service role) is the only writer, so nobody can plant text that classmates will retrieve. A trigger also stops clients from setting `content_sha256` or marking a document `ready`.
+- **Retrieval:** `match_document_chunks` now searches every document in the course the caller can access and returns `uploader_id`. Copies of the same file uploaded by several members count once. A member who leaves keeps access to their own uploads only.
+- **Names:** `get_my_course_contributors()` returns display names (profile name, else the part of the email before `@`) of fellow group members only. It never returns email addresses.
+
+In the app: chat citations carry `uploaderId` and `addedByYou`; quiz, flashcard, summary and reel generation (`getCourseContext`) use every course document the user can see; the library shows "added by you" or "added by <name>" on documents in shared courses; and the ingest worker reuses a classmate's ready copy of the same file in the same course, so a lecture PDF is embedded once per course.
+
+The migration file ends with an access matrix (owner, member, outsider) written as SQL comments, for checking the policies in the SQL editor.
+
 ## Phase 6: launch readiness
 
 - Observability: Sentry or Vercel Observability on API routes, plus a `jobs` admin view.
@@ -153,6 +170,43 @@ Pitch: *"Your class's notes become one living book that cites itself and grades 
 - Playwright smoke tests: sign up, upload, chat, quiz, flashcards.
 - Legal basics: privacy policy, data deletion that actually deletes (see Delete account above), and a copyright stance for shared course material.
 - Distribution: start with one department at your college and use shared course lore as the hook. Measure the share of uploads that turn into 3 or more classmates using the course.
+
+### Phase 6 status (2026-11-30)
+
+| # | Item | Status |
+|---|------|--------|
+| 6.1 | Per-user quotas: `usage_events` table plus the `consume_quota` RPC (`supabase/migrations/0023_usage_quotas.sql`), enforced by `lib/quota.ts` in chat, artifacts, reels, mind map, flashcard regenerate, drill deck, concept explore (only when it calls the LLM) and `POST /api/documents`. Over the limit returns 429 `{error, retryAfter}` with a `Retry-After` header. The upload route deletes the already-uploaded file when it rejects one | **Done**. `/api/grade` did not exist yet when this landed; add `enforceQuota(supabase, "grade")` there |
+| 6.2 | Error boundaries: `app/(app)/error.tsx`, `app/global-error.tsx`, `app/not-found.tsx` (book style, retry button, no stack traces) | **Done** |
+| 6.3 | Ingest leftovers from Phase 1: audio/video over 25 MB rejected in the browser, in the upload route (Storage metadata) and in the worker before Whisper (permanent error, no retries); `.mov`, `.doc` and `.ppt` removed from accepted types and the dropzone `accept` list; Groq vision fallback moved to `meta-llama/llama-4-scout-17b-16e-instruct` (override with `GROQ_VISION_MODEL`); Gemini Vision key moved from the URL to the `x-goog-api-key` header | **Done** |
+| 6.4 | Playwright: public smoke tests (`tests/e2e/public.spec.ts`) and the authenticated study loop (`tests/e2e/authenticated.spec.ts`) | **Done** |
+| 6.5 | Ingest load test (`scripts/load-test-ingest.ts`) | **Done** |
+| 6.6 | Privacy and terms pages (`/privacy`, `/terms`), linked from the footer | **Done**. Have someone read them before a public launch |
+| 6.7 | Observability (Sentry or Vercel Observability) and a jobs admin view | Todo |
+
+**What the owner must do**
+
+1. **Apply the migration.** Run `supabase/migrations/0023_usage_quotas.sql` in the Supabase SQL editor (safe to re-run). Until it is applied, quota checks log a warning and let requests through, so nothing breaks in the meantime.
+2. **Optional env vars** (Vercel Production and Preview). The defaults apply when a variable is unset; `0` turns that limit off:
+   - `QUOTA_CHAT_PER_HOUR` (default 60)
+   - `QUOTA_GENERATIONS_PER_HOUR` (default 20; shared by artifacts, reels, mind map, regenerate, drill deck and concept explore)
+   - `QUOTA_UPLOADS_PER_DAY` (default 50)
+   - `QUOTA_GRADE_PER_HOUR` (default 20)
+   - `GROQ_VISION_MODEL`: only if Groq retires Llama 4 Scout. Check the current list at console.groq.com/docs/vision.
+3. **Run the e2e tests.**
+   - One-time setup: `npx playwright install chromium`
+   - Public smoke tests, no secrets needed: `npm run test:e2e` (starts `npm run dev` on port 3000, or reuses one already running)
+   - Full study loop: create a confirmed test account, then run `E2E_EMAIL=... E2E_PASSWORD=... npm run test:e2e`. It spends a little real AI quota and deletes the course it creates. The worker must be able to run (`SUPABASE_SERVICE_ROLE_KEY` set), because the test waits for the document to reach `ready`.
+   - Against a deployment: `PLAYWRIGHT_BASE_URL=https://<preview-url> npm run test:e2e`
+   - Regenerate the fixture PDF: `npx tsx scripts/make-e2e-fixture.ts`
+4. **Run the load test before each release.** Use a dedicated test user and course, never a real student's:
+
+   ```bash
+   # NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY come from the env or .env.local
+   npm run load-test:ingest -- --user <test-user-uuid> --course <their-course-uuid> -n 200 \
+     --base-url https://<your-domain> --cleanup
+   ```
+
+   It uploads a mix of generated PDFs, Markdown and text notes. Each document has unique content unless you pass `--dedupe`, which uploads identical copies to exercise the sha256 copy path. It enqueues them through `enqueue_ingest_job`, polls until every one is `ready` or `error`, then prints throughput, time-to-ready percentiles and every failure. It exits 1 on any failure or timeout. With `--base-url` and `CRON_SECRET` set, it pings `/api/ingest/tick` to start the worker; without them it waits for your cron. The test documents count toward nobody's upload quota, because it writes with the service role. On the Gemini free tier, 200 documents take a while, because the queue waits out rate limits.
 
 ## Suggested order
 

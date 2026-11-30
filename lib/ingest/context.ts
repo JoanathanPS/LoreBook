@@ -15,6 +15,11 @@ const APPROX_CHUNK_CHARS = 1800;
  * roughly fills MAX_CONTEXT_CHARS — instead of every chunk in the course,
  * then shares the character budget across documents so one long PDF can't
  * crowd out the rest. Each document's `### title` header appears once.
+ *
+ * Course-wide means the whole course group: RLS (migration 0021) lets the
+ * owner and every member read all documents in the course, whoever uploaded
+ * them, so no uploader filter is applied here. Copies of the same file added
+ * by several members (same content_sha256) count once.
  */
 export async function getCourseContext(
   courseId: string,
@@ -24,14 +29,25 @@ export async function getCourseContext(
 
   let docQuery = supabase
     .from("documents")
-    .select("id, title")
+    .select("id, title, content_sha256")
     .eq("course_id", courseId)
     .order("created_at", { ascending: false })
-    .limit(MAX_DOCUMENTS);
+    // Over-fetch so duplicate copies dropped below don't shrink the set.
+    .limit(MAX_DOCUMENTS * 2);
   if (documentId) docQuery = docQuery.eq("id", documentId);
-  const { data: docs } = await docQuery;
+  const { data: rows } = await docQuery;
 
-  if (!docs || docs.length === 0) return "";
+  const seenFiles = new Set<string>();
+  const docs = (rows ?? [])
+    .filter((doc) => {
+      const key = (doc.content_sha256 as string | null) ?? doc.id;
+      if (seenFiles.has(key)) return false;
+      seenFiles.add(key);
+      return true;
+    })
+    .slice(0, MAX_DOCUMENTS);
+
+  if (docs.length === 0) return "";
 
   const targetChunks = Math.ceil(MAX_CONTEXT_CHARS / APPROX_CHUNK_CHARS) + 1;
   const perDocLimit = Math.min(

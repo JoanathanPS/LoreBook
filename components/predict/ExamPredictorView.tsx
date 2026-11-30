@@ -72,6 +72,14 @@ export function ExamPredictorView({
           ← Back to library
         </Link>
         <h1 className={styles.title}>Exam Predictor — {courseName}</h1>
+        <nav className={styles.toolLinks} aria-label="Exam tools">
+          <Link href={`/plan/${courseId}`} className={styles.toolLink}>
+            Exam-week plan
+          </Link>
+          <Link href={`/grade/${courseId}`} className={styles.toolLink}>
+            Grade an answer
+          </Link>
+        </nav>
         <p className={styles.sub}>
           Ranked by how often a concept shows up across your {examPaperCount} uploaded past
           paper{examPaperCount === 1 ? "" : "s"}, weighted by how weak your mastery of it

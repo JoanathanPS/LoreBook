@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { enforceQuota } from "@/lib/quota";
 import { createClient } from "@/lib/supabase/server";
 import { getCourseContext } from "@/lib/ingest/context";
 import { generateFlashcards, extractConcepts } from "@/lib/ai/generate";
@@ -29,6 +30,9 @@ export async function POST(
   if (deckError || !deck) {
     return NextResponse.json({ error: "Deck not found" }, { status: 404 });
   }
+
+  const limited = await enforceQuota(supabase, "generation");
+  if (limited) return limited;
 
   try {
     await supabase

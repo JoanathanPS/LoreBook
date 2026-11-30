@@ -2,83 +2,96 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.5rem 0.875rem;
-  border-radius: 9999px;
-  border: 2px solid;
-  background: #ffffff;
-  color: var(--color-ink, #26313f);
+  padding: 0.45rem 0.8rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--pencil);
+  background: var(--background);
+  color: var(--foreground);
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(38, 49, 63, 0.08);
-  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  box-shadow: 0 1px 0 var(--rule);
+  transition:
+    transform var(--duration-ui) var(--ease-ui),
+    box-shadow var(--duration-ui) var(--ease-ui);
   user-select: none;
 }
 
-.node:hover {
-  transform: translateY(-1px) scale(1.02);
-  box-shadow: 0 4px 14px rgba(38, 49, 63, 0.14);
+@media (hover: hover) {
+  .node:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px -8px rgba(38, 49, 63, 0.35);
+  }
 }
 
-.node[data-risk="high"] {
-  background: #fffafa;
+/*
+ * Ink density: a page goes from faint pencil sketch to fully inked as
+ * mastery rises. Text stays ≥ AA at every stage; only strokes get faint.
+ */
+.node[data-ink="sketch"] {
+  border: 1px dashed var(--pencil);
+  background: color-mix(in oklab, var(--background) 70%, transparent);
+  color: var(--pencil-text);
+  font-weight: 400;
+  font-style: italic;
+}
+
+.node[data-ink="pencil"] {
+  border: 1.5px dashed var(--pencil-text);
+  color: var(--pencil-text);
+  font-weight: 500;
+}
+
+.node[data-ink="draft"] {
+  border: 1.5px solid color-mix(in oklab, var(--ink) 60%, var(--pencil));
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.node[data-ink="inked"] {
+  border: 2px solid var(--ink);
+  background: color-mix(in oklab, var(--ink) 6%, var(--background));
+  color: var(--ink);
+  font-weight: 700;
 }
 
 .node[data-root="true"] {
-  background: #26313f;
-  color: #ffffff;
+  background: var(--foreground);
+  border: 2px solid var(--foreground);
+  color: var(--background);
   font-size: 0.9375rem;
-  font-family: var(--font-heading, "Fraunces", Georgia, serif);
+  font-family: var(--font-display);
   font-weight: 700;
-  padding: 0.625rem 1.25rem;
-  border-width: 3px;
-  box-shadow: 0 4px 18px rgba(38, 49, 63, 0.22);
+  font-style: normal;
+  padding: 0.6rem 1.2rem;
+  box-shadow: 0 4px 18px -6px rgba(38, 49, 63, 0.4);
 }
 
 .node[data-sub="true"] {
-  background: rgba(255, 255, 255, 0.95);
   font-size: 0.75rem;
-  font-weight: 500;
-  padding: 0.35rem 0.65rem;
-  border-style: dashed;
-  border-width: 1.5px;
+  padding: 0.3rem 0.6rem;
 }
 
 .node[data-inspected="true"] {
-  box-shadow: 0 0 0 2px #ffffff, 0 0 0 5px var(--color-terracotta, #7b3232), 0 8px 24px rgba(123, 50, 50, 0.25);
-  transform: scale(1.04);
+  box-shadow:
+    0 0 0 2px var(--background),
+    0 0 0 4px var(--ink);
+  transform: translateY(-1px);
 }
 
 .rootIcon {
   display: inline-flex;
-  color: var(--color-gold, #a07c3e);
+  color: var(--gilt);
 }
 
-.dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  flex-shrink: 0;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
-}
-
-.dot[data-pulse="true"] {
-  animation: pulseRisk 2s infinite ease-in-out;
-}
-
-@keyframes pulseRisk {
-  0% {
-    transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(123, 50, 50, 0.5);
+@media (prefers-reduced-motion: reduce) {
+  .node {
+    transition: none;
   }
-  70% {
-    transform: scale(1.2);
-    box-shadow: 0 0 0 4px rgba(123, 50, 50, 0);
-  }
-  100% {
-    transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(123, 50, 50, 0);
+  .node:hover,
+  .node[data-inspected="true"] {
+    transform: none;
   }
 }
 
@@ -92,7 +105,7 @@
   gap: 0.2rem;
   padding: 0.1rem 0.4rem;
   background: rgba(123, 50, 50, 0.12);
-  color: var(--color-terracotta, #7b3232);
+  color: var(--ink);
   border: 1px solid rgba(123, 50, 50, 0.3);
   border-radius: 9999px;
   font-size: 0.625rem;
@@ -109,19 +122,18 @@
   padding: 0.125rem 0.3rem;
   background: rgba(160, 124, 62, 0.15);
   border: 1px solid rgba(160, 124, 62, 0.35);
-  color: var(--color-ink, #26313f);
+  color: var(--foreground);
   border-radius: 9999px;
   font-size: 0.6875rem;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s ease;
   margin-left: 0.15rem;
 }
 
 .expandBadge:hover {
-  background: var(--color-terracotta, #7b3232);
-  color: #ffffff;
-  border-color: var(--color-terracotta, #7b3232);
+  background: var(--ink);
+  color: var(--primary-foreground);
+  border-color: var(--ink);
 }
 
 .childCount {

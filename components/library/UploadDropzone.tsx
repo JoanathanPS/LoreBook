@@ -4,6 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { UploadCloud, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { ACCEPT_ATTRIBUTE, detectDocumentType } from "@/lib/ingest/detect-type";
+import {
+  MAX_MEDIA_BYTES,
+  MAX_UPLOAD_BYTES,
+  fileTooLargeMessage,
+  mediaTooLargeMessage,
+} from "@/lib/ingest/limits";
 import { ProgressBar } from "./ProgressBar";
 import { stageLabel, useLiveDocument, useLiveSeed } from "./DocumentLiveProvider";
 import styles from "./UploadDropzone.module.css";
@@ -15,6 +22,24 @@ interface UploadItem {
   status: "uploading" | "queued" | "error";
   documentId?: string;
   message?: string;
+}
+
+/**
+ * Checked before anything is sent, so a file the server would reject never
+ * becomes an orphan in Storage. Returns the reason, or null if it's fine.
+ */
+function rejectReason(file: File): string | null {
+  const type = detectDocumentType(file.name);
+  if (!type) {
+    const ext = file.name.includes(".") ? `.${file.name.split(".").pop()}` : "this file type";
+    return `${ext} isn't supported yet. Try PDF, PPTX, DOCX, an image, audio, .mp4/.webm video, or .txt/.md.`;
+  }
+  if ((type === "audio" || type === "video") && file.size > MAX_MEDIA_BYTES) {
+    return mediaTooLargeMessage(file.size);
+  }
+  if (file.size > MAX_UPLOAD_BYTES) return fileTooLargeMessage(file.size);
+  if (file.size === 0) return "This file is empty.";
+  return null;
 }
 
 /**
@@ -32,6 +57,11 @@ export function UploadDropzone({ courseId }: { courseId: string }) {
 
   async function uploadOne(file: File) {
     const key = crypto.randomUUID();
+    const rejected = rejectReason(file);
+    if (rejected) {
+      setItems((prev) => [...prev, { key, name: file.name, status: "error", message: rejected }]);
+      return;
+    }
     setItems((prev) => [...prev, { key, name: file.name, status: "uploading" }]);
     const update = (patch: Partial<UploadItem>) =>
       setItems((prev) => prev.map((it) => (it.key === key ? { ...it, ...patch } : it)));
@@ -79,6 +109,9 @@ export function UploadDropzone({ courseId }: { courseId: string }) {
         throw new Error(
           `Upload server error (${uploadRes.status}): ${uploadText.slice(0, 100)}`,
         );
+      }
+      if (uploadRes.status === 429) {
+        throw new Error(uploadJson.error ?? "You've reached today's upload limit. Try again tomorrow.");
       }
       if (!uploadRes.ok) throw new Error(uploadJson.error ?? "Upload failed");
 
@@ -137,11 +170,14 @@ export function UploadDropzone({ courseId }: { courseId: string }) {
       >
         <UploadCloud size={20} />
         <span>Drop a file, or click to browse</span>
-        <span className={styles.hint}>PDF, PPTX, DOCX, images, audio, video, or .txt/.md notes</span>
+        <span className={styles.hint}>
+          PDF, PPTX, DOCX, images, audio or .mp4/.webm video (up to 25 MB), or .txt/.md notes
+        </span>
         <input
           ref={inputRef}
           type="file"
           multiple
+          accept={ACCEPT_ATTRIBUTE}
           className={styles.hiddenInput}
           onChange={(e) => handleFiles(e.target.files)}
         />

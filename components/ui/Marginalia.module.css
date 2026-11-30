@@ -1,0 +1,271 @@
+/* ---------------------------------------------------------------------------
+ * Eyebrow + page heading
+ * ------------------------------------------------------------------------- */
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gilt-text);
+}
+
+/* a short gilt rule before the eyebrow — the rubricator's mark */
+.eyebrow::before {
+  content: "";
+  width: 1.25rem;
+  height: 1px;
+  background: var(--gilt);
+}
+
+.pageHeading {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 46rem;
+}
+
+.pageTitle {
+  font-family: var(--font-display);
+  font-size: clamp(1.875rem, 3.4vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  color: var(--foreground);
+  text-wrap: balance;
+}
+
+.lede {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+  max-width: 38rem;
+}
+
+.headingExtra {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* ---------------------------------------------------------------------------
+ * Ink bar — mastery as ink density
+ * ------------------------------------------------------------------------- */
+
+.inkBar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.inkTrack {
+  position: relative;
+  flex: 1;
+  min-width: 3rem;
+  height: 6px;
+  display: flex;
+  align-items: center;
+}
+
+/* the pencilled guide line every bar is drawn over */
+.inkTrack::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  border-top: 1px dashed var(--pencil);
+  opacity: 0.7;
+}
+
+.inkFill {
+  position: relative;
+  display: block;
+  height: 2px;
+  border-radius: 1px;
+}
+
+.inkBar[data-ink="sketch"] .inkFill {
+  height: 2px;
+  opacity: 0.85;
+}
+
+.inkBar[data-ink="pencil"] .inkFill {
+  height: 3px;
+}
+
+.inkBar[data-ink="draft"] .inkFill {
+  height: 4px;
+}
+
+.inkBar[data-ink="inked"] .inkFill {
+  height: 6px;
+}
+
+.inkValue {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--pencil-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.inkBar[data-ink="inked"] .inkValue {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.inkStage {
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: 0.75rem;
+}
+
+/* ---------------------------------------------------------------------------
+ * Margin notes — citations set in the page margin
+ * ------------------------------------------------------------------------- */
+
+.marginNotes {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 1rem;
+  display: grid;
+  gap: 0.85rem;
+  align-content: start;
+  border-left: 1px solid var(--rule-gilt);
+}
+
+.marginNote {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.1rem minmax(0, 1fr);
+  gap: 0.35rem;
+  align-items: baseline;
+  scroll-margin-block: 1.5rem;
+}
+
+/* highlight when reached from an inline [n] marker; opacity-only motion */
+.marginNote::before {
+  content: "";
+  position: absolute;
+  inset: -0.3rem -0.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--ink-wash);
+  opacity: 0;
+  transition: opacity var(--duration-ui) var(--ease-ui);
+  pointer-events: none;
+}
+
+.marginNote:focus-within::before,
+.marginNote:target::before {
+  opacity: 1;
+}
+
+.noteNum {
+  position: relative;
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: oldstyle-nums;
+}
+
+.noteLink {
+  position: relative;
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.noteTitle {
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 2px;
+}
+
+.noteLink:hover .noteTitle {
+  text-decoration-color: var(--ink);
+}
+
+.noteLocator {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--pencil-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* responsive: compact inline notes under the answer by default… */
+.marginNotes[data-layout="responsive"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.1rem;
+  padding: 0.6rem 0 0;
+  border-left: none;
+  border-top: 1px solid var(--rule-gilt);
+}
+
+.marginNotes[data-layout="responsive"] .marginNote {
+  grid-template-columns: auto minmax(0, auto);
+  gap: 0.3rem;
+}
+
+.marginNotes[data-layout="responsive"] .noteLink {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+/* …and a true margin column once the folio is wide enough for a gutter */
+@container folio (min-width: 52rem) {
+  .marginNotes[data-layout="responsive"] {
+    display: grid;
+    gap: 0.85rem;
+    padding: 0.25rem 0 0 1rem;
+    border-top: none;
+    border-left: 1px solid var(--rule-gilt);
+  }
+
+  .marginNotes[data-layout="responsive"] .marginNote {
+    grid-template-columns: 1.1rem minmax(0, 1fr);
+    gap: 0.35rem;
+  }
+
+  .marginNotes[data-layout="responsive"] .noteLink {
+    display: grid;
+    gap: 0.15rem;
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marginNote::before {
+    transition: none;
+  }
+}

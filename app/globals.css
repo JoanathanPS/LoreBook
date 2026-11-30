@@ -129,6 +129,29 @@
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --duration-fast: 150ms;
   --duration-base: 250ms;
+
+  /* ---- "the book you write by studying" ----
+   * Ink density encodes mastery: a concept starts as a pencil sketch and is
+   * inked in oxblood as it is learned. --pencil is for strokes and rules
+   * only (non-text, ≥3:1 on parchment); text that must read as "pencil"
+   * uses --pencil-text, which keeps AA (≥4.5:1). --gilt itself is ~3:1, so
+   * gilt-coloured *text* (eyebrows, margin numerals) uses --gilt-text.
+   */
+  --ink: var(--primary);
+  --ink-wash: color-mix(in oklab, var(--primary) 7%, transparent);
+  --pencil: #857c6b;
+  --pencil-text: var(--muted-foreground);
+  --gilt-text: #7a5c27;
+  --rule: var(--border);
+  --rule-gilt: color-mix(in oklab, var(--gilt) 45%, transparent);
+
+  /* margin gutter for marginalia citations */
+  --margin-gutter: 15rem;
+  --margin-gap: 2rem;
+
+  /* in-app motion budget: 150–200ms, opacity/transform only */
+  --duration-ui: 180ms;
+  --ease-ui: cubic-bezier(0.2, 0, 0, 1);
 }
 
 @layer base {
