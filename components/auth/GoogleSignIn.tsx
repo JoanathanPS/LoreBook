@@ -99,6 +99,7 @@ export function GoogleSignIn({
 }) {
   const buttonRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
   useEffect(() => {
@@ -108,6 +109,29 @@ export function GoogleSignIn({
     }
     let cancelled = false;
     let gis: GoogleId | null = null;
+    let observer: MutationObserver | null = null;
+    let fallback: ReturnType<typeof setTimeout> | undefined;
+
+    // GIS draws a plain placeholder first, then swaps in its iframe with
+    // Google's own font. Stay invisible until the iframe has loaded so only
+    // the final button shows. The timeout keeps it from staying hidden.
+    const revealWhenLoaded = (container: HTMLElement) => {
+      const show = () => {
+        if (!cancelled) setReady(true);
+      };
+      fallback = setTimeout(show, 1500);
+      const watch = (frame: HTMLIFrameElement) => frame.addEventListener("load", show, { once: true });
+      const existing = container.querySelector("iframe");
+      if (existing) return watch(existing);
+      observer = new MutationObserver(() => {
+        const frame = container.querySelector("iframe");
+        if (frame) {
+          observer?.disconnect();
+          watch(frame);
+        }
+      });
+      observer.observe(container, { childList: true, subtree: true });
+    };
 
     const setup = async () => {
       try {
@@ -160,6 +184,7 @@ export function GoogleSignIn({
           logo_alignment: "center",
           width,
         });
+        revealWhenLoaded(buttonRef.current);
         gis.prompt();
       } catch {
         if (!cancelled) onUnavailable();
@@ -169,6 +194,8 @@ export function GoogleSignIn({
     void setup();
     return () => {
       cancelled = true;
+      observer?.disconnect();
+      clearTimeout(fallback);
       gis?.cancel();
     };
     // onUnavailable/onError are stable setState-backed callbacks from the parent.
@@ -176,7 +203,16 @@ export function GoogleSignIn({
   }, [clientId, mode, redirectTo]);
 
   return (
-    <div aria-busy={busy} style={{ minHeight: 44, display: "flex", justifyContent: "center", opacity: busy ? 0.6 : 1 }}>
+    <div
+      aria-busy={busy}
+      style={{
+        minHeight: 44,
+        display: "flex",
+        justifyContent: "center",
+        opacity: !ready ? 0 : busy ? 0.6 : 1,
+        transition: "opacity 150ms ease-out",
+      }}
+    >
       <div ref={buttonRef} style={{ width: "100%", display: "flex", justifyContent: "center" }} />
     </div>
   );
