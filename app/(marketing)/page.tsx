@@ -6,10 +6,12 @@ import { HowItWorks } from "@/components/marketing/HowItWorks";
 import { AuthorNote } from "@/components/marketing/AuthorNote";
 import { Footer } from "@/components/marketing/Footer";
 import { LandingMotion } from "@/components/marketing/LandingMotion";
+import { StructuredData } from "@/components/marketing/StructuredData";
 
 export default function LandingPage() {
   return (
     <>
+      <StructuredData />
       <GradientMesh />
       <Nav />
       <main>
