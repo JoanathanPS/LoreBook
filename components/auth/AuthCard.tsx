@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { signIn, signUp, type AuthState } from "@/lib/actions/auth";
 import { createClient } from "@/lib/supabase/client";
+import { GoogleSignIn } from "./GoogleSignIn";
 import styles from "./AuthCard.module.css";
 
 
@@ -48,6 +49,9 @@ export function AuthCard({
 }) {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [oauthError, setOauthError] = useState<string | null>(null);
+  // Google Identity Services first (consent screen shows this domain); the
+  // Supabase redirect flow is the fallback if GIS is unconfigured or blocked.
+  const [gisAvailable, setGisAvailable] = useState(true);
 
   const [signInState, signInAction, signInPending] = useActionState(
     signIn,
@@ -101,20 +105,29 @@ export function AuthCard({
           </p>
         )}
 
-        <Button
-          type="button"
-          variant="outline"
-          onClick={handleGoogleSignIn}
-          disabled={googleLoading}
-          className={styles.oauthButton}
-        >
-          {googleLoading ? (
-            <Loader2 size={16} className="animate-spin" />
-          ) : (
-            <GoogleIcon />
-          )}
-          <span>Continue with Google</span>
-        </Button>
+        {gisAvailable ? (
+          <GoogleSignIn
+            redirectTo={redirectTo}
+            mode={defaultMode}
+            onUnavailable={() => setGisAvailable(false)}
+            onError={setOauthError}
+          />
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleGoogleSignIn}
+            disabled={googleLoading}
+            className={styles.oauthButton}
+          >
+            {googleLoading ? (
+              <Loader2 size={16} className="animate-spin" />
+            ) : (
+              <GoogleIcon />
+            )}
+            <span>Continue with Google</span>
+          </Button>
+        )}
 
         {oauthError && <p className={styles.error}>{oauthError}</p>}
 
