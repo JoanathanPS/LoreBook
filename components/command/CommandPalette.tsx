@@ -142,7 +142,7 @@ export function CommandPalette() {
               <CommandItem
                 key={c.id}
                 value={`concept ${c.name}`}
-                onSelect={() => go(`/graph/${c.course_id}`)}
+                onSelect={() => go(`/map/${c.course_id}`)}
               >
                 <Share2 />
                 {c.name}

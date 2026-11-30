@@ -20,3 +20,8 @@ export async function getSessionUser(supabase: SupabaseClient): Promise<SessionU
   if (error || !claims?.sub) return null;
   return { id: claims.sub, email: typeof claims.email === "string" ? claims.email : null };
 }
+
+/** Verified user id for API routes and actions (same local JWT check as pages). */
+export async function requireUserId(supabase: SupabaseClient): Promise<string | null> {
+  return (await getSessionUser(supabase))?.id ?? null;
+}

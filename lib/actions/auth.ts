@@ -43,7 +43,9 @@ export async function signUp(
 
 export async function signOut() {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  // "local" ends only this browser's session; the default ("global") also
+  // signed the student out on every other device.
+  await supabase.auth.signOut({ scope: "local" });
   redirect("/");
 }
 

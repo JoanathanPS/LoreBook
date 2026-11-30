@@ -5,8 +5,15 @@ import { loadChat } from "@/lib/chat/load-chat";
 import { ChatPanel } from "@/components/chat/ChatPanel";
 
 /** A fresh chat on this course; the thread is created with the first message. */
-export default async function NewChatPage({ params }: { params: Promise<{ courseId: string }> }) {
+export default async function NewChatPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ courseId: string }>;
+  searchParams: Promise<{ q?: string; tutor?: string }>;
+}) {
   const { courseId } = await params;
+  const { q, tutor } = await searchParams;
   const supabase = await createClient();
   const user = await getSessionUser(supabase);
   if (!user) redirect("/login");
@@ -22,6 +29,8 @@ export default async function NewChatPage({ params }: { params: Promise<{ course
       threadId={null}
       threadTitle={null}
       initialMessages={[]}
+      initialInput={typeof q === "string" ? q.slice(0, 500) : ""}
+      initialTutor={tutor === "1"}
     />
   );
 }

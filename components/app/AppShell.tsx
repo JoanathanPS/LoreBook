@@ -52,7 +52,7 @@ export function useShell(): ShellContextValue {
   );
 }
 
-const COURSE_ROUTE = /^\/(chat|course|grade|graph|predict|study)\/([0-9a-f-]{36})(?:\/([0-9a-f-]{36}))?/i;
+const COURSE_ROUTE = /^\/(chat|course|grade|map|predict|study)\/([0-9a-f-]{36})(?:\/([0-9a-f-]{36}))?/i;
 const LAST_COURSE_KEY = "lb-last-course";
 const RAIL_KEY = "lb-rail";
 /** Stops shown per course before "Show all". */
@@ -302,7 +302,7 @@ export function AppShell({
             <ul className={styles.tools}>
               
               <ToolLink href={`/grade/${activeCourse}`} icon={<PenLine size={16} />} label="Grade an answer" active={isActive(`/grade/${activeCourse}`)} />
-              <ToolLink href={`/graph/${activeCourse}`} icon={<Network size={16} />} label="Concept map" active={isActive(`/graph/${activeCourse}`)} />
+              <ToolLink href={`/map/${activeCourse}`} icon={<Network size={16} />} label="Line map" active={isActive(`/map/${activeCourse}`)} />
               <ToolLink href={`/predict/${activeCourse}`} icon={<Target size={16} />} label="Exam predictor" active={isActive(`/predict/${activeCourse}`)} />
             </ul>
           </>
@@ -321,16 +321,21 @@ export function AppShell({
         <Link href="/settings" className={styles.iconBtn} aria-label="Settings" data-active={isActive("/settings")}>
           <Settings size={18} />
         </Link>
-        <form action={signOut}>
-          <button type="submit" className={styles.iconBtn} aria-label="Sign out">
-            <LogOut size={18} />
-          </button>
-        </form>
-        {email && (
-          <span className={styles.email} title={email}>
-            {email}
-          </span>
-        )}
+        <details className={styles.account}>
+          <summary className={styles.accountBtn} title={email ?? "Account"}>
+            <span className={styles.avatar} aria-hidden>
+              {(email ?? "?").slice(0, 1).toUpperCase()}
+            </span>
+            <span className={styles.email}>{email ?? "Account"}</span>
+          </summary>
+          <div className={styles.accountMenu}>
+            <form action={signOut}>
+              <button type="submit" className={styles.menuItem}>
+                <LogOut size={14} /> Sign out on this device
+              </button>
+            </form>
+          </div>
+        </details>
       </div>
     </nav>
   );

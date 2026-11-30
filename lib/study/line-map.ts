@@ -1,0 +1,292 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { groq } from "@ai-sdk/groq";
+import { generateObject } from "ai";
+import { z } from "zod";
+import { withRetry } from "@/lib/ai/retry";
+import { embedQuery } from "@/lib/ai/embeddings";
+
+/**
+ * The Line map: a course drawn as a transit line. Stations are the main
+ * topics in learning order; stops are their subtopics. Each station carries
+ * evidence: the pages in the course's own sources where it shows up, found
+ * by vector search, plus how often it shows up in past exam papers.
+ *
+ * Stored in the existing `concepts` table: level 1 = station, level 2 = stop,
+ * `underlying_data.kind` marks them so tag-only concepts created during
+ * ingestion never appear on the map.
+ */
+
+const MODEL = groq("openai/gpt-oss-120b");
+const CHUNKS_PER_DOC = 4;
+const MAX_CHUNKS = 48;
+const CHUNK_CHARS = 700;
+const EVIDENCE_PER_STATION = 8;
+
+export interface Evidence {
+  documentId: string;
+  documentTitle: string;
+  pageRef: number | null;
+  timestampRef: number | null;
+  similarity: number;
+  isExamPaper: boolean;
+}
+
+export interface Stop {
+  id: string;
+  name: string;
+  brief: string;
+  mastery: number | null;
+}
+
+export interface Station {
+  id: string;
+  name: string;
+  description: string;
+  order: number;
+  examWeight: number; // 1–5
+  keyQuestions: string[];
+  evidence: Evidence[];
+  /** Distinct non-exam sources that cover this topic. */
+  coverage: number;
+  /** Distinct past exam papers that cover this topic. */
+  examHits: number;
+  mastery: number | null;
+  stops: Stop[];
+}
+
+const mapSchema = z.object({
+  stations: z
+    .array(
+      z.object({
+        name: z.string().max(48).describe("Short topic name, 1-4 words, as a student would say it."),
+        description: z.string().max(220).describe("One or two plain sentences: what it is and why it matters."),
+        examWeight: z.number().int().min(1).max(5).describe("How likely this is examined: 5 = certain, 1 = rarely."),
+        subtopics: z
+          .array(
+            z.object({
+              name: z.string().max(48),
+              brief: z.string().max(140),
+            }),
+          )
+          .min(1)
+          .max(4),
+        keyQuestions: z.array(z.string().max(160)).min(1).max(3).describe("Exam-style questions on this topic."),
+      }),
+    )
+    .min(3)
+    .max(9)
+    .describe("Main topics in the order a student should learn them: prerequisites first."),
+});
+
+interface ChunkRow {
+  document_id: string;
+  content: string;
+  page_ref: number | null;
+}
+
+/** Spread the sample across every ready, non-exam source instead of the first few. */
+async function sampleCourse(supabase: SupabaseClient, courseId: string) {
+  const { data: docs } = await supabase
+    .from("documents")
+    .select("id, title, is_exam_paper")
+    .eq("course_id", courseId)
+    .eq("status", "ready");
+  const all = docs ?? [];
+  const teaching = all.filter((d) => !d.is_exam_paper);
+  const source = teaching.length ? teaching : all;
+
+  const perDoc = Math.max(1, Math.min(CHUNKS_PER_DOC, Math.floor(MAX_CHUNKS / Math.max(1, source.length))));
+  const samples = await Promise.all(
+    source.map(async (d) => {
+      const { data } = await supabase
+        .from("document_chunks")
+        .select("document_id, content, page_ref")
+        .eq("document_id", d.id)
+        .order("chunk_index", { ascending: true })
+        .limit(60);
+      const rows = (data ?? []) as ChunkRow[];
+      if (rows.length <= perDoc) return rows;
+      const step = rows.length / perDoc;
+      return Array.from({ length: perDoc }, (_, i) => rows[Math.floor(i * step)]);
+    }),
+  );
+  const titles = new Map(all.map((d) => [d.id as string, d.title as string]));
+  const examIds = new Set(all.filter((d) => d.is_exam_paper).map((d) => d.id as string));
+  return { chunks: samples.flat(), titles, examIds, docCount: source.length };
+}
+
+/** Builds (or rebuilds) the course's line map. One AI call plus one embedding per station. */
+export async function buildLineMap(supabase: SupabaseClient, courseId: string, userId: string): Promise<void> {
+  const { data: course } = await supabase.from("courses").select("id, name").eq("id", courseId).single();
+  if (!course) throw new Error("Course not found");
+
+  const { chunks, titles, examIds } = await sampleCourse(supabase, courseId);
+  if (chunks.length === 0) throw new Error("Add at least one source to this course first.");
+
+  const excerpts = chunks
+    .map((c) => `[${titles.get(c.document_id) ?? "source"}${c.page_ref ? `, p. ${c.page_ref}` : ""}]\n${c.content.slice(0, CHUNK_CHARS)}`)
+    .join("\n---\n");
+
+  const { object } = await withRetry(
+    () =>
+      generateObject({
+        model: MODEL,
+        schema: mapSchema,
+        system:
+          "You map a university course into its main topics. Use ONLY topics that the excerpts actually teach. If the excerpts cover unrelated subjects, keep the topics that most excerpts are about and skip stray material. Order topics so prerequisites come first. Plain words, no LaTeX in names.",
+        prompt: `Course: "${course.name}"\n\nExcerpts from the course's own sources:\n${excerpts}`,
+      }),
+    { label: `Line map (${course.name})` },
+  );
+
+  // Evidence: where each station shows up in the sources, by vector search.
+  const evidenceByIndex = await Promise.all(
+    object.stations.map(async (s) => {
+      try {
+        const embedding = await embedQuery(`${s.name}: ${s.description}`);
+        const { data } = await supabase.rpc("match_document_chunks", {
+          query_embedding: embedding,
+          match_course_id: courseId,
+          match_count: EVIDENCE_PER_STATION,
+        });
+        const seen = new Set<string>();
+        const out: Evidence[] = [];
+        for (const m of (data ?? []) as Array<{
+          document_id: string;
+          document_title: string;
+          page_ref: number | null;
+          timestamp_ref: number | null;
+          similarity: number;
+        }>) {
+          const key = `${m.document_id}:${m.page_ref ?? m.timestamp_ref ?? ""}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          out.push({
+            documentId: m.document_id,
+            documentTitle: m.document_title,
+            pageRef: m.page_ref,
+            timestampRef: m.timestamp_ref,
+            similarity: Number(m.similarity.toFixed(3)),
+            isExamPaper: examIds.has(m.document_id),
+          });
+        }
+        return out;
+      } catch (err) {
+        console.error("[line-map] evidence lookup failed:", err);
+        return [];
+      }
+    }),
+  );
+
+  // Upsert by name keeps ids (and the student's mastery) for topics that survive a rebuild.
+  const keepIds: string[] = [];
+  for (const [i, s] of object.stations.entries()) {
+    const evidence = evidenceByIndex[i];
+    const { data: station, error } = await supabase
+      .from("concepts")
+      .upsert(
+        {
+          course_id: courseId,
+          user_id: userId,
+          name: s.name,
+          description: s.description,
+          parent_id: null,
+          level: 1,
+          underlying_data: {
+            kind: "station",
+            order: i,
+            examWeight: s.examWeight,
+            keyQuestions: s.keyQuestions,
+            evidence,
+          },
+        },
+        { onConflict: "course_id,name" },
+      )
+      .select("id")
+      .single();
+    if (error || !station) {
+      console.error("[line-map] station upsert failed:", error?.message);
+      continue;
+    }
+    keepIds.push(station.id);
+
+    const { data: stops } = await supabase
+      .from("concepts")
+      .upsert(
+        s.subtopics.map((sub, j) => ({
+          course_id: courseId,
+          user_id: userId,
+          name: sub.name,
+          description: sub.brief,
+          parent_id: station.id,
+          level: 2,
+          underlying_data: { kind: "stop", order: j },
+        })),
+        { onConflict: "course_id,name" },
+      )
+      .select("id");
+    keepIds.push(...(stops ?? []).map((r) => r.id as string));
+  }
+
+  // Remove earlier map topics that this rebuild dropped (and any old mind-map nodes).
+  const { data: old } = await supabase
+    .from("concepts")
+    .select("id")
+    .eq("course_id", courseId)
+    .eq("user_id", userId)
+    .not("underlying_data", "is", null);
+  const stale = (old ?? []).map((r) => r.id as string).filter((id) => !keepIds.includes(id));
+  if (stale.length) await supabase.from("concepts").delete().in("id", stale);
+}
+
+/** Reads the stored line map with the student's mastery. Empty array if none built yet. */
+export async function loadLineMap(supabase: SupabaseClient, courseId: string, userId: string): Promise<Station[]> {
+  const { data: rows } = await supabase
+    .from("concepts")
+    .select("id, name, description, parent_id, level, underlying_data")
+    .eq("course_id", courseId)
+    .eq("user_id", userId)
+    .in("underlying_data->>kind", ["station", "stop"]);
+  const all = (rows ?? []) as Array<{
+    id: string;
+    name: string;
+    description: string | null;
+    parent_id: string | null;
+    underlying_data: Record<string, unknown> | null;
+  }>;
+  if (!all.length) return [];
+
+  const { data: mastery } = await supabase
+    .from("mastery_scores")
+    .select("concept_id, score")
+    .eq("user_id", userId)
+    .in("concept_id", all.map((r) => r.id));
+  const m = new Map((mastery ?? []).map((r) => [r.concept_id as string, Number(r.score)]));
+
+  const stations = all.filter((r) => r.underlying_data?.kind === "station");
+  return stations
+    .map((r) => {
+      const d = r.underlying_data ?? {};
+      const evidence = (d.evidence as Evidence[] | undefined) ?? [];
+      const stops: Stop[] = all
+        .filter((c) => c.parent_id === r.id && c.underlying_data?.kind === "stop")
+        .sort((a, b) => Number(a.underlying_data?.order ?? 0) - Number(b.underlying_data?.order ?? 0))
+        .map((c) => ({ id: c.id, name: c.name, brief: c.description ?? "", mastery: m.get(c.id) ?? null }));
+      const own = m.get(r.id);
+      const known = [own, ...stops.map((s) => s.mastery)].filter((v): v is number => v != null);
+      return {
+        id: r.id,
+        name: r.name,
+        description: r.description ?? "",
+        order: Number(d.order ?? 0),
+        examWeight: Number(d.examWeight ?? 3),
+        keyQuestions: (d.keyQuestions as string[] | undefined) ?? [],
+        evidence,
+        coverage: new Set(evidence.filter((e) => !e.isExamPaper).map((e) => e.documentId)).size,
+        examHits: new Set(evidence.filter((e) => e.isExamPaper).map((e) => e.documentId)).size,
+        mastery: known.length ? known.reduce((a, b) => a + b, 0) / known.length : null,
+        stops,
+      };
+    })
+    .sort((a, b) => a.order - b.order);
+}

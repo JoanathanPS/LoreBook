@@ -103,7 +103,7 @@ export default async function CourseHubPage({ params }: { params: Promise<{ id: 
           </Link>
         </div>
         <nav className={styles.tools} aria-label="Course tools">
-          <Link href={`/graph/${course.id}`} className={styles.tool}>
+          <Link href={`/map/${course.id}`} className={styles.tool}>
             <Network size={15} /> Line map
           </Link>
           <Link href={`/predict/${course.id}`} className={styles.tool}>

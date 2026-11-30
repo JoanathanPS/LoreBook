@@ -96,6 +96,8 @@ export function ChatPanel({
   threadId: initialThreadId,
   threadTitle,
   initialMessages = [],
+  initialInput = "",
+  initialTutor = false,
 }: {
   courseId: string;
   courseName: string;
@@ -104,10 +106,13 @@ export function ChatPanel({
   threadId: string | null;
   threadTitle: string | null;
   initialMessages?: UIMessage[];
+  /** Prefilled question, e.g. from the line map's "Ask about this". */
+  initialInput?: string;
+  initialTutor?: boolean;
 }) {
   const shell = useShell();
-  const [input, setInput] = useState("");
-  const [tutorMode, setTutorMode] = useState(false);
+  const [input, setInput] = useState(initialInput);
+  const [tutorMode, setTutorMode] = useState(initialTutor);
   const [listening, setListening] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [voiceSupported, setVoiceSupported] = useState(false);
