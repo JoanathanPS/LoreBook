@@ -19,6 +19,8 @@ interface MatchedChunk {
   page_ref: number | null;
   timestamp_ref: number | null;
   document_title: string;
+  /** Who added the document. Retrieval spans the whole course group (0021). */
+  uploader_id: string | null;
   similarity: number;
 }
 
@@ -28,6 +30,10 @@ export interface ChatSource {
   documentTitle: string;
   pageRef: number | null;
   timestampRef: number | null;
+  /** Uploader of the cited document; null if the database predates 0021. */
+  uploaderId: string | null;
+  /** False when a classmate in the course added the cited document. */
+  addedByYou: boolean;
 }
 
 export async function POST(request: Request) {
@@ -106,6 +112,8 @@ export async function POST(request: Request) {
       documentTitle: m.document_title,
       pageRef: m.page_ref,
       timestampRef: m.timestamp_ref,
+      uploaderId: m.uploader_id ?? null,
+      addedByYou: !m.uploader_id || m.uploader_id === userId,
     }));
 
     contextBlock = matches

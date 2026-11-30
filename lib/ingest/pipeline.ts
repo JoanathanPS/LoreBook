@@ -110,8 +110,9 @@ async function extractStep(admin: SupabaseClient, doc: DocRow): Promise<StepResu
   }
   const buffer = Buffer.from(await fileBlob.arrayBuffer());
 
-  // Dedupe: if this user already has a ready copy of the same bytes, reuse its
-  // chunks and embeddings instead of extracting and embedding again.
+  // Dedupe: if this user, or anyone in the same course, already has a ready
+  // copy of the same bytes, reuse its chunks and embeddings instead of
+  // extracting and embedding again.
   const sha256 = createHash("sha256").update(buffer).digest("hex");
   if (doc.content_sha256 !== sha256) {
     await setDoc(admin, doc.id, { content_sha256: sha256 });
@@ -159,11 +160,18 @@ async function extractStep(admin: SupabaseClient, doc: DocRow): Promise<StepResu
   return { done: false, stage: "embedding" };
 }
 
+/**
+ * Reuses the chunks of a ready document with the same bytes: one of the
+ * uploader's own, or one a classmate already added to the same course, so a
+ * lecture PDF is embedded once per course. Copying across members is safe
+ * because content_sha256 and chunks are written only by this worker
+ * (migration 0021), so a matching hash means matching extracted content.
+ */
 async function tryCopyFromDuplicate(admin: SupabaseClient, doc: DocRow, sha256: string): Promise<boolean> {
   const { data: source } = await admin
     .from("documents")
     .select("id")
-    .eq("user_id", doc.user_id)
+    .or(`user_id.eq.${doc.user_id},course_id.eq.${doc.course_id}`)
     .eq("content_sha256", sha256)
     .eq("status", "ready")
     .neq("id", doc.id)
