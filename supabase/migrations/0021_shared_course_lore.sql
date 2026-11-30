@@ -31,6 +31,19 @@
 -- courses or course_members. That is what fixed the 42P17 recursion in 0009,
 -- and every policy below keeps to the same pattern.
 
+-- Defined in 0010, but some databases never ran 0010, so (re)create it here.
+-- Owner or member of the course; SECURITY DEFINER so policies using it never
+-- re-enter RLS on courses/course_members.
+create or replace function public.is_course_participant(cid uuid, uid uuid)
+returns boolean
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select public.is_course_owner(cid, uid) or public.is_course_member(cid, uid);
+$$;
+
 -- Can the caller read this storage object as a course document?
 -- The object must sit in the uploader's own folder ("<uploader>/<doc>/<file>"),
 -- so a document row can't be pointed at somebody else's file to unlock it.
