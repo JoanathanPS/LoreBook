@@ -1,3 +1,5 @@
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { LazyCommandPalette } from "@/components/app/LazyCommandPalette";
 import { AppShell } from "@/components/app/AppShell";
 import { createClient } from "@/lib/supabase/server";
@@ -7,6 +9,11 @@ import { loadShell } from "@/lib/shell/load-shell";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
   const user = await getSessionUser(supabase);
+  // First visit: ask who they are before anything else.
+  if (user && !user.onboarded) {
+    const here = (await headers()).get("x-pathname") ?? "/dashboard";
+    redirect(`/welcome?next=${encodeURIComponent(here)}`);
+  }
   // Middleware already redirects signed-out visitors on protected routes;
   // anything left here (e.g. /join preview) renders without the rail data.
   const shell = user ? await loadShell(supabase, user.id) : { courses: [], threads: [] };

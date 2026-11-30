@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { Swords } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import styles from "./BattlePanel.module.css";
@@ -128,7 +129,29 @@ export function BattlePanel({
     setStatus(result.status);
   }
 
-  const shareUrl = typeof window !== "undefined" ? window.location.href : "";
+  // Read after mount so server and client render the same markup.
+  const [shareUrl, setShareUrl] = useState("");
+  const [copied, setCopied] = useState(false);
+  useEffect(() => setShareUrl(window.location.href), []);
+
+  async function share() {
+    const text = `Quiz battle on LoreBook: ${title}. Think you can beat me?`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "LoreBook quiz battle", text, url: shareUrl });
+        return;
+      } catch {
+        /* cancelled: fall through to copy */
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      /* clipboard blocked: the link is still visible to copy by hand */
+    }
+  }
   const hasQuestions = questions.length > 0;
   const allAnswered = hasQuestions && answers.every((a) => a !== null);
   const myScore = scores[currentUserId];
@@ -137,17 +160,24 @@ export function BattlePanel({
   return (
     <div className={styles.wrap}>
       <div className={styles.inner}>
-        <Link href="/library" className={styles.backLink}>
-          ← Back to library
+        <Link href="/battle" className={styles.backLink}>
+          All battles
         </Link>
-        <h1 className={styles.title}>⚔ Battle — {title}</h1>
+        <h1 className={styles.title}>
+          <Swords size={26} aria-hidden /> {title}
+        </h1>
 
         {error && <p className={styles.error}>{error}</p>}
 
         {status === "waiting" && isHost && (
           <div className={styles.card}>
-            <p className={styles.hint}>Waiting for an opponent — send them this link:</p>
-            <div className={styles.linkRow}>{shareUrl}</div>
+            <p className={styles.hint}>Waiting for your opponent. Send them this link; the battle starts when they join.</p>
+            <div className={styles.linkRow}>
+              <span className={styles.linkText}>{shareUrl}</span>
+              <Button size="sm" onClick={share}>
+                {copied ? "Copied" : "Share link"}
+              </Button>
+            </div>
           </div>
         )}
 

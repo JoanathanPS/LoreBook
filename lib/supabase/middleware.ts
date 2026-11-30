@@ -16,10 +16,13 @@ const PROTECTED_PREFIXES = [
   "/settings",
   "/plan",
   "/grade",
+  "/welcome",
 ];
 
 export async function updateSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
+  // Lets server layouts know the page being opened (e.g. to come back after /welcome).
+  request.headers.set("x-pathname", pathname + request.nextUrl.search);
   const isProtected = PROTECTED_PREFIXES.some((prefix) =>
     pathname.startsWith(prefix),
   );

@@ -20,9 +20,16 @@
 }
 
 .title {
-  font-size: 1.35rem;
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--foreground);
+}
+.title svg {
+  color: var(--primary);
 }
 
 .card {
@@ -116,4 +123,12 @@
 .error {
   font-size: 0.8125rem;
   color: var(--chart-5);
+}
+
+.linkText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

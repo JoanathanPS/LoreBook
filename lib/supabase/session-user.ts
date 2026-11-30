@@ -3,6 +3,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export interface SessionUser {
   id: string;
   email: string | null;
+  /** Display name from the welcome step (or Google). */
+  name: string | null;
+  /** True once the student finished the welcome step. */
+  onboarded: boolean;
 }
 
 /**
@@ -18,7 +22,14 @@ export async function getSessionUser(supabase: SupabaseClient): Promise<SessionU
   const { data, error } = await supabase.auth.getClaims();
   const claims = data?.claims;
   if (error || !claims?.sub) return null;
-  return { id: claims.sub, email: typeof claims.email === "string" ? claims.email : null };
+  const meta = (claims.user_metadata ?? {}) as Record<string, unknown>;
+  const name = [meta.full_name, meta.name].find((v): v is string => typeof v === "string" && v.trim() !== "") ?? null;
+  return {
+    id: claims.sub,
+    email: typeof claims.email === "string" ? claims.email : null,
+    name,
+    onboarded: meta.onboarded === true,
+  };
 }
 
 /** Verified user id for API routes and actions (same local JWT check as pages). */

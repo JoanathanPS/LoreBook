@@ -19,6 +19,7 @@ import {
   Search,
   Settings,
   SquarePen,
+  Swords,
   Target,
   Trash2,
 } from "lucide-react";
@@ -312,6 +313,7 @@ export function AppShell({
         <ul className={styles.tools}>
           <ToolLink href="/library" icon={<LibraryBig size={16} />} label="Library" active={isActive("/library")} />
           <ToolLink href="/plan" icon={<CalendarCheck size={16} />} label="Exam plan" active={isActive("/plan")} />
+          <ToolLink href="/battle" icon={<Swords size={16} />} label="Quiz battle" active={isActive("/battle")} />
           <ToolLink href="/dashboard" icon={<BarChart3 size={16} />} label="Progress" active={isActive("/dashboard")} />
         </ul>
       </div>
