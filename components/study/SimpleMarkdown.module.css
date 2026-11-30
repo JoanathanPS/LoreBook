@@ -61,6 +61,19 @@
   border-collapse: collapse;
   font-size: 0.875rem;
   text-align: left;
+  /* Never split words mid-way ("Analys|is"); a table too wide for the
+     screen scrolls inside its wrapper instead. */
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.table th,
+.table td {
+  min-width: 10rem;
+}
+.table th:first-child,
+.table td:first-child {
+  min-width: 7rem;
 }
 
 .table thead {
@@ -95,7 +108,6 @@
 .tableKeyCell {
   font-weight: 600;
   color: var(--foreground);
-  white-space: nowrap;
 }
 
 /* Code Blocks */

@@ -1,7 +1,9 @@
 /* Course chat: one calm column, the course's line color as the only accent. */
 
 .wrap {
-  --col: 46rem;
+  /* Grows with the screen: a laptop gets a wide reading column, a phone
+     still uses the full width minus a margin. */
+  --col: clamp(46rem, 58vw, 62rem);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   height: 100dvh;

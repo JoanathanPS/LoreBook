@@ -211,10 +211,20 @@ function normalizeMathText(text: string): string {
 const INLINE_TOKEN =
   /(\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\[\d+\]|\[[^\]]+\]\([^)]+\)|\*[^*\n]+\*|_[^_\n]+_|~~[^~]+~~)/g;
 
+const LINE_BREAK = /<br\s*\/?>/i;
+
 export function renderInline(
   rawText: string,
   renderCitation: CitationRenderer | undefined,
 ): React.ReactNode[] {
+  // Models put <br> inside table cells for line breaks; honour it instead of
+  // printing the tag.
+  if (LINE_BREAK.test(rawText)) {
+    return rawText.split(new RegExp(LINE_BREAK.source, "gi")).flatMap((seg, n) => [
+      ...(n ? [<br key={`br-${n}`} />] : []),
+      <span key={`seg-${n}`}>{renderInline(seg, renderCitation)}</span>,
+    ]);
+  }
   const text = normalizeMathText(rawText);
   const parts = text.split(INLINE_TOKEN);
 
