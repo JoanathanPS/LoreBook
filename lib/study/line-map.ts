@@ -18,8 +18,9 @@ import { embedQuery } from "@/lib/ai/embeddings";
 
 const MODEL = groq("openai/gpt-oss-120b");
 const CHUNKS_PER_DOC = 4;
-const MAX_CHUNKS = 48;
-const CHUNK_CHARS = 700;
+// Groq free tier caps a request at 8k tokens: ~32 x 450 chars keeps the prompt near 4k.
+const MAX_CHUNKS = 32;
+const CHUNK_CHARS = 450;
 const EVIDENCE_PER_STATION = 8;
 
 export interface Evidence {
