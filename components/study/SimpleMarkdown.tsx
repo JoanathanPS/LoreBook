@@ -213,6 +213,11 @@ const INLINE_TOKEN =
 
 const LINE_BREAK = /<br\s*\/?>/i;
 
+/** A header cell as plain text, for the phone layout's per-field labels. */
+function plainLabel(header: string | undefined): string {
+  return (header ?? "").replace(LINE_BREAK, " ").replace(/[*_`~]/g, "").trim();
+}
+
 export function renderInline(
   rawText: string,
   renderCitation: CitationRenderer | undefined,
@@ -465,7 +470,11 @@ export function SimpleMarkdown({
               {rows.map((row, rIdx) => (
                 <tr key={rIdx}>
                   {row.map((cell, cIdx) => (
-                    <td key={cIdx} style={{ textAlign: alignments[cIdx] ?? "left" }}>
+                    <td
+                      key={cIdx}
+                      style={{ textAlign: alignments[cIdx] ?? "left" }}
+                      data-label={plainLabel(headers[cIdx])}
+                    >
                       {renderInline(cell, renderCitation)}
                     </td>
                   ))}
