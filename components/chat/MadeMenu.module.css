@@ -42,12 +42,30 @@
   box-shadow: var(--shadow-float);
   animation: pop 160ms var(--ease-out-expo);
 }
+.groups {
+  max-height: 60vh;
+  overflow-y: auto;
+}
 .menu ul {
   list-style: none;
   margin: 0;
   padding: 0;
-  max-height: 55vh;
-  overflow-y: auto;
+}
+
+.group + .group {
+  margin-top: 0.25rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--border);
+}
+
+.groupHead {
+  margin: 0;
+  padding: 0.5rem 0.5rem 0.25rem;
+  color: var(--muted-foreground);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 @keyframes pop {
