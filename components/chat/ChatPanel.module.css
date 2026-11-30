@@ -24,6 +24,14 @@
   }
 }
 
+/* phones: the course sidebar stacks above the conversation */
+@media (max-width: 720px) {
+  .wrap,
+  .wrap[data-preview="true"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .sidebar {
   border-right: 1px solid var(--border);
   padding: 1.5rem 1.25rem;
@@ -176,6 +184,8 @@
   display: grid;
   gap: 1.25rem;
   align-content: start;
+  /* the "folio": margin notes switch to a gutter when this is wide enough */
+  container: folio / inline-size;
 }
 
 /* Empty State & Prompt Suggestions */
@@ -403,11 +413,59 @@
 
 .messageRow {
   display: flex;
-  animation: fadeIn 0.2s ease;
+  animation: fadeIn 0.18s var(--ease-ui);
 }
 
 .messageRow[data-role="user"] {
   justify-content: flex-end;
+}
+
+/* narrow folio: compact notes sit directly under the answer */
+.messageRow[data-role="assistant"] {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.marginNotes {
+  max-width: 44rem;
+  width: 100%;
+}
+
+/*
+ * wide folio: answer on the text block, notes in a right-hand gutter
+ * aligned to the top of the answer. User messages keep the same text
+ * measure so both columns line up down the page.
+ */
+@container folio (min-width: 52rem) {
+  .messageRow[data-role="assistant"],
+  .messageRow[data-role="user"] {
+    display: grid;
+    grid-template-columns: minmax(0, 44rem) var(--margin-gutter);
+    column-gap: var(--margin-gap);
+    align-items: start;
+    justify-content: start;
+  }
+
+  .messageRow[data-role="user"] .bubble {
+    justify-self: end;
+  }
+
+  /* attribute selector out-specifies the primitive's own padding rule */
+  .messageRow > .marginNotes[data-layout] {
+    width: auto;
+    position: sticky;
+    top: 0.5rem;
+    margin-top: 1rem;
+    padding-top: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .messageRow,
+  .emptyStateContainer {
+    animation: none;
+  }
 }
 
 .bubble {
@@ -469,57 +527,26 @@
   border-color: var(--primary);
 }
 
-.inlineCitation,
+/* inline note marker: a superscript numeral pointing into the margin */
 .inlineCitationBtn {
-  all: unset;
-  display: inline;
-  font-size: 0.75em;
-  color: var(--primary);
-  font-weight: 600;
+  display: inline-block;
+  min-width: 1.1em;
+  font-family: var(--font-display);
+  font-size: 0.72em;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
   vertical-align: super;
+  text-align: center;
   text-decoration: none;
-  cursor: pointer;
-  padding: 0 0.1rem;
+  padding: 0.1em 0.15em;
   border-radius: 2px;
-  transition: all 0.15s ease;
+  font-variant-numeric: oldstyle-nums;
 }
 
-.inlineCitation:hover,
 .inlineCitationBtn:hover {
   text-decoration: underline;
-  background: color-mix(in oklab, var(--primary) 12%, transparent);
-}
-
-.citations {
-  margin-top: 0.75rem;
-  padding-top: 0.6rem;
-  border-top: 1px solid var(--border);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.citationChip,
-.citationChipBtn {
-  all: unset;
-  display: inline-flex;
-  align-items: center;
-  font-family: var(--font-mono, monospace);
-  font-size: 0.6875rem;
-  padding: 0.2rem 0.55rem;
-  border-radius: var(--radius-4xl);
-  border: 1px solid color-mix(in oklab, var(--primary) 35%, var(--border));
-  color: var(--primary);
-  background: color-mix(in oklab, var(--primary) 5%, transparent);
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.citationChip:hover,
-.citationChipBtn:hover {
-  background: color-mix(in oklab, var(--primary) 15%, transparent);
-  border-color: var(--primary);
-  transform: translateY(-1px);
+  text-underline-offset: 2px;
 }
 
 .inputBar {
@@ -702,5 +729,31 @@
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+/* phones: compact stacked sidebar, tighter gutters (declared last so it
+   overrides the base rules above) */
+@media (max-width: 720px) {
+  .sidebar {
+    max-width: none;
+    height: auto;
+    padding: 1rem;
+    gap: 0.75rem;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sourceList {
+    max-height: 7.5rem;
+    overflow-y: auto;
+  }
+
+  .messages {
+    padding: 1.25rem 1rem;
+  }
+
+  .inputBar {
+    padding: 0.75rem 1rem;
   }
 }

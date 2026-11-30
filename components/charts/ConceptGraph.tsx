@@ -17,7 +17,7 @@ import "@xyflow/react/dist/style.css";
 import { Network, GitBranch, Search, Maximize2, Minimize2 } from "lucide-react";
 import type { GraphEdge, GraphNode } from "./types";
 import { ConceptNode, type ConceptFlowNode, type ConceptNodeData } from "./ConceptNode";
-import { riskColor } from "@/lib/study/mastery-color";
+import { INK_STOPS, inkColor, inkStage } from "@/lib/study/mastery-color";
 import styles from "./ConceptGraph.module.css";
 
 const nodeTypes: NodeTypes = { concept: ConceptNode };
@@ -233,13 +233,11 @@ function InnerGraph({
         const pid = n.parentId || rootNodeId;
         if (visibleIdSet.has(pid)) {
           const isInspected = pid === selectedId || n.id === selectedId;
-          const targetRisk = n.riskLevel ?? "moderate";
-          const strokeColor =
-            isInspected
-              ? "#7b3232"
-              : targetRisk === "high"
-              ? "rgba(123, 50, 50, 0.45)"
-              : "rgba(160, 124, 62, 0.35)";
+          // The branch is drawn in the child's ink: pencilled (dashed) until
+          // the concept is learned, then a solid inked line. No animated
+          // dashes — in-app motion stays at short opacity/transform fades.
+          const stage = inkStage(n.mastery ?? 0.5);
+          const pencilled = stage === "sketch" || stage === "pencil";
 
           treeEdges.push({
             id: `edge-${pid}-${n.id}`,
@@ -248,10 +246,11 @@ function InnerGraph({
             sourceHandle: "right",
             targetHandle: "left",
             type: "smoothstep",
-            animated: isInspected,
             style: {
-              stroke: strokeColor,
-              strokeWidth: isInspected ? 2.5 : 1.75,
+              stroke: isInspected ? INK_STOPS.ink : inkColor(n.mastery ?? 0.5),
+              strokeOpacity: isInspected ? 1 : pencilled ? 0.6 : 0.85,
+              strokeWidth: isInspected ? 2.25 : pencilled ? 1.25 : 1.75,
+              strokeDasharray: pencilled ? "4 4" : undefined,
             },
           });
         }
@@ -398,8 +397,7 @@ function InnerGraph({
           nodeColor={(n) => {
             const data = n.data as ConceptNodeData;
             if (data.isRoot) return "#26313f";
-            const score = data.riskScore ?? ((data.examWeight ?? 3) * (1 - (data.mastery ?? 0.5)));
-            return riskColor(score);
+            return inkColor(data.mastery ?? 0.5);
           }}
           maskColor="rgba(243, 236, 218, 0.65)"
           bgColor="#ede3cb"
