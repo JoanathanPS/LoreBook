@@ -95,19 +95,29 @@ async function sampleCourse(supabase: SupabaseClient, courseId: string) {
   const teaching = all.filter((d) => !d.is_exam_paper);
   const source = teaching.length ? teaching : all;
 
-  const perDoc = Math.max(1, Math.min(CHUNKS_PER_DOC, Math.floor(MAX_CHUNKS / Math.max(1, source.length))));
+  // Few sources get more passages each, so one textbook is read end to end,
+  // not just its opening chapter.
+  const perDoc = Math.max(CHUNKS_PER_DOC, Math.floor(MAX_CHUNKS / Math.max(1, source.length)));
   const samples = await Promise.all(
     source.map(async (d) => {
+      const { count } = await supabase
+        .from("document_chunks")
+        .select("id", { count: "exact", head: true })
+        .eq("document_id", d.id);
+      const total = count ?? 0;
+      if (!total) return [] as ChunkRow[];
+      // Evenly spaced positions across the whole document.
+      const picks =
+        total <= perDoc
+          ? Array.from({ length: total }, (_, i) => i)
+          : Array.from({ length: perDoc }, (_, i) => Math.floor((i + 0.5) * (total / perDoc)));
       const { data } = await supabase
         .from("document_chunks")
-        .select("document_id, content, page_ref")
+        .select("document_id, content, page_ref, chunk_index")
         .eq("document_id", d.id)
-        .order("chunk_index", { ascending: true })
-        .limit(60);
-      const rows = (data ?? []) as ChunkRow[];
-      if (rows.length <= perDoc) return rows;
-      const step = rows.length / perDoc;
-      return Array.from({ length: perDoc }, (_, i) => rows[Math.floor(i * step)]);
+        .in("chunk_index", picks)
+        .order("chunk_index", { ascending: true });
+      return (data ?? []) as ChunkRow[];
     }),
   );
   const titles = new Map(all.map((d) => [d.id as string, d.title as string]));
