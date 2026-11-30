@@ -102,6 +102,7 @@
 /* ---- the departures board: always dark, like the real thing ---- */
 
 .board {
+  container-type: inline-size;
   --board-bg: #15161a;
   --board-ink: #f2efe6;
   --board-dim: #9a988f;
@@ -488,7 +489,8 @@
   }
 }
 
-@media (max-width: 760px) {
+/* Narrow board (phone, or beside a sidebar): two-line rows. */
+@container (max-width: 640px) {
   .boardHead {
     display: none;
   }

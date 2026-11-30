@@ -35,7 +35,12 @@ export function buildForecast(stations: Station[], teachingDocs: number, examPap
     const coverage = teachingDocs ? Math.min(1, s.coverage / Math.max(1, Math.min(teachingDocs, 4))) : 0;
     const papers = examPapers ? s.examHits / examPapers : 0;
 
-    const raw = examPapers ? 0.5 * papers + 0.3 * weight + 0.2 * coverage : 0.6 * weight + 0.4 * coverage;
+    // With one source every topic is "covered by 100% of sources", which says
+    // nothing, so the course outline's weight carries more of the score.
+    const coverageShare = teachingDocs <= 1 ? 0.15 : 0.4;
+    const raw = examPapers
+      ? 0.5 * papers + 0.3 * weight + 0.2 * coverage
+      : (1 - coverageShare) * weight + coverageShare * coverage;
     // Keep the board honest: nothing is ever certain, nothing is ever zero.
     const likelihood = Math.round((0.1 + raw * 0.85) * 20) / 20;
 
