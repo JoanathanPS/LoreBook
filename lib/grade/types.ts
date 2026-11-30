@@ -1,6 +1,9 @@
 /** Shapes shared by the grading route, its storage row, and the grade page. */
 
-export const GRADE_IMAGE_MAX_BYTES = 8 * 1024 * 1024;
+// Vercel rejects request bodies over ~4.5 MB before the route runs, so the
+// limit sits below that. The browser downsizes larger JPEG/PNG/WebP photos;
+// HEIC it can't decode, so an oversized HEIC is refused client-side.
+export const GRADE_IMAGE_MAX_BYTES = 4 * 1024 * 1024;
 
 export type StepVerdict = "correct" | "partial" | "missing" | "wrong";
 

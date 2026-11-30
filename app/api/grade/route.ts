@@ -1,3 +1,4 @@
+import { enforceQuota } from "@/lib/quota";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { describeImage } from "@/lib/ai/groq";
@@ -80,7 +81,8 @@ export async function POST(request: Request) {
   ]);
   if (!course) return fail("Course not found.", 404);
 
-  // quota: grade
+  const limited = await enforceQuota(supabase, "grade");
+  if (limited) return limited;
 
   const base64 = Buffer.from(await image.arrayBuffer()).toString("base64");
 
