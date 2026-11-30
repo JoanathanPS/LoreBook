@@ -178,6 +178,56 @@
   color: var(--foreground);
 }
 
+/* Pick up where you left off: due cards, a quiz to retry, something new. */
+.pickUp {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.pickChip {
+  --tint: var(--line-blue);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  padding: 0.5rem 0.875rem 0.5rem 0.75rem;
+  border: 1px solid color-mix(in oklab, var(--tint) 35%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--tint) 8%, var(--card));
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 550;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: rise 300ms var(--ease-out-expo) both;
+}
+.pickChip::before {
+  content: "";
+  flex-shrink: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--tint);
+}
+.pickChip:hover {
+  border-color: var(--tint);
+}
+.pickChip[data-kind="flashcard_deck"] {
+  --tint: var(--line-amber);
+}
+.pickChip[data-kind="quiz"] {
+  --tint: var(--line-green);
+}
+.pickChip[data-kind="reel"] {
+  --tint: var(--line-violet);
+}
+.pickChip[data-kind="formula_sheet"] {
+  --tint: var(--line-teal);
+}
+
 /* ---- scroll area ---- */
 
 .scroller {
@@ -853,6 +903,7 @@
   .welcomeSub,
   .welcome .composer,
   .suggestion,
+  .pickChip,
   .userTurn,
   .botTurn,
   .sourcesMenu,

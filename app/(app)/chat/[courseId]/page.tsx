@@ -26,6 +26,8 @@ export default async function NewChatPage({
       courseName={data.course.name}
       documents={data.course.documents}
       concepts={data.concepts}
+      made={data.made}
+      pickUp={data.pickUp}
       threadId={null}
       threadTitle={null}
       initialMessages={[]}

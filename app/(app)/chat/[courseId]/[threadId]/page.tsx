@@ -22,6 +22,8 @@ export default async function ThreadPage({
       courseName={data.course.name}
       documents={data.course.documents}
       concepts={data.concepts}
+      made={data.made}
+      pickUp={data.pickUp}
       threadId={threadId}
       threadTitle={data.thread?.title ?? null}
       initialMessages={data.messages}

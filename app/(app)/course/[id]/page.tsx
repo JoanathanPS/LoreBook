@@ -10,7 +10,6 @@ import { DocumentLiveProvider } from "@/components/library/DocumentLiveProvider"
 import { LiveDocumentStatus } from "@/components/library/LiveDocumentStatus";
 import { UploadDropzone } from "@/components/library/UploadDropzone";
 import { ContributorBadge } from "@/components/library/ContributorBadge";
-import { StudyArtifactsList, type ArtifactItem } from "@/components/library/StudyArtifactsList";
 import { InviteButton } from "@/components/collab/InviteButton";
 import { DeleteCourseButton } from "@/components/library/DeleteCourseButton";
 import { CourseTitle } from "@/components/library/CourseTitle";
@@ -36,7 +35,6 @@ interface CourseRow {
   name: string;
   user_id: string;
   documents: DocRow[] | null;
-  study_artifacts: ArtifactItem[] | null;
 }
 
 const TYPE_LABEL: Record<string, string> = {
@@ -63,7 +61,7 @@ export default async function CourseHubPage({ params }: { params: Promise<{ id: 
     supabase
       .from("courses")
       .select(
-        "id, name, user_id, documents(id, title, type, status, stage, progress, processing_started_at, error_message, user_id, created_at, is_exam_paper, document_chunks(count)), study_artifacts(id, kind, title, status, created_at)",
+        "id, name, user_id, documents(id, title, type, status, stage, progress, processing_started_at, error_message, user_id, created_at, is_exam_paper, document_chunks(count))",
       )
       .eq("id", id)
       .maybeSingle<CourseRow>(),
@@ -79,7 +77,6 @@ export default async function CourseHubPage({ params }: { params: Promise<{ id: 
 
   const isOwner = course.user_id === user.id;
   const docs = [...(course.documents ?? [])].sort((a, b) => t(b.created_at) - t(a.created_at));
-  const artifacts = [...(course.study_artifacts ?? [])].sort((a, b) => t(b.created_at) - t(a.created_at));
   const people = contributors.get(course.id) ?? new Map<string, string>();
   const isGroup = !isOwner || people.size > 1;
   const mastery = averageMasteryByCourse(masteryRows).get(course.id) ?? null;
@@ -169,17 +166,6 @@ export default async function CourseHubPage({ params }: { params: Promise<{ id: 
         </section>
       </DocumentLiveProvider>
 
-      <section className={styles.section} aria-labelledby="practice">
-        <div className={styles.sectionHead}>
-          <h2 id="practice">Practice</h2>
-          <span className={styles.count}>{artifacts.length}</span>
-        </div>
-        <p className={styles.hint}>
-          Make flashcards, quizzes and summaries from any chat: press <strong>Make</strong> in the message box.{" "}
-          <Link href={`/chat/${course.id}`}>Open a chat</Link>
-        </p>
-        {artifacts.length > 0 && <StudyArtifactsList artifacts={artifacts} isOwner={isOwner} showFilters={false} />}
-      </section>
 
       {people.size > 1 && (
         <section className={styles.section} aria-labelledby="riders">

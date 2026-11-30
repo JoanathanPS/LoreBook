@@ -42,6 +42,8 @@ import {
   type SourceDoc,
 } from "./suggestions";
 import { loadingLines } from "./loading-lines";
+import { MadeMenu } from "./MadeMenu";
+import type { MadeItem, PickUp } from "@/lib/chat/made";
 import styles from "./ChatPanel.module.css";
 
 interface ActiveDocPreview {
@@ -117,6 +119,8 @@ export function ChatPanel({
   initialMessages = [],
   initialInput = "",
   initialTutor = false,
+  made = [],
+  pickUp = [],
 }: {
   courseId: string;
   courseName: string;
@@ -128,6 +132,10 @@ export function ChatPanel({
   /** Prefilled question, e.g. from the line map's "Ask about this". */
   initialInput?: string;
   initialTutor?: boolean;
+  /** Everything made in this course, for the header's Made menu. */
+  made?: MadeItem[];
+  /** What to do next (due cards, a quiz to retry), shown on a new chat. */
+  pickUp?: PickUp[];
 }) {
   const shell = useShell();
   const [input, setInput] = useState(initialInput);
@@ -261,6 +269,10 @@ export function ChatPanel({
       }
       const madeId = body.id;
       const madeTitle = body.title ?? MAKE_LABEL[kind];
+      setMadeItems((prev) => [
+        { id: madeId, kind, title: madeTitle, status: "ready", createdAt: new Date().toISOString(), mine: true },
+        ...prev,
+      ]);
       setMessages((prev) => [
         ...prev,
         {
@@ -405,6 +417,7 @@ export function ChatPanel({
   const [previewType, setPreviewType] = useState("pdf");
   const [previewChunks, setPreviewChunks] = useState<SlideChunk[]>([]);
   const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [madeItems, setMadeItems] = useState<MadeItem[]>(made);
 
   async function openPreview(target: ActiveDocPreview) {
     setPreview(target);
@@ -549,6 +562,7 @@ export function ChatPanel({
             )}
           </div>
           <div className={styles.headActions}>
+            <MadeMenu items={madeItems} onRemoved={(id) => setMadeItems((prev) => prev.filter((m) => m.id !== id))} />
             <div className={styles.sourcesWrap}>
               <button
                 type="button"
@@ -604,6 +618,21 @@ export function ChatPanel({
                   : "Add a PDF, slides or a lecture recording to this course first, and answers will cite it page by page."}
               </p>
               {composer}
+              {pickUp.length > 0 && (
+                <div className={styles.pickUp} aria-label="Pick up where you left off">
+                  {pickUp.map((p, i) => (
+                    <Link
+                      key={p.id}
+                      href={p.href}
+                      className={styles.pickChip}
+                      data-kind={p.kind}
+                      style={{ animationDelay: `${40 + i * 40}ms` }}
+                    >
+                      {p.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
               {readyDocs.length > 0 ? (
                 <div className={styles.suggestions}>
                   {suggestions.map((s, i) => (
