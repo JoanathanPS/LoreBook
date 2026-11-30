@@ -58,20 +58,25 @@ Transcribe everything useful for a student studying this later:
 
 Output plain text only — no preamble, no "here is the transcription", just the content itself.`;
 
+const GROQ_VISION_MODEL =
+  process.env.GROQ_VISION_MODEL?.trim() || "meta-llama/llama-4-scout-17b-16e-instruct";
+
 /** Reads a page image (handwriting, diagrams, slides, textbook photos) via Gemini Vision / Groq. */
 export async function describeImage(params: {
   base64: string;
   mediaType: string;
 }): Promise<string> {
-  const geminiKey = process.env.GEMINI_API_KEY;
-  if (geminiKey && geminiKey.trim().length > 0) {
+  const geminiKey = process.env.GEMINI_API_KEY?.trim();
+  if (geminiKey) {
     const res = await withRetry(
       async () => {
+        // Key goes in a header, not the query string, so it never lands in
+        // URL logs or error messages.
         const response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
+          "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
           {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
             body: JSON.stringify({
               contents: [
                 {
@@ -105,12 +110,13 @@ export async function describeImage(params: {
     return res;
   }
 
-  // Fallback: Groq
+  // Fallback: Groq. llama-3.2-11b-vision-preview was decommissioned; Llama 4
+  // Scout accepts images. GROQ_VISION_MODEL overrides it if Groq retires this one.
   const groq = getClient();
   const completion = await withRetry(
     () =>
       groq.chat.completions.create({
-        model: "llama-3.2-11b-vision-preview",
+        model: GROQ_VISION_MODEL,
         max_tokens: 2048,
         messages: [
           {
