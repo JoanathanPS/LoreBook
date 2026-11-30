@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
 import { ChatPanel } from "@/components/chat/ChatPanel";
+import { CourseToolLinks } from "@/components/chat/CourseToolLinks";
 
 export default async function ChatPage({
   params,
@@ -43,12 +44,15 @@ export default async function ChatPage({
   }));
 
   return (
-    <ChatPanel
-      courseId={course.id}
-      courseName={course.name}
-      documents={course.documents ?? []}
-      concepts={concepts ?? []}
-      initialMessages={initialMessages}
-    />
+    <>
+      <ChatPanel
+        courseId={course.id}
+        courseName={course.name}
+        documents={course.documents ?? []}
+        concepts={concepts ?? []}
+        initialMessages={initialMessages}
+      />
+      <CourseToolLinks courseId={course.id} />
+    </>
   );
 }

@@ -219,7 +219,7 @@ export async function embedDocuments(
 }
 
 /** Embed a user's search/chat query. */
-export async function embedQuery(text: string): Promise<number[]> {
-  const [vector] = await embedBatch([text], "RETRIEVAL_QUERY");
+export async function embedQuery(text: string, options?: EmbedOptions): Promise<number[]> {
+  const [vector] = await embedBatch([text], "RETRIEVAL_QUERY", options);
   return vector;
 }

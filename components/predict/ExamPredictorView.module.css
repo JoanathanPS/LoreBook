@@ -78,3 +78,27 @@
   font-size: 0.8125rem;
   color: var(--chart-5);
 }
+
+.toolLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: -0.75rem;
+}
+
+.toolLink {
+  font-size: 0.8125rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--foreground);
+}
+
+.toolLink:hover {
+  background: var(--secondary);
+}
+
+.toolLink:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
