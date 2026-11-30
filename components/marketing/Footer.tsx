@@ -5,16 +5,16 @@ const COLUMNS = [
   {
     title: "Read",
     links: [
-      { label: "Chapters", href: "#chapters" },
-      { label: "How it works", href: "#how-it-works" },
+      { label: "Chapters", href: "/#chapters" },
+      { label: "How it works", href: "/#how-it-works" },
     ],
   },
   {
     title: "Chapters",
     links: [
-      { label: "Chat & citations", href: "#chapters" },
-      { label: "Reels", href: "#chapters" },
-      { label: "Concept graph", href: "#chapters" },
+      { label: "Chat & citations", href: "/#chapters" },
+      { label: "Reels", href: "/#chapters" },
+      { label: "Concept graph", href: "/#chapters" },
     ],
   },
   {
@@ -22,6 +22,13 @@ const COLUMNS = [
     links: [
       { label: "Sign in", href: "/login" },
       { label: "Start your first chapter", href: "/login?mode=signup" },
+    ],
+  },
+  {
+    title: "Legal",
+    links: [
+      { label: "Privacy", href: "/privacy" },
+      { label: "Terms", href: "/terms" },
     ],
   },
 ] as const;
