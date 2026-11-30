@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import { Geist_Mono, Overpass } from "next/font/google";
 import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
@@ -30,10 +31,21 @@ const fraunces = localFont({
 // first paint so a saved dark choice never flashes light.
 const themeScript = `try{if(localStorage.getItem("lb-theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}`;
 
+const TITLE = "LoreBook — AI-powered study workspace for engineering students";
+
 export const metadata: Metadata = {
-  title: "LoreBook — AI-powered study workspace for engineering students",
-  description:
-    "Turn PDFs, lecture recordings, and handwritten notes into a chat-able, quizzable, mastery-tracked study workspace.",
+  // Makes share-preview and canonical URLs absolute.
+  metadataBase: new URL(SITE_URL),
+  title: TITLE,
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    title: TITLE,
+    description: SITE_DESCRIPTION,
+    locale: "en_IN",
+  },
+  twitter: { card: "summary_large_image", title: TITLE, description: SITE_DESCRIPTION },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
