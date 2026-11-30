@@ -256,8 +256,10 @@ async function nameThread(
 ): Promise<void> {
   try {
     const { text } = await generateText({
-      model: groq("llama-3.1-8b-instant"),
-      maxOutputTokens: 20,
+      // Small reasoning model: keep reasoning low so the budget goes to the title.
+      model: groq("openai/gpt-oss-20b"),
+      maxOutputTokens: 300,
+      providerOptions: { groq: { reasoningEffort: "low" } },
       prompt: `Write a 2 to 5 word title for this study chat. Plain words, no quotes, no punctuation at the end.
 
 Question: ${question.slice(0, 500)}
