@@ -991,3 +991,15 @@
   font-size: 0.8125rem;
   font-weight: 650;
 }
+
+/* Phone: give the answer the width. Thinner margins, the station ring
+   in a narrow gutter instead of a full column. */
+@media (max-width: 599px) {
+  .thread {
+    width: calc(100% - 1.5rem);
+  }
+  .botTurn {
+    grid-template-columns: 0.875rem minmax(0, 1fr);
+    gap: 0.625rem;
+  }
+}
