@@ -13,6 +13,8 @@ const PROTECTED_PREFIXES = [
   "/battle",
   "/join",
   "/settings",
+  "/plan",
+  "/grade",
 ];
 
 export async function updateSession(request: NextRequest) {
