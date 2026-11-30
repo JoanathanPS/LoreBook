@@ -39,12 +39,12 @@ export function Hero() {
             </span>
           </span>
           <Button
-            render={<a href="#chapters" />}
+            render={<Link href="/try" />}
             nativeButton={false}
             variant="outline"
             size="lg"
           >
-            See what&rsquo;s inside
+            Try it, no sign-up
           </Button>
         </div>
       </div>

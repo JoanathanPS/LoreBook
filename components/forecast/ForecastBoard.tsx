@@ -30,11 +30,14 @@ export function ForecastBoard({
   courseName,
   forecast,
   hasSources,
+  demo = false,
 }: {
   courseId: string;
   courseName: string;
   forecast: Forecast;
   hasSources: boolean;
+  /** Signed-out demo: read-only, no mock paper, actions point to sign-up. */
+  demo?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState<string | null>(null);
@@ -47,7 +50,7 @@ export function ForecastBoard({
   const [marking, setMarking] = useState<string | null>(null);
 
   const ask = (q: string, tutor = false) =>
-    `/chat/${courseId}?q=${encodeURIComponent(q)}${tutor ? "&tutor=1" : ""}`;
+    demo ? "/login?mode=signup" : `/chat/${courseId}?q=${encodeURIComponent(q)}${tutor ? "&tutor=1" : ""}`;
 
   async function drawMap() {
     setDrawing(true);
@@ -203,7 +206,7 @@ export function ForecastBoard({
                           {r.station.evidence.slice(0, 5).map((e, k) => (
                             <li key={k}>
                               <Link
-                                href={`/document/${e.documentId}${e.pageRef ? `?page=${e.pageRef}` : ""}`}
+                                href={demo ? "/login?mode=signup" : `/document/${e.documentId}${e.pageRef ? `?page=${e.pageRef}` : ""}`}
                                 className={styles.chip}
                               >
                                 <FileText size={13} />
@@ -230,6 +233,22 @@ export function ForecastBoard({
             })}
           </div>
 
+          {demo ? (
+            <section className={styles.mock}>
+              <div className={styles.mockHead}>
+                <div>
+                  <h2>Mock paper</h2>
+                  <p className={styles.sub}>
+                    Signed-in students get a 5-question mock exam on these topics, written from their own sources and marked
+                    against a mark scheme.
+                  </p>
+                </div>
+                <Link href="/login?mode=signup" className={styles.primary}>
+                  <ScrollText size={16} /> Sign up free
+                </Link>
+              </div>
+            </section>
+          ) : (
           <section className={styles.mock} aria-labelledby="mock">
             <div className={styles.mockHead}>
               <div>
@@ -325,6 +344,7 @@ export function ForecastBoard({
               </ol>
             )}
           </section>
+          )}
         </>
       )}
     </div>

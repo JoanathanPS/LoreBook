@@ -28,11 +28,14 @@ export function LineMap({
   courseName,
   stations: initial,
   readyDocs,
+  demo = false,
 }: {
   courseId: string;
   courseName: string;
   stations: Station[];
   readyDocs: number;
+  /** Signed-out demo: read-only, actions point to sign-up. */
+  demo?: boolean;
 }) {
   const router = useRouter();
   const [stations, setStations] = useState(initial);
@@ -66,7 +69,7 @@ export function LineMap({
   }
 
   const ask = (q: string, tutor = false) =>
-    `/chat/${courseId}?q=${encodeURIComponent(q)}${tutor ? "&tutor=1" : ""}`;
+    demo ? "/login?mode=signup" : `/chat/${courseId}?q=${encodeURIComponent(q)}${tutor ? "&tutor=1" : ""}`;
 
   return (
     <div className={styles.page} style={{ "--line": courseLineVar(courseId) } as React.CSSProperties}>
@@ -79,7 +82,7 @@ export function LineMap({
               : `${courseName}, drawn as a line: main topics in learning order, filled in as you master them.`}
           </p>
         </div>
-        {stations.length > 0 && (
+        {stations.length > 0 && !demo && (
           <button type="button" className={styles.ghost} onClick={build} disabled={building}>
             <RefreshCw size={15} className={building ? styles.spin : undefined} />
             {building ? "Redrawing" : "Redraw from sources"}
@@ -195,7 +198,7 @@ export function LineMap({
                 <Link href={ask(`Quiz me on ${active.name}.`, true)} className={styles.ghost}>
                   <GraduationCap size={15} /> Quiz me
                 </Link>
-                {(active.mastery ?? 0) < 0.8 && (
+                {!demo && (active.mastery ?? 0) < 0.8 && (
                   <button type="button" className={styles.ghost} onClick={() => markKnown(active.id)}>
                     <Check size={15} /> I know this
                   </button>
@@ -209,7 +212,11 @@ export function LineMap({
                     {active.evidence.slice(0, 6).map((e, i) => (
                       <li key={i}>
                         <Link
-                          href={`/document/${e.documentId}${e.pageRef ? `?page=${e.pageRef}` : e.timestampRef != null ? `?t=${Math.floor(e.timestampRef)}` : ""}`}
+                          href={
+                            demo
+                              ? "/login?mode=signup"
+                              : `/document/${e.documentId}${e.pageRef ? `?page=${e.pageRef}` : e.timestampRef != null ? `?t=${Math.floor(e.timestampRef)}` : ""}`
+                          }
                           className={styles.chip}
                         >
                           <FileText size={13} />
