@@ -33,7 +33,10 @@ const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 const service = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 if (!url || !anon || !service) throw new Error("Missing Supabase env vars (run with --env-file=.env.local).");
 
-const [pdfPath, range] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const reprocess = args.includes("--reprocess");
+const [pdfPath, range] = args.filter((a) => !a.startsWith("--"));
+const DOC_TITLE = "OpenStax University Physics Vol. 2: Thermodynamics (Ch. 1-4)";
 if (!pdfPath) throw new Error("Usage: seed-demo.ts <pdf> [first-last]");
 
 const admin = createClient(url, service, { auth: { persistSession: false } });
@@ -86,6 +89,13 @@ async function main() {
 
   const { data: docs } = await client.from("documents").select("id, status").eq("course_id", courseId);
   let docId = docs?.[0]?.id as string | undefined;
+  if (docId && reprocess) {
+    console.log("re-reading the existing document");
+    await client.from("documents").update({ title: DOC_TITLE }).eq("id", docId);
+    const q = await client.rpc("enqueue_ingest_job", { p_document_id: docId });
+    if (q.error) throw q.error;
+    await new Promise((r) => setTimeout(r, 5_000));
+  }
   if (!docId) {
     const { bytes, name } = await pdfBytes();
     console.log(`uploading ${name} (${(bytes.length / 1e6).toFixed(1)} MB)`);
@@ -98,7 +108,7 @@ async function main() {
       course_id: courseId,
       user_id: userId,
       type: "pdf",
-      title: name,
+      title: DOC_TITLE,
       storage_path: path,
       status: "uploaded",
     });
