@@ -20,7 +20,14 @@ import {
   Square,
   Upload,
   X,
+  Sparkles,
+  Layers,
+  FileQuestion,
+  ScrollText,
+  Sigma,
+  Clapperboard,
 } from "lucide-react";
+import { artifactHref } from "@/lib/study/artifact-links";
 import { SimpleMarkdown } from "@/components/study/SimpleMarkdown";
 import { MediaPlayer } from "@/components/document/MediaPlayer";
 import { SlideViewer, type SlideChunk } from "@/components/document/SlideViewer";
@@ -88,6 +95,18 @@ function messageText(m: UIMessage): string {
 
 const RATES = [1, 1.25, 1.5, 0.75] as const;
 
+type MakeKind = "flashcard_deck" | "quiz" | "summary" | "formula_sheet" | "reel";
+
+const MAKE_KINDS = [
+  { kind: "flashcard_deck" as MakeKind, label: "Flashcards", hint: "Cards you review on a schedule", icon: Layers },
+  { kind: "quiz" as MakeKind, label: "Quiz", hint: "Multiple choice, marked instantly", icon: FileQuestion },
+  { kind: "summary" as MakeKind, label: "Summary", hint: "The key ideas on one page", icon: ScrollText },
+  { kind: "formula_sheet" as MakeKind, label: "Formula sheet", hint: "Every formula, explained", icon: Sigma },
+  { kind: "reel" as MakeKind, label: "Reel", hint: "Swipeable bite-size cards", icon: Clapperboard },
+];
+
+const MAKE_LABEL = Object.fromEntries(MAKE_KINDS.map((k) => [k.kind, k.label])) as Record<MakeKind, string>;
+
 export function ChatPanel({
   courseId,
   courseName,
@@ -137,7 +156,7 @@ export function ChatPanel({
   const [transport] = useState(
     () => new DefaultChatTransport({ api: "/api/chat", body: () => ({ courseId, threadId }) }),
   );
-  const { messages, sendMessage, status, error, stop, regenerate } = useChat({
+  const { messages, sendMessage, status, error, stop, regenerate, setMessages } = useChat({
     id: threadId,
     transport,
     messages: initialMessages,
@@ -199,6 +218,65 @@ export function ChatPanel({
   }, [input]);
 
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
+
+  /* ---- make study material from the conversation ---- */
+  const [makeOpen, setMakeOpen] = useState(false);
+  const [making, setMaking] = useState<MakeKind | null>(null);
+  const [makeError, setMakeError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!makeOpen) return;
+    const close = () => setMakeOpen(false);
+    window.addEventListener("click", close);
+    return () => window.removeEventListener("click", close);
+  }, [makeOpen]);
+
+  async function make(kind: MakeKind) {
+    setMakeOpen(false);
+    setMakeError(null);
+    // Focus on what's being discussed: typed text, else the chat's topic, else the whole course.
+    const lastQuestion = [...messages].reverse().find((m) => m.role === "user");
+    const topic = input.trim() || (lastQuestion ? messageText(lastQuestion) : "") || title || "";
+    const threadExists = messages.some((m) => m.role === "user");
+    setMaking(kind);
+    stickToBottom.current = true;
+    try {
+      const res = await fetch(kind === "reel" ? "/api/reels" : "/api/artifacts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          courseId,
+          courseName,
+          kind,
+          topic: topic || undefined,
+          threadId: threadExists ? threadId : undefined,
+        }),
+      });
+      const body = (await res.json().catch(() => null)) as { id?: string; title?: string; error?: string } | null;
+      if (!res.ok || !body?.id) {
+        throw new Error(
+          body?.error ??
+            (res.status === 429 ? "You hit the hourly limit for making things. Try again soon." : "Could not make that. Try again."),
+        );
+      }
+      const madeId = body.id;
+      const madeTitle = body.title ?? MAKE_LABEL[kind];
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `made-${madeId}`,
+          role: "assistant",
+          parts: [{ type: "text", text: `Made ${madeTitle}.` }],
+          metadata: { artifact: { id: madeId, kind, title: madeTitle } },
+        },
+      ]);
+      if (input.trim() && input.trim() === topic) setInput("");
+    } catch (e) {
+      setMakeError(e instanceof Error ? e.message : "Could not make that.");
+    } finally {
+      setMaking(null);
+    }
+  }
 
   function send(text: string, opts?: { tutor?: boolean }) {
     const clean = text.trim();
@@ -359,7 +437,7 @@ export function ChatPanel({
     return () => window.removeEventListener("keydown", onKey);
   }, [preview, sourcesOpen]);
 
-  const empty = messages.length === 0;
+  const empty = messages.length === 0 && !making;
   const lastAssistantId = [...messages].reverse().find((m) => m.role === "assistant")?.id;
 
   const composer = (
@@ -390,6 +468,39 @@ export function ChatPanel({
           <GraduationCap size={15} />
           Tutor
         </button>
+        <div className={styles.makeWrap} data-dir={messages.length === 0 ? "down" : "up"}>
+          <button
+            type="button"
+            className={styles.modeChip}
+            aria-haspopup="menu"
+            aria-expanded={makeOpen}
+            disabled={making !== null}
+            onClick={(e) => {
+              e.stopPropagation();
+              setMakeOpen((o) => !o);
+            }}
+            title="Make flashcards, a quiz or a summary from this chat"
+          >
+            <Sparkles size={15} />
+            {making ? "Making" : "Make"}
+          </button>
+          {makeOpen && (
+            <div className={styles.makeMenu} role="menu" onClick={(e) => e.stopPropagation()}>
+              <p className={styles.makeHint}>
+                From {input.trim() ? "what you typed" : messages.length ? "this chat's topic" : "the whole course"}
+              </p>
+              {MAKE_KINDS.map((k) => (
+                <button key={k.kind} type="button" role="menuitem" className={styles.makeItem} onClick={() => make(k.kind)}>
+                  <k.icon size={16} />
+                  <span>
+                    <strong>{k.label}</strong>
+                    <small>{k.hint}</small>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <span className={styles.spacer} />
         {voiceSupported && (
           <button
@@ -526,6 +637,26 @@ export function ChatPanel({
             <ol className={styles.thread}>
               {messages.map((message) => {
                 const text = messageText(message);
+                const made = (message.metadata as { artifact?: { id: string; kind: MakeKind; title: string } } | undefined)
+                  ?.artifact;
+                if (made) {
+                  const k = MAKE_KINDS.find((x) => x.kind === made.kind) ?? MAKE_KINDS[0];
+                  return (
+                    <li key={message.id} className={styles.botTurn}>
+                      <span className={styles.station} aria-hidden />
+                      <Link href={artifactHref(made.kind, made.id)} className={styles.madeCard}>
+                        <span className={styles.madeIcon}>
+                          <k.icon size={18} />
+                        </span>
+                        <span className={styles.madeText}>
+                          <small>{k.label} ready</small>
+                          <strong>{made.title}</strong>
+                        </span>
+                        <span className={styles.madeOpen}>Open</span>
+                      </Link>
+                    </li>
+                  );
+                }
                 if (message.role === "user") {
                   return (
                     <li key={message.id} className={styles.userTurn}>
@@ -651,6 +782,17 @@ export function ChatPanel({
                   </li>
                 );
               })}
+              {making && (
+                <li className={styles.botTurn} aria-live="polite">
+                  <span className={styles.station} data-live="true" aria-hidden />
+                  <div className={styles.thinking}>
+                    <span className={styles.track} aria-hidden>
+                      <span className={styles.train} />
+                    </span>
+                    Making {MAKE_LABEL[making].toLowerCase()} from your sources
+                  </div>
+                </li>
+              )}
               {status === "submitted" && (
                 <li className={styles.botTurn} aria-live="polite">
                   <span className={styles.station} data-live="true" aria-hidden />
@@ -667,10 +809,10 @@ export function ChatPanel({
           <div ref={endRef} />
         </div>
 
-        {(voiceError || error) && (
+        {(voiceError || error || makeError) && (
           <p className={styles.error} role="alert">
             <AlertCircle size={14} />
-            {voiceError ?? readableApiError(error?.message ?? "")}
+            {makeError ?? voiceError ?? readableApiError(error?.message ?? "")}
           </p>
         )}
 

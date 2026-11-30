@@ -2,6 +2,29 @@ import { createClient } from "@/lib/supabase/server";
 import { getCourseContext } from "@/lib/ingest/context";
 import { generateSummaryText, generateFlashcards, generateQuiz, extractConcepts } from "@/lib/ai/generate";
 import { upsertConcepts } from "@/lib/study/mastery";
+import { embedQuery } from "@/lib/ai/embeddings";
+
+/** Passages most relevant to a topic, for making study material from a chat. */
+async function topicContext(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  courseId: string,
+  topic: string,
+): Promise<string> {
+  try {
+    const embedding = await embedQuery(topic);
+    const { data } = await supabase.rpc("match_document_chunks", {
+      query_embedding: embedding,
+      match_course_id: courseId,
+      match_count: 12,
+    });
+    return ((data ?? []) as Array<{ content: string; document_title: string; page_ref: number | null }>)
+      .map((c) => `[${c.document_title}${c.page_ref ? `, p. ${c.page_ref}` : ""}]\n${c.content}`)
+      .join("\n\n");
+  } catch (err) {
+    console.error("[artifact] topic retrieval failed, using the whole course:", err);
+    return "";
+  }
+}
 
 export type ArtifactKind = "summary" | "flashcard_deck" | "quiz" | "formula_sheet";
 
@@ -18,6 +41,8 @@ export async function generateArtifact(params: {
   courseName: string;
   kind: ArtifactKind;
   documentId?: string;
+  /** Focus the material on this topic (e.g. what a chat is about). */
+  topic?: string;
 }): Promise<string> {
   const supabase = await createClient();
   const {
@@ -40,7 +65,8 @@ export async function generateArtifact(params: {
   if (insertError || !artifact) throw new Error(insertError?.message ?? "Insert failed");
 
   try {
-    const context = await getCourseContext(params.courseId, params.documentId);
+    const focused = params.topic ? await topicContext(supabase, params.courseId, params.topic) : "";
+    const context = focused || (await getCourseContext(params.courseId, params.documentId));
     if (!context.trim()) {
       throw new Error("No processed material to generate from yet — wait for uploads to finish.");
     }

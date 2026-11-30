@@ -10,7 +10,6 @@ import { DocumentLiveProvider } from "@/components/library/DocumentLiveProvider"
 import { LiveDocumentStatus } from "@/components/library/LiveDocumentStatus";
 import { UploadDropzone } from "@/components/library/UploadDropzone";
 import { ContributorBadge } from "@/components/library/ContributorBadge";
-import { ArtifactGenerator } from "@/components/library/ArtifactGenerator";
 import { StudyArtifactsList, type ArtifactItem } from "@/components/library/StudyArtifactsList";
 import { InviteButton } from "@/components/collab/InviteButton";
 import { DeleteCourseButton } from "@/components/library/DeleteCourseButton";
@@ -174,12 +173,11 @@ export default async function CourseHubPage({ params }: { params: Promise<{ id: 
           <h2 id="practice">Practice</h2>
           <span className={styles.count}>{artifacts.length}</span>
         </div>
-        <ArtifactGenerator courseId={course.id} courseName={course.name} />
-        {artifacts.length > 0 ? (
-          <StudyArtifactsList artifacts={artifacts} isOwner={isOwner} />
-        ) : (
-          <p className={styles.hint}>Make flashcards, a quiz or a summary from this course&rsquo;s sources.</p>
-        )}
+        <p className={styles.hint}>
+          Make flashcards, quizzes and summaries from any chat: press <strong>Make</strong> in the message box.{" "}
+          <Link href={`/chat/${course.id}`}>Open a chat</Link>
+        </p>
+        {artifacts.length > 0 && <StudyArtifactsList artifacts={artifacts} isOwner={isOwner} showFilters={false} />}
       </section>
 
       {people.size > 1 && (

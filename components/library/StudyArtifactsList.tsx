@@ -84,9 +84,12 @@ function getArtifactBadge(item: ArtifactItem): string | null {
 export function StudyArtifactsList({
   artifacts,
   isOwner,
+  showFilters = true,
 }: {
   artifacts: ArtifactItem[];
   isOwner: boolean;
+  /** Kind filter chips; off where the list is short and simple. */
+  showFilters?: boolean;
 }) {
   const [filter, setFilter] = useState<string>("all");
 
@@ -106,7 +109,7 @@ export function StudyArtifactsList({
 
   return (
     <div className={styles.wrap}>
-      {distinctKinds.length > 1 && (
+      {showFilters && distinctKinds.length > 1 && (
         <div className={styles.filterBar}>
           <button
             type="button"

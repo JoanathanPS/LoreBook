@@ -568,6 +568,8 @@
 }
 
 .composer {
+  position: relative;
+  z-index: 5; /* keeps the Make menu above the suggestion chips */
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -860,4 +862,130 @@
   .train {
     animation: none;
   }
+}
+
+/* ---- Make menu: study material from the chat ---- */
+
+.makeWrap {
+  position: relative;
+}
+
+.makeMenu {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 0.5rem);
+  z-index: 30;
+  width: 17rem;
+  padding: 0.375rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--popover);
+  box-shadow: var(--shadow-float);
+  animation: pop 160ms var(--ease-out-expo);
+}
+
+/* On an empty chat the box sits mid-page, so the menu drops down instead. */
+.makeWrap[data-dir="down"] .makeMenu {
+  top: calc(100% + 0.5rem);
+  bottom: auto;
+}
+
+.makeHint {
+  margin: 0.25rem 0.5rem 0.375rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+
+.makeItem {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.makeItem:hover {
+  background: var(--accent);
+}
+.makeItem svg {
+  flex-shrink: 0;
+  color: var(--line);
+}
+.makeItem span {
+  display: flex;
+  flex-direction: column;
+}
+.makeItem strong {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.makeItem small {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+
+/* ---- a made thing, as a card in the conversation ---- */
+
+.madeCard {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  max-width: 30rem;
+  padding: 0.75rem 1rem 0.75rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+  color: var(--foreground);
+  text-decoration: none;
+  transition:
+    border-color var(--duration-fast) var(--ease-ui),
+    transform var(--duration-fast) var(--ease-ui);
+}
+.madeCard:hover {
+  border-color: var(--line);
+  transform: translateY(-1px);
+}
+
+.madeIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  border-radius: 0.75rem;
+  background: color-mix(in oklab, var(--line) 14%, transparent);
+  color: color-mix(in oklab, var(--line) 75%, var(--foreground));
+}
+
+.madeText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.madeText small {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+.madeText strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.madeOpen {
+  flex-shrink: 0;
+  padding: 0.375rem 0.75rem;
+  border-radius: 999px;
+  background: var(--line);
+  color: var(--background);
+  font-size: 0.8125rem;
+  font-weight: 650;
 }
