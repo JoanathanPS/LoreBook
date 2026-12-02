@@ -123,3 +123,40 @@
   gap: 0.6rem;
   font-weight: 500;
 }
+
+.hint {
+  font-size: 0.78rem;
+  color: var(--muted-foreground);
+}
+
+/* Password strength: four bars, filled up to the score. */
+.meter {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.25rem;
+  margin-top: 0.125rem;
+}
+.meter span {
+  height: 0.25rem;
+  border-radius: 999px;
+  background: var(--border);
+}
+.meter span[data-on="true"][data-score="1"] {
+  background: var(--destructive);
+}
+.meter span[data-on="true"][data-score="2"] {
+  background: #c58a1d;
+}
+.meter span[data-on="true"][data-score="3"],
+.meter span[data-on="true"][data-score="4"] {
+  background: #2f7d4f;
+}
+
+.forgot {
+  justify-self: end;
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+.forgot:hover {
+  color: var(--foreground);
+}

@@ -167,6 +167,9 @@ export function AuthCard({
                   autoComplete="current-password"
                   required
                 />
+                <Link href="/forgot-password" className={styles.forgot}>
+                  Forgot password?
+                </Link>
               </div>
               {signInState.error && (
                 <p className={styles.error}>{signInState.error}</p>

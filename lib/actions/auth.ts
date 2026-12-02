@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { SITE_URL } from "@/lib/site";
+import { passwordScore } from "@/lib/auth/password";
 
 export type AuthState = { error: string | null };
 
@@ -32,8 +33,7 @@ export async function signUp(
 
   // The confirm link returns to the site the student signed up on (prod,
   // preview or local). Falls back to the public address, never localhost.
-  const origin = (await headers()).get("origin");
-  const base = origin && /^https?:\/\//.test(origin) ? origin : SITE_URL;
+  const base = await siteBase();
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({
@@ -46,6 +46,57 @@ export async function signUp(
 
   if (error) return { error: error.message };
   redirect("/login?confirmEmail=1");
+}
+
+/** Where emailed links come back to: the site the request came from, else the public address. */
+async function siteBase(): Promise<string> {
+  const origin = (await headers()).get("origin");
+  return origin && /^https?:\/\//.test(origin) ? origin : SITE_URL;
+}
+
+export type ResetState = { error: string | null; sent?: boolean };
+
+/**
+ * Sends the reset email. Always reports success for a well-formed address,
+ * so the form can't be used to find out who has an account.
+ */
+export async function requestPasswordReset(_prev: ResetState, formData: FormData): Promise<ResetState> {
+  const email = String(formData.get("email") ?? "").trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter the email you signed up with." };
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    // Used by the default email template (PKCE code); our template links to /auth/confirm instead.
+    redirectTo: `${await siteBase()}/auth/callback?redirectTo=/reset-password`,
+  });
+  if (error && /rate|seconds|too many/i.test(error.message)) {
+    return { error: "Too many requests. Wait a minute and try again." };
+  }
+  if (error) console.error("[auth] reset email failed:", error.message);
+  return { error: null, sent: true };
+}
+
+/** Sets a new password for the signed-in user (the reset link signed them in), then opens the app. */
+export async function setNewPassword(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const password = String(formData.get("password") ?? "");
+  const confirm = String(formData.get("confirm") ?? "");
+  if (password !== confirm) return { error: "The two passwords don't match." };
+  if (passwordScore(password) < 2) {
+    return { error: "Use at least 8 characters with a mix of letters, numbers or symbols." };
+  }
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "This reset link has expired. Ask for a new one." };
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    return {
+      error: /different from the old/i.test(error.message)
+        ? "Pick a password different from your old one."
+        : error.message,
+    };
+  }
+  redirect("/library");
 }
 
 export async function signOut() {

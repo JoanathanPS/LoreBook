@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
   if (tokenHash && type && TYPES.has(type)) {
     const supabase = await createClient();
     const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
-    if (!error) return NextResponse.redirect(`${origin}${type === "recovery" ? "/settings" : safeNext}`);
+    if (!error) return NextResponse.redirect(`${origin}${type === "recovery" ? "/reset-password" : safeNext}`);
     return NextResponse.redirect(`${origin}/login?error=${encodeURIComponent(error.message)}`);
   }
   return NextResponse.redirect(`${origin}/login?error=auth_callback_failed`);
