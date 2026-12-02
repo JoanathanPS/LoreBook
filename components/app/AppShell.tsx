@@ -22,6 +22,7 @@ import {
   SquarePen,
   Radio,
   Trash2,
+  ScrollText,
 } from "lucide-react";
 import type { ShellCourse, ShellThread } from "@/lib/shell/load-shell";
 import { courseColorCss, courseLineVar } from "@/lib/course-color";
@@ -314,6 +315,7 @@ export function AppShell({
           <ToolLink href="/library" icon={<LibraryBig size={16} />} label="Library" active={isActive("/library")} />
           <ToolLink href="/plan" icon={<CalendarCheck size={16} />} label="Exam plan" active={isActive("/plan")} />
           <ToolLink href="/voice" icon={<AudioLines size={16} />} label="Voice tutor" active={isActive("/voice")} />
+          <ToolLink href="/lore" icon={<ScrollText size={16} />} label="The Lore" active={isActive("/lore")} />
           <ToolLink href="/live" icon={<Radio size={16} />} label="Live quiz" active={isActive("/live")} />
           <ToolLink href="/dashboard" icon={<BarChart3 size={16} />} label="Progress" active={isActive("/dashboard")} />
         </ul>

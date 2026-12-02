@@ -18,6 +18,7 @@ export const PRIVATE_PATHS = [
   "/course",
   "/forecast",
   "/live",
+  "/lore",
   "/join",
   "/settings",
   "/plan",

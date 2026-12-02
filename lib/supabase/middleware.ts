@@ -12,6 +12,7 @@ const PROTECTED_PREFIXES = [
   "/course",
   "/forecast",
   "/live",
+  "/lore",
   "/join",
   "/settings",
   "/plan",

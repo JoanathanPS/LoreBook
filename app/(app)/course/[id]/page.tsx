@@ -14,6 +14,8 @@ import { PastPaperChip } from "@/components/library/PastPaperChip";
 import { SyllabusCard } from "@/components/syllabus/SyllabusCard";
 import { SyllabusLinker } from "@/components/syllabus/SyllabusLinker";
 import { getTemplate } from "@/lib/syllabus/templates";
+import { createAdminClient, hasAdminConfig } from "@/lib/supabase/admin";
+import { ShareToLoreButton } from "@/components/lore/ShareToLoreButton";
 import { InviteButton } from "@/components/collab/InviteButton";
 import { DeleteCourseButton } from "@/components/library/DeleteCourseButton";
 import { CourseTitle } from "@/components/library/CourseTitle";
@@ -82,6 +84,13 @@ export default async function CourseHubPage({ params }: { params: Promise<{ id: 
 
   const isOwner = course.user_id === user.id;
   const template = course.template_id ? await getTemplate(supabase, course.template_id) : null;
+  // Which of my sources are shared with this course's lore (server-only table).
+  const myReadyIds = (course.documents ?? []).filter((d) => d.user_id === user.id && d.status === "ready").map((d) => d.id);
+  const sharedIds = new Set<string>();
+  if (template && myReadyIds.length && hasAdminConfig()) {
+    const { data: shares } = await createAdminClient().from("lore_shares").select("document_id").in("document_id", myReadyIds);
+    for (const r of shares ?? []) sharedIds.add(r.document_id as string);
+  }
   const docs = [...(course.documents ?? [])].sort((a, b) => t(b.created_at) - t(a.created_at));
   const people = contributors.get(course.id) ?? new Map<string, string>();
   const isGroup = !isOwner || people.size > 1;
@@ -122,6 +131,9 @@ export default async function CourseHubPage({ params }: { params: Promise<{ id: 
             isExamPaper={!!doc.is_exam_paper}
             canEdit={doc.user_id === user.id}
           />
+          {template && doc.user_id === user.id && doc.status === "ready" && (
+            <ShareToLoreButton documentId={doc.id} shared={sharedIds.has(doc.id)} />
+          )}
           {isGroup && (
             <ContributorBadge
               uploaderId={doc.user_id}

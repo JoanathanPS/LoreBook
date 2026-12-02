@@ -312,8 +312,44 @@ async function enrichStep(admin: SupabaseClient, doc: DocRow): Promise<StepResul
   } catch (err) {
     console.warn("[ingest] concept enrichment failed (ignored):", err);
   }
+  await sharePastPaperWithLore(admin, doc).catch((err) =>
+    console.warn("[ingest] lore auto-share failed (ignored):", err),
+  );
   await setDoc(admin, doc.id, { stage: "done" });
   return { done: true, stage: "done" };
+}
+
+/**
+ * Past papers are shared with the uploader's lore group by default (same
+ * course code + college): seniors' papers are what juniors need most. Needs a
+ * syllabus-linked course and a college on the profile; a private profile
+ * never auto-shares. The uploader can unshare from the course hub.
+ */
+async function sharePastPaperWithLore(admin: SupabaseClient, doc: DocRow): Promise<void> {
+  const { data: fresh } = await admin
+    .from("documents")
+    .select("is_exam_paper, courses(template_id, course_templates(code))")
+    .eq("id", doc.id)
+    .maybeSingle<{ is_exam_paper: boolean; courses: { template_id: string | null; course_templates: { code: string } | null } | null }>();
+  const code = fresh?.courses?.course_templates?.code;
+  if (!fresh?.is_exam_paper || !code) return;
+  const { data: profile } = await admin
+    .from("profiles")
+    .select("college, visibility")
+    .eq("user_id", doc.user_id)
+    .maybeSingle<{ college: string | null; visibility: string }>();
+  if (!profile?.college || profile.visibility === "private") return;
+  await admin.from("lore_shares").upsert(
+    {
+      user_id: doc.user_id,
+      code,
+      college_key: profile.college.trim().replace(/\s+/g, " ").toLowerCase(),
+      document_id: doc.id,
+      kind: "past_paper",
+      title: doc.title,
+    },
+    { onConflict: "document_id,college_key", ignoreDuplicates: true },
+  );
 }
 
 // ------------------------------------------------------------- extractors
