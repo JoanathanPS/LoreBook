@@ -51,20 +51,11 @@ export default async function NewLivePage({ searchParams }: { searchParams: Prom
           <Radio size={30} aria-hidden /> New live quiz
         </h1>
         <p className={styles.sub}>
-          LoreBook drafts ten questions from the course sources, each with a short explanation and the page it comes from.
-          You can change anything before the game starts.
+          Draft questions from your course sources or any topic, or bring questions you already have. You can change
+          anything before the game starts.
         </p>
       </header>
-      {options.length === 0 ? (
-        <div className={styles.empty}>
-          <p>You need a course with some sources first.</p>
-          <Link href="/library" className={styles.primaryLink}>
-            Go to the Depot
-          </Link>
-        </div>
-      ) : (
-        <NewLiveForm courses={options} initialCourseId={course} />
-      )}
+      <NewLiveForm courses={options} initialCourseId={course} />
     </div>
   );
 }

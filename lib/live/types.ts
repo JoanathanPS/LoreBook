@@ -3,6 +3,8 @@
 export interface LiveCitation {
   document: string;
   page: number | null;
+  /** Imported question whose answer the AI worked out: the host should check it. */
+  checkAnswer?: boolean;
 }
 
 /** A question as the host edits it. `correct` never reaches players before reveal. */
@@ -33,7 +35,15 @@ export interface LiveGameRow {
   created_at: string;
   started_at: string | null;
   finished_at: string | null;
+  join_policy: JoinPolicy;
+  roster: string[] | null;
+  join_locked: boolean;
+  shuffle: boolean;
+  auto_advance: number | null;
+  expires_at: string | null;
 }
+
+export type JoinPolicy = "anyone" | "accounts" | "roster";
 
 export interface LivePlayerRow {
   id: string;
@@ -88,16 +98,20 @@ export interface PlayerState {
   };
   question: {
     idx: number;
+    /** Where this question falls for this player (0-based). */
+    position: number;
     prompt: string;
     choices: string[];
     time_limit: number;
     started_at: string;
     my_choice: number | null;
     answered: boolean;
+    shuffled: boolean;
   } | null;
   reveal: {
     correct_index: number;
     explanation: string;
+    ai_explanation: string | null;
     citation: LiveCitation | null;
     my_choice: number | null;
     my_correct: boolean;
@@ -110,6 +124,7 @@ export interface PlayerState {
 export interface SelfAnswerResult {
   accepted: boolean;
   idx: number;
+  position: number;
   late: boolean;
   choice: number | null;
   correct: boolean;
@@ -121,7 +136,7 @@ export interface SelfAnswerResult {
 }
 
 export const DEFAULT_TIME_LIMIT = 20;
-export const TIME_LIMITS = [10, 20, 30, 45, 60, 90];
+export const TIME_LIMITS = [5, 10, 20, 30, 45, 60, 90, 120];
 
 export function citationLabel(c: LiveCitation | null | undefined): string | null {
   if (!c?.document) return null;

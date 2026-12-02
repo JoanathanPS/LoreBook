@@ -78,7 +78,7 @@ export function JoinForm({ initialPin }: { initialPin: string }) {
           <input
             autoComplete="nickname"
             maxLength={20}
-            placeholder="What should the screen call you?"
+            placeholder="Your name, or what your teacher asked for"
             value={nickname}
             onChange={(e) => setNickname(e.target.value)}
             className={styles.textInput}
@@ -89,6 +89,12 @@ export function JoinForm({ initialPin }: { initialPin: string }) {
         {error && (
           <p className={styles.error} role="alert">
             {error}
+            {/sign in/i.test(error) && (
+              <>
+                {" "}
+                <a href={`/login?redirectTo=${encodeURIComponent(`/play?pin=${pin.replace(/\D/g, "")}`)}`}>Sign in</a>
+              </>
+            )}
           </p>
         )}
         <button type="submit" className={styles.joinButton} disabled={busy}>

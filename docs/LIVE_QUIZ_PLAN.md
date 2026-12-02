@@ -124,3 +124,62 @@ passes ~1.5M, move Supabase to Pro and start charging for Classroom/School.
 "Sign up to keep your score" with an email that's already registered: the guest gets a one-time claim token
 (`create_live_claim`), signs in to the real account at `/login?redirectTo=/live`, and `/live` redeems it
 (`claim_live_guest`), moving their `live_players` rows to the real account. Nothing is deleted.
+
+## Question maker (2026-12-02)
+
+`/live/new` has three sources, all ending in the same edit screen:
+- **From a course**: cited questions from the course sources (Line map topics optional).
+- **From a topic**: the teacher types a topic (and who it's for); no files needed, no citations.
+- **Import questions**: paste or upload CSV/TXT/Markdown in any layout (Kahoot/Quizizz/Forms exports,
+  worksheets, plain lists). AI finds the questions; where no answer is marked it works one out and the editor
+  flags it "AI picked this answer. Check it."
+
+Settings asked up front: number of questions (5–50), seconds per question (5–120), difficulty
+(easy/medium/hard/mixed), language. Drafts run 10 per model call, 3 calls in parallel.
+
+**Models (all Groq, one free key):** `openai/gpt-oss-120b` drafts questions (quality matters);
+`openai/gpt-oss-20b` reads imports and writes host explanations (extraction and short text, faster and
+lighter on rate limits). Free alternatives if Groq limits bite: Gemini 2.5 Flash-Lite (free tier, we already
+hold a Gemini key for embeddings), Cerebras (free tier, also hosts gpt-oss-120b), OpenRouter `:free` models
+(low daily caps). Switching is one line per call via the AI SDK provider.
+
+## Host extras
+
+- **Auto-next**: after a reveal, move on after 5/10/15/30 s (set in the editor). "Stay here" stops it for that
+  question; asking for an AI explanation stops it too.
+- **Explain with AI** on the reveal: 3–4 sentences on why the answer is right and why the most-picked wrong
+  answer is tempting. Saved on the question (`ai_explanation`), so it costs one call ever, and phones show it
+  on their reveal too.
+- **Who can join** (editor): anyone with the PIN (guests) / LoreBook accounts only / class list (teacher
+  pastes names; players must type a name on it, each name joins once).
+- **Stop new joins** button in the lobby.
+
+## Stopping copying: plan for discussion
+
+The problem: phones sit side by side, and in live mode everyone answers the same question at once.
+
+| Idea | Status | Trade-off |
+|---|---|---|
+| Shuffle answer order per phone | **Built** (editor toggle, off by default) | Neighbour's shape/colour/letter means nothing. They can still read the answer text off a screen. Projector shows only the question while answering. |
+| Shuffle question order per player (self-paced) | **Built** (same toggle) | Neighbours are on different questions. Results still line up per question. |
+| Correct/wrong only revealed at the reveal (live) | **Built** from day one | A player who answered can't tell others whether they were right. |
+| Question pool: draft 2–3× the questions, each player gets a random subset | Proposed | Strongest for self-paced homework. Live mode needs everyone on one question for the projector, so live would only use it if the projector stops showing questions. Marks become "x of N asked", which teachers may find odd to compare. |
+| Variants: same question, different numbers (maths/physics) | Proposed | AI can generate "same question, different numbers" sets. Stops copying a final answer; needs checking per variant. |
+| Hide answer text on phones (shapes only, text on projector) | Proposed, as a live-mode option | Classic quiz-show style; with shuffle off, copying the shape is trivial, so pair it with "shapes in a different position per phone". |
+| Short answer instead of multiple choice | Later | Can't be copied by glance; needs AI marking (we have grading code). |
+
+Suggested next step: question pool + variants for self-paced, and "shapes only on phones" for live.
+
+## Time limits (so free tiers last)
+
+| Thing | Limit | Where |
+|---|---|---|
+| Live game (PIN, QR, phones listening) | Ends 3 h after the lobby opens | `open_live_game` sets `expires_at`; cron finishes it |
+| Self-paced game | Open at most 14 days, then closes | `open_live_game` |
+| Expired games | Finished every 15 min by pg_cron `expire-live-games`, freeing the PIN | migration 0030 |
+| Phones after the game | Stop realtime + polling once finished | `PlayerGame` |
+| Host screen after the game | Stops polling once finished | `HostStage` |
+| Join attempts | 10/min per user, rows kept 1 h | `join_live_game`, cron |
+| Guest claim tokens | 1 day | `live_claims`, cron |
+| Question per game | 50 max; import reads 60k characters max | `save_live_questions`, `/api/live` |
+| Players per game | 200 | `join_live_game` |

@@ -12,9 +12,19 @@ import {
   DEFAULT_TIME_LIMIT,
   TIME_LIMITS,
   citationLabel,
+  type JoinPolicy,
   type LiveMode,
   type LiveQuestionDraft,
 } from "@/lib/live/types";
+
+export interface GameSettings {
+  join_policy: JoinPolicy;
+  roster: string[];
+  shuffle: boolean;
+  auto_advance: number | null;
+}
+
+export const AUTO_ADVANCE_OPTIONS = [null, 5, 10, 15, 30] as const;
 import styles from "./live.module.css";
 
 function blank(): LiveQuestionDraft {
@@ -39,10 +49,12 @@ export function LiveEditor({
   gameId,
   initialTitle,
   initialQuestions,
+  initialSettings,
 }: {
   gameId: string;
   initialTitle: string;
   initialQuestions: LiveQuestionDraft[];
+  initialSettings: GameSettings;
 }) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
@@ -53,6 +65,8 @@ export function LiveEditor({
       : [blank()],
   );
   const [mode, setMode] = useState<LiveMode>("live");
+  const [settings, setSettings] = useState<GameSettings>(initialSettings);
+  const [rosterText, setRosterText] = useState(initialSettings.roster.join("\n"));
   const [closesAt, setClosesAt] = useState(() => localInput(new Date(Date.now() + 24 * 3600 * 1000)));
   const [busy, setBusy] = useState<"save" | "open" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -113,6 +127,24 @@ export function LiveEditor({
     });
     if (rpcError) {
       setError(rpcError.message);
+      return false;
+    }
+    const roster = [...new Set(rosterText.split(/[\n,;]+/).map((n) => n.trim().slice(0, 20)).filter(Boolean))].slice(0, 300);
+    if (settings.join_policy === "roster" && roster.length === 0) {
+      setError("Add the names on your class list, one per line.");
+      return false;
+    }
+    const { error: settingsError } = await supabase
+      .from("live_games")
+      .update({
+        join_policy: settings.join_policy,
+        roster: roster.length ? roster : null,
+        shuffle: settings.shuffle,
+        auto_advance: settings.auto_advance,
+      })
+      .eq("id", gameId);
+    if (settingsError) {
+      setError(settingsError.message);
       return false;
     }
     setSaved(true);
@@ -222,6 +254,9 @@ export function LiveEditor({
               </div>
             )}
 
+            {q.citation?.checkAnswer && (
+              <p className={styles.checkFlag}>The file didn&apos;t mark an answer, so AI picked one. Check it.</p>
+            )}
             <div className={styles.choiceGrid} role="radiogroup" aria-label={`Correct answer for question ${i + 1}`}>
               {q.choices.map((c, k) => (
                 <div key={k} className={styles.choiceEdit} data-answer={k} data-correct={q.correct === k}>
@@ -230,7 +265,9 @@ export function LiveEditor({
                       type="radio"
                       name={`correct-${i}`}
                       checked={q.correct === k}
-                      onChange={() => update(i, { correct: k })}
+                      onChange={() =>
+                        update(i, { correct: k, citation: q.citation?.checkAnswer ? null : q.citation })
+                      }
                     />
                     <span className={styles.answerMark} data-answer={k}>
                       <AnswerShape index={k} size={16} />
@@ -290,6 +327,86 @@ export function LiveEditor({
             <span>Players go through the questions on their own, any time before it closes. Good for homework.</span>
           </label>
         </div>
+        <fieldset className={styles.field}>
+          <legend className={styles.fieldLabel}>Who can join</legend>
+          <div className={styles.modeGrid} role="radiogroup" aria-label="Who can join">
+            {(
+              [
+                ["anyone", "Anyone with the PIN", "Guests pick a nickname. No account needed."],
+                ["accounts", "LoreBook accounts only", "Players must sign in. Their scores stay with their account."],
+                ["roster", "My class list", "Players pick their own name from your list. No made-up names."],
+              ] as const
+            ).map(([id, name, hint]) => (
+              <label key={id} className={styles.modeOption} data-checked={settings.join_policy === id}>
+                <input
+                  type="radio"
+                  name="join"
+                  checked={settings.join_policy === id}
+                  onChange={() => {
+                    setSaved(false);
+                    setSettings((s) => ({ ...s, join_policy: id }));
+                  }}
+                />
+                <strong>{name}</strong>
+                <span>{hint}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {settings.join_policy === "roster" && (
+          <label className={styles.field}>
+            <span className={styles.fieldLabel}>Class list (one name per line)</span>
+            <textarea
+              className={styles.textarea}
+              style={{ fontWeight: 400, fontSize: "0.9375rem" }}
+              rows={6}
+              value={rosterText}
+              placeholder={"Aarav Shah\nDiya Nair\nKabir Rao"}
+              onChange={(e) => {
+                setSaved(false);
+                setRosterText(e.target.value);
+              }}
+            />
+            <span className={styles.hint}>Paste a column from your register. Names over 20 characters are cut.</span>
+          </label>
+        )}
+        <label className={styles.toggleRow}>
+          <input
+            type="checkbox"
+            checked={settings.shuffle}
+            onChange={(e) => {
+              setSaved(false);
+              setSettings((s) => ({ ...s, shuffle: e.target.checked }));
+            }}
+          />
+          <span>
+            <strong>Shuffle answers on each phone</strong>
+            <small>
+              Every player sees the choices in a different order (and, self-paced, the questions too), so a
+              neighbour&apos;s screen doesn&apos;t give the answer away. The projector then shows only the question.
+            </small>
+          </span>
+        </label>
+        {mode === "live" && (
+          <label className={styles.field}>
+            <span className={styles.fieldLabel}>After each answer is shown</span>
+            <select
+              className={styles.select}
+              value={settings.auto_advance ?? ""}
+              onChange={(e) => {
+                setSaved(false);
+                setSettings((s) => ({ ...s, auto_advance: e.target.value ? Number(e.target.value) : null }));
+              }}
+            >
+              {AUTO_ADVANCE_OPTIONS.map((n) => (
+                <option key={n ?? "manual"} value={n ?? ""}>
+                  {n === null ? "Wait for me to press Next" : `Go to the next question after ${n} seconds`}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+
         {mode === "self" && (
           <label className={styles.field}>
             <span className={styles.fieldLabel}>Open until</span>
@@ -298,6 +415,7 @@ export function LiveEditor({
               className={styles.input}
               value={closesAt}
               min={localInput(new Date())}
+              max={localInput(new Date(Date.now() + 14 * 24 * 3600 * 1000))}
               onChange={(e) => setClosesAt(e.target.value)}
             />
           </label>

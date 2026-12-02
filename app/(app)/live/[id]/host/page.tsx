@@ -19,7 +19,7 @@ export default async function HostLivePage({ params }: { params: Promise<{ id: s
   const [{ data: questions }, { data: players }, { data: answers }] = await Promise.all([
     supabase
       .from("live_questions")
-      .select("idx, prompt, choices, correct, explanation, citation, time_limit")
+      .select("*")
       .eq("game_id", id)
       .order("idx")
       .returns<HostQuestion[]>(),

@@ -14,6 +14,9 @@ import {
   Users,
   Trophy,
   ChevronRight,
+  Lock,
+  LockOpen,
+  Sparkles,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -48,6 +51,8 @@ export interface HostQuestion {
   explanation: string;
   citation: LiveCitation | null;
   time_limit: number;
+  /** Added in migration 0030; missing before it runs. */
+  ai_explanation?: string | null;
 }
 
 type Action = "start" | "reveal" | "next" | "skip" | "pause" | "resume" | "end";
@@ -76,6 +81,12 @@ export function HostStage({
   const [error, setError] = useState<string | null>(null);
   const [showBoard, setShowBoard] = useState(false);
   const [origin, setOrigin] = useState("");
+  const [aiText, setAiText] = useState<Record<number, string>>(() =>
+    Object.fromEntries(questions.filter((x) => x.ai_explanation).map((x) => [x.idx, x.ai_explanation as string])),
+  );
+  const [explaining, setExplaining] = useState(false);
+  const [autoOff, setAutoOff] = useState(false);
+  const [revealedAt, setRevealedAt] = useState<number | null>(null);
   const autoRevealed = useRef<number>(-1);
   const lastTick = useRef<number>(-1);
 
@@ -222,6 +233,51 @@ export function HostStage({
       playTick(remainingS === 1);
     }
   }, [remainingS, muted, game.status, game.paused_at]);
+
+  // ---- auto-next after a reveal
+  useEffect(() => {
+    if (game.status === "reveal") {
+      setRevealedAt(Date.now());
+      setAutoOff(false);
+    } else setRevealedAt(null);
+  }, [game.status, game.current_index]);
+
+  const autoLeft =
+    game.mode === "live" && game.status === "reveal" && game.auto_advance && revealedAt && !autoOff && !explaining
+      ? Math.max(0, Math.ceil((revealedAt + game.auto_advance * 1000 - now) / 1000))
+      : null;
+
+  useEffect(() => {
+    if (autoLeft === 0 && !busy) void act("next");
+  }, [autoLeft, busy, act]);
+
+  async function explain() {
+    if (!q || aiText[q.idx]) return;
+    setExplaining(true);
+    setAutoOff(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/live/explain", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ gameId: game.id, idx: q.idx }),
+      });
+      const json = (await res.json().catch(() => null)) as { text?: string; error?: string } | null;
+      if (!res.ok || !json?.text) throw new Error(json?.error ?? "Couldn't explain that one.");
+      setAiText((m) => ({ ...m, [q.idx]: json.text! }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't explain that one.");
+    } finally {
+      setExplaining(false);
+    }
+  }
+
+  async function toggleLock() {
+    const next = !game.join_locked;
+    const { error: lockError } = await supabase.from("live_games").update({ join_locked: next }).eq("id", game.id);
+    if (lockError) setError(lockError.message);
+    else setGame((g) => ({ ...g, join_locked: next }));
+  }
 
   function toggleMute() {
     const next = !muted;
@@ -392,7 +448,27 @@ export function HostStage({
               {error}
             </p>
           )}
+          <p className={styles.lobbySettings}>
+            <span>
+              {game.join_policy === "accounts"
+                ? "LoreBook accounts only"
+                : game.join_policy === "roster"
+                  ? `Class list (${game.roster?.length ?? 0} names)`
+                  : "Anyone with the PIN"}
+            </span>
+            {game.shuffle && <span>Answers shuffled on each phone</span>}
+            {game.auto_advance && <span>Auto-next after {game.auto_advance}s</span>}
+            {game.expires_at && (
+              <span>
+                Open until{" "}
+                {new Date(game.expires_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
+              </span>
+            )}
+          </p>
           <div className={styles.stageControls}>
+            <Button variant="outline" size="lg" onClick={toggleLock}>
+              {game.join_locked ? <LockOpen /> : <Lock />} {game.join_locked ? "Let people join" : "Stop new joins"}
+            </Button>
             <Button size="lg" className={styles.bigButton} onClick={() => act("start")} disabled={busy || active.length === 0}>
               <Play /> Start ({questions.length} questions)
             </Button>
@@ -432,6 +508,8 @@ export function HostStage({
 
           {game.status === "reveal" && showBoard ? (
             <Leaderboard players={ranked.slice(0, 5)} />
+          ) : game.status === "question" && game.shuffle ? (
+            <p className={styles.stageNote}>Answers are on your phones, in a different order for everyone.</p>
           ) : (
             <ul className={styles.stageChoices}>
               {q.choices.map((c, k) => (
@@ -460,7 +538,13 @@ export function HostStage({
             </ul>
           )}
 
-          {game.status === "reveal" && !showBoard && (q.explanation || q.citation) && (
+          {game.status === "reveal" && !showBoard && aiText[q.idx] && (
+            <div className={styles.aiExplain}>
+              <InlineMath text={aiText[q.idx]} />
+            </div>
+          )}
+
+          {game.status === "reveal" && !showBoard && !aiText[q.idx] && (q.explanation || q.citation) && (
             <div className={styles.explain}>
               {q.explanation && <InlineMath text={q.explanation} />}
               {citationLabel(q.citation) && <span className={styles.citation}>Source: {citationLabel(q.citation)}</span>}
@@ -487,10 +571,23 @@ export function HostStage({
               </>
             ) : (
               <>
+                {!showBoard && !aiText[q.idx] && (
+                  <Button variant="outline" size="lg" onClick={explain} disabled={explaining}>
+                    <Sparkles /> {explaining ? "Explaining…" : "Explain with AI"}
+                  </Button>
+                )}
                 {!showBoard && (
                   <Button variant="outline" size="lg" onClick={() => setShowBoard(true)}>
                     <Trophy /> Leaderboard
                   </Button>
+                )}
+                {autoLeft !== null && (
+                  <span className={styles.autoNext}>
+                    Next in {autoLeft}s{" "}
+                    <Button variant="ghost" size="sm" onClick={() => setAutoOff(true)}>
+                      Stay here
+                    </Button>
+                  </span>
                 )}
                 <Button size="lg" className={styles.bigButton} onClick={() => act("next")} disabled={busy}>
                   {isLast ? "Podium" : "Next question"} <ChevronRight />

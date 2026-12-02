@@ -23,5 +23,17 @@ export default async function EditLivePage({ params }: { params: Promise<{ id: s
     .order("idx", { ascending: true })
     .returns<LiveQuestionDraft[]>();
 
-  return <LiveEditor gameId={id} initialTitle={game.title} initialQuestions={rows ?? []} />;
+  return (
+    <LiveEditor
+      gameId={id}
+      initialTitle={game.title}
+      initialQuestions={rows ?? []}
+      initialSettings={{
+        join_policy: game.join_policy ?? "anyone",
+        roster: game.roster ?? [],
+        shuffle: game.shuffle ?? false,
+        auto_advance: game.auto_advance ?? null,
+      }}
+    />
+  );
 }

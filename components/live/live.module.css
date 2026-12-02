@@ -1006,3 +1006,112 @@ a.main:hover strong {
     transition: none;
   }
 }
+
+/* ---------------------------------------------------------------- question source */
+
+.sourceTabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.5rem;
+}
+.sourceTab {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  padding: 0.875rem 1rem;
+  border: 2px solid var(--border);
+  border-radius: 0.875rem;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sourceTab strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-weight: 650;
+}
+.sourceTab span {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+.sourceTab[aria-selected="true"] {
+  border-color: var(--primary);
+  background: color-mix(in oklab, var(--primary) 6%, transparent);
+}
+.sourceTab:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.settingsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+.settingsGrid > fieldset {
+  grid-column: 1 / -1;
+}
+
+.checkFlag {
+  margin: 0;
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.5rem;
+  background: color-mix(in oklab, var(--warning) 14%, transparent);
+  color: var(--warning);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.toggleRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  cursor: pointer;
+}
+.toggleRow input {
+  margin-top: 0.25rem;
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--primary);
+}
+.toggleRow span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+.toggleRow small {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+
+.aiExplain {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 1rem 1.25rem;
+  border-left: 4px solid var(--info);
+  border-radius: 0.5rem;
+  background: var(--card);
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+.autoNext {
+  color: var(--muted-foreground);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  align-self: center;
+}
+
+.lobbySettings {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.25rem;
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+}

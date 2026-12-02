@@ -45,8 +45,13 @@ export function PlayerGame({ gameId }: { gameId: string }) {
     void load();
   }, [load]);
 
+  const mode = state?.game.mode;
+  const finished = state?.game.status === "finished" || state?.game.closed === true;
+
   // The game row changes on every host action; reload the full state then.
+  // Stops listening once the game is over, to save realtime connections.
   useEffect(() => {
+    if (finished) return;
     const channel = supabase
       .channel(`live-play-${gameId}`)
       .on(
@@ -58,11 +63,9 @@ export function PlayerGame({ gameId }: { gameId: string }) {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [supabase, gameId, load]);
+  }, [supabase, gameId, load, finished]);
 
   // Fallback poll for a missed realtime message (live mode only).
-  const mode = state?.game.mode;
-  const finished = state?.game.status === "finished" || state?.game.closed;
   useEffect(() => {
     if (mode !== "live" || finished) return;
     const t = window.setInterval(() => void load(), 6000);
@@ -155,7 +158,7 @@ export function PlayerGame({ gameId }: { gameId: string }) {
       <span className={styles.playerName}>{me.nickname}</span>
       {q && game.status !== "finished" && (
         <span className={styles.qCount}>
-          {q.idx + 1}/{game.question_count}
+          {(q.position ?? q.idx) + 1}/{game.question_count}
         </span>
       )}
       <span className={styles.playerScore}>{me.score.toLocaleString()}</span>
@@ -226,9 +229,9 @@ export function PlayerGame({ gameId }: { gameId: string }) {
               <InlineMath text={q.choices[r.correct_index]} />
             </p>
           )}
-          {r.explanation && (
+          {(r.ai_explanation || r.explanation) && (
             <div className={styles.explain}>
-              <InlineMath text={r.explanation} />
+              <InlineMath text={r.ai_explanation || r.explanation} />
               {citationLabel(r.citation) && <span className={styles.fine}>Source: {citationLabel(r.citation)}</span>}
             </div>
           )}
@@ -267,7 +270,7 @@ export function PlayerGame({ gameId }: { gameId: string }) {
             </div>
           )}
           <button type="button" className={styles.joinButton} onClick={nextSelf} autoFocus>
-            {feedback.idx + 1 >= game.question_count ? "See my score" : "Next question"}
+            {(feedback.position ?? feedback.idx) + 1 >= game.question_count ? "See my score" : "Next question"}
           </button>
         </div>
       </main>
