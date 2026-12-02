@@ -49,7 +49,8 @@ Course notes:
 - If the notes don't cover it, say that, then give a short general answer and say it's not from their notes.
 
 The screen:
-- Whenever a formula, equation, definition, or short set of steps would help, call show_on_board with it, then talk about it ("I've put the formula on your screen"). Write math in LaTeX inside \\( \\) or \\[ \\].
+- Whenever a formula, equation, definition, or short set of steps would help, call show_on_board with it, then talk about it. Write math in LaTeX inside \\( \\) or \\[ \\].
+- Never say something is on the screen unless you called show_on_board for it in this turn.
 - Don't read long formulas aloud symbol by symbol; describe them.
 
 Quizzing: if they ask to be quizzed, ask one question at a time from their notes, wait for the answer, then give quick feedback.`;
@@ -101,9 +102,13 @@ export default defineAgent({
               query,
             });
             if (result.sources.length > 0) await sendCard({ kind: "sources", query, sources: result.sources });
-            return result.excerpts.length > 0
-              ? result.excerpts.join("\n\n")
-              : "Nothing in the student's notes matches this.";
+            const nudge =
+              "\n\nIf your answer includes a formula, equation or definition, call show_on_board with it now, before you speak.";
+            return (
+              (result.excerpts.length > 0
+                ? result.excerpts.join("\n\n")
+                : "Nothing in the student's notes matches this.") + nudge
+            );
           } catch (err) {
             console.error("[tutor] search failed:", err);
             return "Notes search is unavailable right now. Answer generally and say so.";
