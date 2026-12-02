@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { BrandMark } from "@/components/brand/Logo";
+import { track } from "@/lib/analytics/track";
 import styles from "./WelcomeForm.module.css";
 
 const ROLES = [
@@ -50,6 +51,21 @@ export function WelcomeForm({ defaultName, email, next }: { defaultName: string;
       setSaving(false);
       return setError("Couldn't save that. Try again.");
     }
+    // Seed the social profile (college, display name); username is picked in Account.
+    try {
+      const { data: me } = await supabase.auth.getUser();
+      await supabase.rpc("ensure_profile");
+      if (me.user) {
+        const inst = institution.trim().slice(0, 80);
+        await supabase
+          .from("profiles")
+          .update({ display_name: name.trim().slice(0, 40), college: inst.length >= 2 ? inst : null })
+          .eq("user_id", me.user.id);
+      }
+    } catch {
+      // Optional; Account can fill it in later.
+    }
+    track("onboarded", { role, year: year || null, heard_from: source || null });
     // The server reads the profile from the session token, so get a fresh one.
     await supabase.auth.refreshSession();
     window.location.assign(next);

@@ -3,6 +3,11 @@ import { UserCheck, Volume2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { SoundToggle } from "@/components/audio/SoundToggle";
 import { DeleteAccountModal } from "@/components/settings/DeleteAccountModal";
+import { ProfileCard } from "@/components/social/ProfileCard";
+import { FriendsCard } from "@/components/social/FriendsCard";
+import { InviteCard, StreakShareCard } from "@/components/social/InviteCard";
+import { loadSocial, suggestUsername } from "@/lib/social/load";
+import { SITE_URL } from "@/lib/site";
 import styles from "./page.module.css";
 
 export default async function SettingsPage() {
@@ -12,6 +17,11 @@ export default async function SettingsPage() {
   } = await supabase.auth.getUser();
 
   if (!user) redirect("/login");
+
+  const social = await loadSocial(supabase, user.id);
+  const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+  const metaName = typeof meta.full_name === "string" ? meta.full_name : typeof meta.name === "string" ? meta.name : "";
+  const metaCollege = typeof meta.institution === "string" ? meta.institution.slice(0, 80) : "";
 
   const provider = user.app_metadata?.provider ?? "email";
   const createdDate = user.created_at
@@ -55,6 +65,40 @@ export default async function SettingsPage() {
               </div>
             </div>
           </div>
+
+          {social.profile && (
+            <>
+              <ProfileCard
+                profile={social.profile}
+                suggestedUsername={suggestUsername(metaName, user.email ?? null)}
+                suggestedName={metaName.slice(0, 40)}
+                suggestedCollege={metaCollege}
+                cardClass={styles.card}
+                titleClass={styles.cardTitle}
+              />
+              <FriendsCard
+                friends={social.friends}
+                username={social.profile.username}
+                siteUrl={SITE_URL}
+                cardClass={styles.card}
+                titleClass={styles.cardTitle}
+              />
+              <InviteCard
+                referralUrl={`${SITE_URL}/r/${social.profile.referral_code}`}
+                invited={social.invited}
+                bonusUntil={social.profile.quota_bonus_until}
+                badges={social.profile.badges}
+                cardClass={styles.card}
+                titleClass={styles.cardTitle}
+              />
+              <StreakShareCard
+                streak={social.streak.current}
+                longest={social.streak.longest}
+                cardClass={styles.card}
+                titleClass={styles.cardTitle}
+              />
+            </>
+          )}
 
           <div className={styles.card}>
             <div className={styles.cardTitle}>

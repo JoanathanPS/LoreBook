@@ -23,4 +23,6 @@ export const PRIVATE_PATHS = [
   "/plan",
   "/grade",
   "/welcome",
+  "/r/",
+  "/f/",
 ];

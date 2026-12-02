@@ -5,6 +5,15 @@ const nextConfig: NextConfig = {
   // runtime — Turbopack can't trace that, so keep it un-bundled and let
   // Node require it natively instead.
   serverExternalPackages: ["pdf-parse", "pdfjs-dist"],
+  // PostHog goes through our own domain so ad blockers don't drop events.
+  skipTrailingSlashRedirect: true,
+  async rewrites() {
+    return [
+      { source: "/ingest/static/:path*", destination: "https://us-assets.i.posthog.com/static/:path*" },
+      { source: "/ingest/array/:path*", destination: "https://us-assets.i.posthog.com/array/:path*" },
+      { source: "/ingest/:path*", destination: "https://us.i.posthog.com/:path*" },
+    ];
+  },
   // The 1v1 Quiz battle was replaced by the Live quiz.
   async redirects() {
     return [

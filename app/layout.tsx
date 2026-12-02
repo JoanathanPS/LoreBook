@@ -3,6 +3,7 @@ import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import { Geist_Mono, Overpass } from "next/font/google";
 import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
+import { PostHogProvider } from "@/components/analytics/PostHogProvider";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import "./globals.css";
 
@@ -82,6 +83,7 @@ export default function RootLayout({
         {children}
         <ServiceWorkerRegister />
         <Analytics />
+        <PostHogProvider />
       </body>
     </html>
   );

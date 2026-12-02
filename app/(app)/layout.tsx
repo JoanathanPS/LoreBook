@@ -5,6 +5,7 @@ import { AppShell } from "@/components/app/AppShell";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
 import { loadShell } from "@/lib/shell/load-shell";
+import { ReferralClaimer } from "@/components/social/ReferralClaimer";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
@@ -22,6 +23,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <AppShell courses={shell.courses} threads={shell.threads} email={user?.email ?? null}>
       {children}
       <LazyCommandPalette />
+      {user && <ReferralClaimer />}
     </AppShell>
   );
 }

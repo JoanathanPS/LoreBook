@@ -1,6 +1,7 @@
 -- 0032_growth_social.sql
 -- Profiles (username, college, visibility), friends, referrals, and a
--- referral quota bonus (+50% on consume_quota while active). Safe to re-run.
+-- referral quota bonus (+50% on consume_quota while active). Safe to re-run
+-- (re-run once after 2026-12-02: claim_referral now accepts a pending request).
 --
 -- Profiles are readable only by their owner. Other people see a profile only
 -- through the RPCs below, which respect `visibility`:
@@ -368,7 +369,8 @@ begin
 
   insert into public.friendships (requester, addressee, status, responded_at)
   values (v_referrer, v_uid, 'accepted', now())
-  on conflict do nothing;
+  on conflict (least(requester, addressee), greatest(requester, addressee))
+  do update set status = 'accepted', responded_at = coalesce(public.friendships.responded_at, now());
 
   return 'claimed';
 end;
