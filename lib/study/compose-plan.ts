@@ -52,8 +52,28 @@ export function composeHourPlan(
       };
     });
 
+  const fallback = data.courses
+    .filter((c) => c.examDate && c.examDate >= today)
+    .flatMap((c) =>
+      c.concepts.map((p) => ({
+        priority: p.priority,
+        examDate: c.examDate!,
+        stop: {
+          kind: "concept" as const,
+          conceptId: p.conceptId,
+          name: p.name,
+          stage: "review" as const,
+          session: 1,
+          totalSessions: 1,
+          courseId: c.id,
+          courseName: c.name,
+        },
+      })),
+    )
+    .sort((a, b) => b.priority - a.priority);
+
   const examTimes = Object.fromEntries(data.courses.map((c) => [c.id, c.examTime]));
-  return buildHourPlan({ days, availability: data.availability, examTimes, priorities, carried });
+  return buildHourPlan({ days, availability: data.availability, examTimes, priorities, carried, fallback });
 }
 
 /** Has the student already logged this session (done or skipped) on that day? */

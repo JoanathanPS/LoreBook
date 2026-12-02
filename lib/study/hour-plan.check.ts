@@ -13,7 +13,7 @@ function check(name: string, fn: () => void) {
   console.log(`ok - ${name}`);
 }
 
-const concept = (id: string, courseId = "c1"): Stop => ({
+const concept = (id: string, courseId = "c1"): Extract<Stop, { kind: "concept" }> => ({
   kind: "concept",
   conceptId: id,
   name: `Topic ${id}`,
@@ -60,7 +60,7 @@ check("blocked days get nothing and pass their topics on", () => {
 
 check("spare time goes to the weakest topic as an extra slot", () => {
   const plan = buildHourPlan({
-    days: days([[concept("a"), concept("b")]]),
+    days: days([[concept("b"), concept("a")]]),
     availability: { ...DEFAULT_AVAILABILITY, weekdayMinutes: 180 },
     priorities: { a: 0.2, b: 0.9 },
   });
@@ -124,6 +124,20 @@ check("week summary: mastery change and topics that became ready", () => {
   assert.ok(s.masteryChange === 12 || s.masteryChange === 13); // (+35 - 10) / 2 = 12.5
   assert.deepEqual(s.nowReady, ["A"]);
   assert.deepEqual(s.stillHard, ["B"]);
+});
+
+check("a light day fills up with the next most urgent topics, no back-to-back repeats", () => {
+  const plan = buildHourPlan({
+    days: days([[concept("a")]]),
+    availability: { ...DEFAULT_AVAILABILITY, weekdayMinutes: 180 },
+    fallback: [
+      { stop: concept("a"), examDate: "2026-12-20" },
+      { stop: concept("x"), examDate: "2026-12-20" },
+      { stop: concept("y"), examDate: "2026-12-01" }, // exam already over
+    ],
+  });
+  const ids = plan[0].sessions.map((s) => s.stop.kind === "concept" && s.stop.conceptId);
+  assert.deepEqual(ids, ["a", "x", "a"]);
 });
 
 console.log(`\n${passed} checks passed`);

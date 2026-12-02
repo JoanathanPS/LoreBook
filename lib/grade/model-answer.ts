@@ -80,7 +80,12 @@ Rules:
     { label: "Model answer", maxAttempts: 2 },
   );
 
+  // The model sometimes wraps labels in zero-width spaces ("[​S2​]"); normalise first.
+  const answer = text
+    .replace(/[​-‍﻿]/g, "")
+    .replace(/\[\s*S\s*(\d+)\s*\]/g, "[S$1]")
+    .trim();
   // Keep only sources the answer actually cites.
-  const cited = new Set([...text.matchAll(/\[S(\d+)\]/g)].map((m) => `S${m[1]}`));
-  return { answer: text.trim(), size, sources: sources.filter((s) => cited.has(s.label)) };
+  const cited = new Set([...answer.matchAll(/\[S(\d+)\]/g)].map((m) => `S${m[1]}`));
+  return { answer, size, sources: sources.filter((s) => cited.has(s.label)) };
 }

@@ -60,6 +60,8 @@ export interface HourPlanInput {
   priorities?: Record<string, number>;
   /** Stops the student skipped earlier and hasn't done since: today's first job. */
   carried?: Stop[];
+  /** Every upcoming topic, most urgent first, to fill spare time ("get ahead"). */
+  fallback?: Array<{ stop: Extract<Stop, { kind: "concept" }>; examDate: ISODate }>;
 }
 
 const DAY_END = 23 * 60 + 30;
@@ -160,12 +162,23 @@ export function buildHourPlan(input: HourPlanInput): HourDay[] {
       if (!place(item.stop, item.carried, false) && item.stop.kind === "concept") carry.push(item.stop);
     }
 
-    // Spare time: one more slot each for the weakest likely topics of the day.
+    // Spare time: first get ahead on the most urgent topics not already on
+    // today's list (from courses whose exam is still to come), then, only if
+    // time is still left, a second slot for the day's weakest topic. Never
+    // the same topic twice in a row.
+    const onDay = new Set(sessions.map((s) => `${s.stop.courseId}|${stopId(s.stop)}`));
+    const ahead = (input.fallback ?? []).filter(
+      (f) => f.examDate >= day.date && !onDay.has(`${f.stop.courseId}|${stopId(f.stop)}`) && !carry.some((c) => stopId(c) === stopId(f.stop)),
+    );
+    for (const f of ahead) {
+      if (!place({ ...f.stop, stage: "review" }, false, true)) break;
+    }
     const concepts = queue
       .map((q) => q.stop)
       .filter((s): s is Extract<Stop, { kind: "concept" }> => s.kind === "concept" && !carry.includes(s))
       .sort((x, y) => (priorities[y.conceptId] ?? 0) - (priorities[x.conceptId] ?? 0));
     for (const stop of concepts) {
+      if (sessions.at(-1)?.stop.kind === "concept" && stopId(sessions.at(-1)!.stop) === stopId(stop)) continue;
       if (!place({ ...stop, stage: "review" }, false, true)) break;
     }
 

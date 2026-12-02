@@ -23,7 +23,7 @@ function dayLabel(date: string, today: string): string {
 }
 
 export function sessionText(s: Stop, extra = false): string {
-  if (s.kind === "concept") return `${extra ? "Extra practice" : STAGE[s.stage]}: ${s.name}`;
+  if (s.kind === "concept") return `${extra ? "Practice" : STAGE[s.stage]}: ${s.name}`;
   if (s.kind === "flashcards") return `${s.count} ${s.count === 1 ? "card" : "cards"} in ${s.deckTitle}${s.overdue ? " (overdue)" : ""}`;
   return "Exam";
 }
@@ -348,7 +348,7 @@ function ExamRow({ course, today, onCram }: { course: PlanCourse; today: string 
           days !== null &&
           days >= 0 && (
             <label className={styles.cramPick}>
-              <Zap size={12} aria-hidden /> I have
+              <Zap size={12} aria-hidden /> Short on time?
               <select
                 defaultValue=""
                 onChange={(e) => {
@@ -357,7 +357,7 @@ function ExamRow({ course, today, onCram }: { course: PlanCourse; today: string 
                 }}
                 aria-label={`Cram plan for ${course.name}`}
               >
-                <option value="">…</option>
+                <option value="">Cram plan for</option>
                 {[1, 2, 3, 4, 6, 8].map((h) => (
                   <option key={h} value={h}>
                     {h} {h === 1 ? "hour" : "hours"}

@@ -156,7 +156,7 @@ ${shape}${
   const feedback: GradeFeedbackItem[] = [];
   for (const s of object.steps) {
     let citation: GradeCitation | null = null;
-    const ref = s.source?.trim().replace(/^\[|\]$/g, "").toUpperCase() || null;
+    const ref = s.source?.replace(/[​-‍﻿\s]/g, "").replace(/^\[|\]$/g, "").toUpperCase() || null;
     if (ref) {
       const chunk = byLabel.get(ref);
       if (!chunk) {
