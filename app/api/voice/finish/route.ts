@@ -2,8 +2,10 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { voiceKeyFromRequest } from "@/lib/voice/session-key";
 import { MAX_CALL_SECONDS } from "@/lib/voice/limits";
+import { buildVivaReport } from "@/lib/viva/server";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 interface Turn {
   role: "user" | "assistant";
@@ -29,7 +31,7 @@ export async function POST(request: Request) {
   const admin = createAdminClient();
   const { data: session } = await admin
     .from("voice_sessions")
-    .select("id, ended_at")
+    .select("id, ended_at, mode")
     .eq("id", claims.sid)
     .eq("user_id", claims.uid)
     .maybeSingle();
@@ -40,7 +42,7 @@ export async function POST(request: Request) {
   if (turns.length > 0) {
     const firstUser = turns.find((t) => t.role === "user")?.text ?? "Voice chat";
     const flat = firstUser.replace(/\s+/g, " ");
-    const title = `Voice: ${flat.length > 50 ? `${flat.slice(0, 50).trim()}…` : flat}`;
+    const title = `${session.mode === "viva" ? "Viva" : "Voice"}: ${flat.length > 50 ? `${flat.slice(0, 50).trim()}…` : flat}`;
     const { data: thread, error } = await admin
       .from("chat_threads")
       .insert({ course_id: claims.cid, user_id: claims.uid, title })
@@ -71,6 +73,15 @@ export async function POST(request: Request) {
     .from("voice_sessions")
     .update({ ended_at: new Date().toISOString(), seconds, thread_id: threadId })
     .eq("id", claims.sid);
+
+  if (session.mode === "viva") {
+    const { data: viva } = await admin
+      .from("viva_sessions")
+      .select("id")
+      .eq("voice_session_id", claims.sid)
+      .maybeSingle();
+    if (viva) await buildVivaReport(admin, viva.id as string);
+  }
 
   return NextResponse.json({ ok: true, threadId });
 }

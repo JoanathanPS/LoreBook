@@ -13,12 +13,13 @@ export type VoiceLanguage = "auto" | "en" | "ta" | "hi";
 
 /** Sent to the agent as dispatch metadata. */
 export interface VoiceAgentMetadata {
+  mode: "tutor" | "viva";
   sessionId: string;
   courseName: string;
   studentName: string | null;
   language: VoiceLanguage;
   maxSeconds: number;
-  /** Where the agent calls back: /api/voice/search and /api/voice/finish. */
+  /** Where the agent calls back: /api/voice/* and /api/viva/*. */
   apiBase: string;
   /** Signed key for those routes (lib/voice/session-key.ts). */
   voiceKey: string;
@@ -35,4 +36,6 @@ export interface VoiceSource {
 /** A card the agent shows on screen while it talks. */
 export type VoiceCard =
   | { kind: "sources"; id: string; query: string; sources: VoiceSource[] }
-  | { kind: "board"; id: string; title: string; body: string };
+  | { kind: "board"; id: string; title: string; body: string }
+  | { kind: "question"; id: string; number: number; total: number; question: string; followUp: boolean }
+  | { kind: "graded"; id: string; number: number; score: number; max: number; verdict: string };

@@ -289,3 +289,116 @@
     transition: none;
   }
 }
+
+/* ---------------------------------------------------------------- viva */
+
+.question {
+  font-size: 1.0625rem;
+  line-height: 1.45;
+  font-weight: 500;
+}
+
+.scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.scores li {
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+.scores li[data-verdict="strong"] {
+  border-color: color-mix(in oklab, var(--primary) 45%, var(--border));
+}
+.scores li[data-verdict="weak"] {
+  border-color: color-mix(in oklab, var(--destructive) 45%, var(--border));
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.5rem;
+}
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--background);
+  cursor: pointer;
+  text-align: left;
+  font-size: 0.875rem;
+}
+.choice span {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+.choice[data-on="true"] {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+.choice:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.consent {
+  display: flex;
+  gap: 0.625rem;
+  align-items: flex-start;
+  font-size: 0.875rem;
+}
+.consent input {
+  margin-top: 0.2rem;
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--primary);
+}
+
+.textInput {
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 400;
+}
+
+.legend {
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin-bottom: 0.375rem;
+}
+
+.past ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+.past a {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  text-decoration: none;
+  color: var(--foreground);
+  font-size: 0.9375rem;
+}
+.past a:hover {
+  border-color: var(--foreground);
+}
+.past strong {
+  font-variant-numeric: tabular-nums;
+}
