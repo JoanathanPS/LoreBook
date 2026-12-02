@@ -75,3 +75,30 @@ async function requestOrigin(): Promise<string | null> {
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
   return `${proto}://${host}`;
 }
+
+/**
+ * Marks or unmarks a document as a past exam paper. Ingest guesses this from
+ * the layout; the chip on the source lets the uploader correct it. RLS keeps
+ * updates uploader-only.
+ */
+export async function setExamPaper(documentId: string, value: boolean): Promise<{ error?: string }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Not signed in" };
+
+  const { data, error } = await supabase
+    .from("documents")
+    .update({ is_exam_paper: value })
+    .eq("id", documentId)
+    .eq("user_id", user.id)
+    .select("course_id")
+    .maybeSingle<{ course_id: string }>();
+  if (error) return { error: error.message };
+  if (!data) return { error: "Only the person who added this source can change it." };
+
+  revalidatePath(`/course/${data.course_id}`);
+  revalidatePath(`/map/${data.course_id}`);
+  return {};
+}

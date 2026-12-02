@@ -1,0 +1,38 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  padding: 0 0.6rem;
+  border-radius: 999px;
+  border: 1px dashed var(--border);
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.chip[data-on="true"] {
+  border-style: solid;
+  border-color: color-mix(in oklab, var(--line, var(--primary)) 45%, var(--border));
+  background: color-mix(in oklab, var(--line, var(--primary)) 14%, transparent);
+  color: color-mix(in oklab, var(--line, var(--primary)) 70%, var(--foreground));
+}
+
+button.chip {
+  cursor: pointer;
+}
+
+button.chip:hover {
+  border-color: var(--foreground);
+}
+
+button.chip:focus-visible {
+  outline: 2px solid var(--ring, var(--foreground));
+  outline-offset: 2px;
+}
+
+button.chip:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}

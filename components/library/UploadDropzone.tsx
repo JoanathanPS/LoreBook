@@ -51,18 +51,23 @@ export function UploadDropzone({
   courseId,
   initialFiles,
   compact = false,
+  examPaper = false,
 }: {
   courseId: string;
   /** Files dropped elsewhere (e.g. anywhere on the library page) to upload right away. */
   initialFiles?: File[];
   compact?: boolean;
+  /**
+   * The course's "Past papers" slot: everything dropped here counts as a past
+   * paper. Elsewhere, ingest detects papers from their layout.
+   */
+  examPaper?: boolean;
 }) {
   const router = useRouter();
   const seed = useLiveSeed();
   const inputRef = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<UploadItem[]>([]);
   const [dragOver, setDragOver] = useState(false);
-  const [isExamPaper, setIsExamPaper] = useState(false);
 
   async function uploadOne(file: File) {
     const key = crypto.randomUUID();
@@ -106,7 +111,7 @@ export function UploadDropzone({
           courseId,
           title: file.name,
           storagePath,
-          isExamPaper,
+          isExamPaper: examPaper,
         }),
       });
 
@@ -163,14 +168,6 @@ export function UploadDropzone({
 
   return (
     <div>
-      <label className={styles.examCheckbox}>
-        <input
-          type="checkbox"
-          checked={isExamPaper}
-          onChange={(e) => setIsExamPaper(e.target.checked)}
-        />
-        This is a past exam paper (sharpens the forecast)
-      </label>
       <div
         className={styles.dropzone}
         data-active={dragOver}
@@ -188,9 +185,11 @@ export function UploadDropzone({
         }}
       >
         <UploadCloud size={20} />
-        <span>Drop a file, or click to browse</span>
+        <span>{examPaper ? "Drop past papers, or click to browse" : "Drop a file, or click to browse"}</span>
         <span className={styles.hint}>
-          PDF, PPTX, DOCX, images, audio or .mp4/.webm video (up to 25 MB), or .txt/.md notes
+          {examPaper
+            ? "PDF, photos or scans of old question papers, internals or question banks"
+            : "PDF, PPTX, DOCX, images, audio or .mp4/.webm video (up to 25 MB), or .txt/.md notes"}
         </span>
         <input
           ref={inputRef}

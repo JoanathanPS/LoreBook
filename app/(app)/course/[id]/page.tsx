@@ -10,6 +10,7 @@ import { DocumentLiveProvider } from "@/components/library/DocumentLiveProvider"
 import { LiveDocumentStatus } from "@/components/library/LiveDocumentStatus";
 import { UploadDropzone } from "@/components/library/UploadDropzone";
 import { ContributorBadge } from "@/components/library/ContributorBadge";
+import { PastPaperChip } from "@/components/library/PastPaperChip";
 import { InviteButton } from "@/components/collab/InviteButton";
 import { DeleteCourseButton } from "@/components/library/DeleteCourseButton";
 import { CourseTitle } from "@/components/library/CourseTitle";
@@ -81,6 +82,49 @@ export default async function CourseHubPage({ params }: { params: Promise<{ id: 
   const isGroup = !isOwner || people.size > 1;
   const mastery = averageMasteryByCourse(masteryRows).get(course.id) ?? null;
   const ready = docs.filter((d) => d.status === "ready").length;
+  const sources = docs.filter((d) => !d.is_exam_paper);
+  const papers = docs.filter((d) => d.is_exam_paper);
+
+  const docList = (list: DocRow[]) => (
+    <ul className={styles.table}>
+      {list.map((doc) => (
+        <li key={doc.id} className={styles.docRow}>
+          <FileText size={16} className={styles.docIcon} aria-hidden />
+          <Link href={`/document/${doc.id}`} className={styles.docTitle} title={doc.title}>
+            {doc.title}
+          </Link>
+          <span className={styles.docType}>{TYPE_LABEL[doc.type] ?? doc.type}</span>
+          <PastPaperChip
+            documentId={doc.id}
+            isExamPaper={!!doc.is_exam_paper}
+            canEdit={doc.user_id === user.id}
+          />
+          {isGroup && (
+            <ContributorBadge
+              uploaderId={doc.user_id}
+              currentUserId={user.id}
+              name={people.get(doc.user_id) ?? null}
+            />
+          )}
+          <span className={styles.docStatus}>
+            <LiveDocumentStatus
+              initial={{
+                id: doc.id,
+                status: doc.status,
+                stage: doc.stage,
+                progress: doc.progress ?? 0,
+                error_message: doc.error_message,
+                processing_started_at: doc.processing_started_at,
+              }}
+              title={doc.title}
+              chunkCount={doc.document_chunks[0]?.count ?? 0}
+              canManage={doc.user_id === user.id}
+            />
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
     <div className={styles.page} style={{ "--line": courseLineVar(course.id) } as React.CSSProperties}>
@@ -117,49 +161,29 @@ export default async function CourseHubPage({ params }: { params: Promise<{ id: 
         <section className={styles.section} aria-labelledby="sources">
           <div className={styles.sectionHead}>
             <h2 id="sources">Sources</h2>
-            <span className={styles.count}>{docs.length}</span>
+            <span className={styles.count}>{sources.length}</span>
           </div>
-          <UploadDropzone courseId={course.id} compact={docs.length > 0} />
-          {docs.length > 0 ? (
-            <ul className={styles.table}>
-              {docs.map((doc) => (
-                <li key={doc.id} className={styles.docRow}>
-                  <FileText size={16} className={styles.docIcon} aria-hidden />
-                  <Link href={`/document/${doc.id}`} className={styles.docTitle} title={doc.title}>
-                    {doc.title}
-                  </Link>
-                  <span className={styles.docType}>
-                    {TYPE_LABEL[doc.type] ?? doc.type}
-                    {doc.is_exam_paper ? " · past paper" : ""}
-                  </span>
-                  {isGroup && (
-                    <ContributorBadge
-                      uploaderId={doc.user_id}
-                      currentUserId={user.id}
-                      name={people.get(doc.user_id) ?? null}
-                    />
-                  )}
-                  <span className={styles.docStatus}>
-                    <LiveDocumentStatus
-                      initial={{
-                        id: doc.id,
-                        status: doc.status,
-                        stage: doc.stage,
-                        progress: doc.progress ?? 0,
-                        error_message: doc.error_message,
-                        processing_started_at: doc.processing_started_at,
-                      }}
-                      title={doc.title}
-                      chunkCount={doc.document_chunks[0]?.count ?? 0}
-                      canManage={doc.user_id === user.id}
-                    />
-                  </span>
-                </li>
-              ))}
-            </ul>
+          <UploadDropzone courseId={course.id} compact={sources.length > 0} />
+          {sources.length > 0 ? (
+            docList(sources)
           ) : (
-            <p className={styles.hint}>Drop in lecture slides, notes, a recording or a past paper. Answers will cite them page by page.</p>
+            <p className={styles.hint}>
+              Drop in lecture slides, notes or a recording. Answers will cite them page by page.
+            </p>
           )}
+        </section>
+
+        <section className={styles.section} aria-labelledby="papers">
+          <div className={styles.sectionHead}>
+            <h2 id="papers">Past papers</h2>
+            <span className={styles.count}>{papers.length}</span>
+          </div>
+          <p className={styles.lead}>
+            Old university papers, internals and question banks sharpen the exam forecast on the Line map.
+            Papers dropped in Sources are spotted automatically.
+          </p>
+          <UploadDropzone courseId={course.id} compact examPaper />
+          {papers.length > 0 && docList(papers)}
         </section>
       </DocumentLiveProvider>
 

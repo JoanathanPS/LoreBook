@@ -219,3 +219,10 @@
 .danger .hint {
   margin-top: 0.25rem;
 }
+
+.lead {
+  margin: -0.25rem 0 0.875rem;
+  max-width: 62ch;
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+}

@@ -15,6 +15,7 @@ import { extractAudio } from "./extractors/audio";
 import { extractNote } from "./extractors/note";
 import { extractConcepts } from "@/lib/ai/generate";
 import { linkDocumentConcepts } from "@/lib/study/mastery";
+import { looksLikeExamPaper } from "./detect-exam-paper";
 import type { ExtractedSegment, DocumentType } from "./types";
 
 /**
@@ -67,12 +68,13 @@ interface DocRow {
   status: string;
   stage: string | null;
   content_sha256: string | null;
+  is_exam_paper: boolean;
 }
 
 export async function runIngestStep(admin: SupabaseClient, documentId: string): Promise<StepResult> {
   const { data: doc, error } = await admin
     .from("documents")
-    .select("id, type, storage_path, title, user_id, course_id, status, stage, content_sha256")
+    .select("id, type, storage_path, title, user_id, course_id, status, stage, content_sha256, is_exam_paper")
     .eq("id", documentId)
     .single<DocRow>();
   if (error || !doc) throw new PermanentIngestError(error?.message ?? "Document not found");
@@ -156,7 +158,17 @@ async function extractStep(admin: SupabaseClient, doc: DocRow): Promise<StepResu
     if (insertError) throw new Error(`Failed to save chunks: ${insertError.message}`);
   }
 
-  await setDoc(admin, doc.id, { stage: "embedding", progress: EXTRACT_DONE_PROGRESS });
+  // Past papers feed the forecast. Detection only ever turns the flag on: a
+  // file dropped in the "Past papers" slot is already marked, and the
+  // uploader can switch it off from the source's chip.
+  const examPaper =
+    doc.is_exam_paper || looksLikeExamPaper(doc.title, segments.map((s) => s.text).join("\n"));
+
+  await setDoc(admin, doc.id, {
+    stage: "embedding",
+    progress: EXTRACT_DONE_PROGRESS,
+    is_exam_paper: examPaper,
+  });
   return { done: false, stage: "embedding" };
 }
 
@@ -170,14 +182,14 @@ async function extractStep(admin: SupabaseClient, doc: DocRow): Promise<StepResu
 async function tryCopyFromDuplicate(admin: SupabaseClient, doc: DocRow, sha256: string): Promise<boolean> {
   const { data: source } = await admin
     .from("documents")
-    .select("id")
+    .select("id, is_exam_paper")
     .or(`user_id.eq.${doc.user_id},course_id.eq.${doc.course_id}`)
     .eq("content_sha256", sha256)
     .eq("status", "ready")
     .neq("id", doc.id)
     .order("created_at", { ascending: true })
     .limit(1)
-    .maybeSingle<{ id: string }>();
+    .maybeSingle<{ id: string; is_exam_paper: boolean }>();
   if (!source) return false;
 
   // Only reuse a source whose chunks are all embedded with the current model.
@@ -210,6 +222,7 @@ async function tryCopyFromDuplicate(admin: SupabaseClient, doc: DocRow, sha256: 
     stage: "enriching",
     progress: 100,
     error_message: null,
+    is_exam_paper: doc.is_exam_paper || source.is_exam_paper,
   });
   return true;
 }
