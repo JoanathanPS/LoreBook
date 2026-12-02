@@ -1,7 +1,9 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { SITE_URL } from "@/lib/site";
 
 export type AuthState = { error: string | null };
 
@@ -28,12 +30,17 @@ export async function signUp(
   const email = String(formData.get("email") ?? "");
   const password = String(formData.get("password") ?? "");
 
+  // The confirm link returns to the site the student signed up on (prod,
+  // preview or local). Falls back to the public address, never localhost.
+  const origin = (await headers()).get("origin");
+  const base = origin && /^https?:\/\//.test(origin) ? origin : SITE_URL;
+
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/auth/callback`,
+      emailRedirectTo: `${base}/auth/callback`,
     },
   });
 
