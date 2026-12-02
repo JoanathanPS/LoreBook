@@ -4,17 +4,18 @@ import { enforceQuota } from "@/lib/quota";
 import { generateLiveQuestions } from "@/lib/live/generate";
 import { DEFAULT_TIME_LIMIT, type LiveQuestionDraft } from "@/lib/live/types";
 import type { QuizQuestion } from "@/lib/ai/generate";
+import { draftLimit } from "@/lib/live/plans";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 /**
  * Creates a draft live game and fills it with questions.
- * { courseId, topics? } drafts 10 cited questions with AI (counts against
+ * { courseId, topics?, count? } drafts `count` (default 10) cited questions with AI (counts against
  * the generation quota); { quizId } copies an existing quiz, no AI.
  */
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as
-    | { courseId?: string; topics?: unknown; quizId?: string }
+    | { courseId?: string; topics?: unknown; quizId?: string; count?: unknown }
     | null;
 
   const supabase = await createClient();
@@ -62,7 +63,9 @@ export async function POST(request: Request) {
         ? (body.topics as unknown[]).filter((t): t is string => typeof t === "string" && t.trim() !== "").slice(0, 6)
         : [];
       title = topics.length ? `${course.name}: ${topics.slice(0, 2).join(" & ")}` : (course.name as string);
-      questions = await generateLiveQuestions(supabase, courseId, topics);
+      const asked = typeof body?.count === "number" ? Math.round(body.count) : 10;
+      const count = Math.min(draftLimit(), Math.max(1, asked));
+      questions = await generateLiveQuestions(supabase, courseId, topics, count);
     }
   } catch (err) {
     console.error("[live] question drafting failed", err);

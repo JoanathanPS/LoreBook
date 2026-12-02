@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
 import { courseLineVar } from "@/lib/course-color";
 import type { LiveGameRow } from "@/lib/live/types";
+import { ClaimGuestScores } from "@/components/live/ClaimGuestScores";
 import styles from "@/components/live/live.module.css";
 
 export const metadata = { title: "Live quiz" };
@@ -61,6 +62,7 @@ export default async function LiveHome() {
 
   return (
     <div className={styles.page}>
+      <ClaimGuestScores />
       <header className={styles.head}>
         <h1 className={styles.title}>
           <Radio size={30} aria-hidden /> Live quiz

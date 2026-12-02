@@ -85,3 +85,42 @@ Replaces the 1v1 Quiz battle (`/battle`).
 - Supabase dashboard → Authentication → Sign In / Providers → enable **Anonymous sign-ins** (consider enabling CAPTCHA there too).
 - Run migration 0028 when handed over.
 - Owner's working style: push straight to main (no PRs), terse caveman replies, no Co-Authored-By lines.
+
+## Plans and limits (decided 2026-12-02, NOT enforced yet)
+
+No paying users yet, so every game is unlimited up to the technical ceilings.
+The numbers live in `lib/live/plans.ts`; flip `ENFORCE_PLAN_LIMITS` to turn them on.
+
+| Plan | AI-drafted questions per game (Z) | Players per game (X) |
+|---|---|---|
+| Free | 10 | 40 |
+| Classroom (paid) | 30 | 100 |
+| School (paid) | 50 | 200 |
+
+Hand-written questions don't count towards Z (max 50 per game either way).
+
+### What the numbers rest on
+
+**Supabase (Free plan, what we're on):**
+- Realtime: 200 concurrent connections for the *whole project*, 100 messages/s, 2M messages/month.
+  Pro: 500 concurrent, 500 msg/s, 5M/month.
+- One phone = one connection while in a game. So on Free, at most ~4 classes of 40 can play at the same moment
+  (plus their hosts). That is why Free gets 40 players, and why 200 is the hard ceiling (`join_live_game`).
+- Messages per live game ≈ 4 × players × questions (status changes to every phone, plus answers and score
+  updates to the host). A 40-player, 10-question game ≈ 1,600 messages, so 2M/month ≈ 1,200 such games.
+- Database: 500 MB on Free. A game is a few KB (questions + one row per answer), so storage isn't the limit.
+
+**Our own limits:**
+- Groq (question drafting): per-minute token limits on our key. Drafts run 10 questions per call, at most
+  3 calls in parallel (`lib/live/generate.ts`), ~15 s for 10 questions, ~25 s for 50.
+- App quota: each draft counts as one generation (`QUOTA_GENERATIONS_PER_HOUR`, default 20/hour per user).
+- `/api/live` may run 120 s on Vercel.
+
+**When to switch limits on:** when realtime connections regularly pass ~150, or the monthly message count
+passes ~1.5M, move Supabase to Pro and start charging for Classroom/School.
+
+## Guest who already has an account (migration 0029)
+
+"Sign up to keep your score" with an email that's already registered: the guest gets a one-time claim token
+(`create_live_claim`), signs in to the real account at `/login?redirectTo=/live`, and `/live` redeems it
+(`claim_live_guest`), moving their `live_players` rows to the real account. Nothing is deleted.

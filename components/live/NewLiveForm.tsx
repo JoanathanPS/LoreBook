@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DRAFT_SIZES, draftLimit, draftSeconds } from "@/lib/live/plans";
 import styles from "./live.module.css";
 
 export interface CourseOption {
@@ -19,10 +20,20 @@ export function NewLiveForm({ courses, initialCourseId }: { courses: CourseOptio
     courses.find((c) => c.id === initialCourseId)?.id ?? courses.find((c) => c.documents > 0)?.id ?? courses[0].id,
   );
   const [topics, setTopics] = useState<string[]>([]);
+  const [count, setCount] = useState(10);
   const [busy, setBusy] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   const course = courses.find((c) => c.id === courseId)!;
+  const sizes = DRAFT_SIZES.filter((n) => n <= draftLimit());
+
+  useEffect(() => {
+    if (!busy) return;
+    setElapsed(0);
+    const t = window.setInterval(() => setElapsed((s) => s + 1), 1000);
+    return () => window.clearInterval(t);
+  }, [busy]);
 
   function toggle(topic: string) {
     setTopics((t) => (t.includes(topic) ? t.filter((x) => x !== topic) : t.length >= 6 ? t : [...t, topic]));
@@ -35,7 +46,7 @@ export function NewLiveForm({ courses, initialCourseId }: { courses: CourseOptio
       const res = await fetch("/api/live", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ courseId, topics }),
+        body: JSON.stringify({ courseId, topics, count }),
       });
       const json = (await res.json().catch(() => null)) as { id?: string; error?: string } | null;
       if (!res.ok || !json?.id) throw new Error(json?.error ?? `Couldn't draft the quiz (HTTP ${res.status}).`);
@@ -88,6 +99,27 @@ export function NewLiveForm({ courses, initialCourseId }: { courses: CourseOptio
         </fieldset>
       )}
 
+      <fieldset className={styles.field}>
+        <legend className={styles.fieldLabel}>How many questions?</legend>
+        <div className={styles.chips}>
+          {sizes.map((n) => (
+            <button
+              key={n}
+              type="button"
+              className={styles.chip}
+              aria-pressed={count === n}
+              onClick={() => setCount(n)}
+              disabled={busy}
+            >
+              {n}
+            </button>
+          ))}
+        </div>
+        <p className={styles.hint}>
+          About {draftSeconds(count)} seconds to draft. You can add, remove or edit questions after.
+        </p>
+      </fieldset>
+
       {error && (
         <p className={styles.error} role="alert">
           {error}
@@ -97,7 +129,7 @@ export function NewLiveForm({ courses, initialCourseId }: { courses: CourseOptio
       <div className={styles.actions}>
         <Button size="lg" onClick={create} disabled={busy || course.documents === 0}>
           <Sparkles />
-          {busy ? "Drafting ten questions…" : "Draft questions"}
+          {busy ? `Drafting ${count} questions… ${elapsed}s` : `Draft ${count} questions`}
         </Button>
         {course.documents === 0 && <span className={styles.hint}>Add sources to this course first.</span>}
       </div>
