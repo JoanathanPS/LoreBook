@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { loadLineMap } from "./line-map";
 import { buildForecast } from "./forecast";
+import { memoryState } from "@/lib/srs/decay";
 import { DEFAULT_AVAILABILITY, type Availability, type LoggedSession } from "./hour-plan";
 import type { PlanConcept } from "./exam-plan";
 
@@ -101,7 +102,12 @@ export async function loadPlanData(supabase: SupabaseClient, userId: string): Pr
 
   const data: PlanCourse[] = await Promise.all(
     list.map(async (c) => {
-      const stations = await loadLineMap(supabase, c.id, userId);
+      // Plan on what the student remembers today: faded topics come back in.
+      const now = new Date();
+      const stations = (await loadLineMap(supabase, c.id, userId)).map((s) => {
+        const mem = memoryState({ mastery: s.mastery, checkedAt: s.checkedAt ?? null }, now);
+        return mem.state === "fading" || mem.state === "faded" ? { ...s, mastery: mem.effective } : s;
+      });
       const courseDocs = (docs ?? []).filter((d) => d.course_id === c.id);
       const papers = courseDocs.filter((d) => d.is_exam_paper).length;
       const forecast = buildForecast(stations, courseDocs.length - papers, papers);

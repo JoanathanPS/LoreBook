@@ -52,6 +52,8 @@ export interface Station {
   /** Distinct past exam papers that cover this topic. */
   examHits: number;
   mastery: number | null;
+  /** Latest time the student's mastery of this station or its stops was set. */
+  checkedAt?: string | null;
   stops: Stop[];
 }
 
@@ -269,10 +271,11 @@ export async function loadLineMap(supabase: SupabaseClient, courseId: string, us
 
   const { data: mastery } = await supabase
     .from("mastery_scores")
-    .select("concept_id, score")
+    .select("concept_id, score, updated_at")
     .eq("user_id", userId)
     .in("concept_id", all.map((r) => r.id));
   const m = new Map((mastery ?? []).map((r) => [r.concept_id as string, Number(r.score)]));
+  const when = new Map((mastery ?? []).map((r) => [r.concept_id as string, (r.updated_at as string | null) ?? null]));
 
   const stations = all.filter((r) => r.underlying_data?.kind === "station");
   return stations
@@ -296,6 +299,12 @@ export async function loadLineMap(supabase: SupabaseClient, courseId: string, us
         coverage: new Set(evidence.filter((e) => !e.isExamPaper).map((e) => e.documentId)).size,
         examHits: new Set(evidence.filter((e) => e.isExamPaper).map((e) => e.documentId)).size,
         mastery: known.length ? known.reduce((a, b) => a + b, 0) / known.length : null,
+        checkedAt:
+          [r.id, ...stops.map((x) => x.id)]
+            .map((id) => when.get(id))
+            .filter((v): v is string => !!v)
+            .sort()
+            .at(-1) ?? null,
         stops,
       };
     })

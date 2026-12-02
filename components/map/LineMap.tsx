@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Check, FileText, GraduationCap, MessageSquare, RefreshCw, X } from "lucide-react";
 import type { Station } from "@/lib/study/line-map";
 import type { Forecast, ForecastRow } from "@/lib/study/forecast";
+import type { MemoryState } from "@/lib/srs/decay";
 import { MockPaper } from "./MockPaper";
 import { courseLineVar } from "@/lib/course-color";
 import { loadingLines } from "@/components/chat/loading-lines";
@@ -34,6 +35,7 @@ export function LineMap({
   stations: initial,
   readyDocs,
   forecast,
+  memory = {},
   demo = false,
 }: {
   courseId: string;
@@ -42,6 +44,8 @@ export function LineMap({
   readyDocs: number;
   /** How likely each station is on the exam, and what to study first. */
   forecast?: Forecast;
+  /** Memory decay per station (spaced-repetition forgetting curve). */
+  memory?: Record<string, MemoryState>;
   /** Signed-out demo: read-only, actions point to sign-up. */
   demo?: boolean;
 }) {
@@ -59,6 +63,10 @@ export function LineMap({
   // The forecast's "study now" list, most urgent first: where to start today.
   const studyFirst = (forecast?.rows ?? []).filter((r) => r.status === "study").slice(0, 3);
   const mastered = stations.filter((s) => (s.mastery ?? 0) >= 0.8).length;
+  // Learned topics the student is forgetting, most faded first: one tap to refresh.
+  const slipping = stations
+    .filter((s) => memory[s.id]?.state === "fading" || memory[s.id]?.state === "faded")
+    .sort((a, b) => (memory[a.id]?.recall ?? 1) - (memory[b.id]?.recall ?? 1));
 
   async function build() {
     setBuilding(true);
@@ -135,6 +143,17 @@ export function LineMap({
         </section>
       ) : (
         <>
+        {slipping.length > 0 && (
+          <div className={styles.slipping}>
+            <span className={styles.studyLabel}>Slipping</span>
+            {slipping.slice(0, 5).map((s) => (
+              <Link key={s.id} className={styles.slipChip} href={ask(`Quick recall check on ${s.name}: ask me 3 short questions, one at a time.`, true)}>
+                {s.name} <span>{pct(memory[s.id]!.recall ?? 0)} left</span>
+              </Link>
+            ))}
+            <span className={styles.slipHint}>Faded stations have forgotten since you last checked. Tap for a 3-question refresh.</span>
+          </div>
+        )}
         {forecast && (
           <div className={styles.forecastBar}>
             {studyFirst.length > 0 && (
@@ -179,7 +198,15 @@ export function LineMap({
                       <span className={styles.dotSlot}>
                         <span
                           className={styles.dot}
-                          style={{ width: size, height: size, "--fill": `${Math.round(fill * 100)}%` } as React.CSSProperties}
+                          data-memory={memory[s.id]?.state ?? "none"}
+                          style={
+                            {
+                              width: size,
+                              height: size,
+                              "--fill": `${Math.round(fill * 100)}%`,
+                              "--recall": memory[s.id]?.recall ?? 1,
+                            } as React.CSSProperties
+                          }
                         />
                       </span>
                       <span className={styles.stationName}>{s.name}</span>
@@ -193,6 +220,11 @@ export function LineMap({
                           </>
                         ) : (
                           stateOf(s.mastery)
+                        )}
+                        {(memory[s.id]?.state === "fading" || memory[s.id]?.state === "faded") && (
+                          <span className={styles.fadeTag}>
+                            {memory[s.id]!.state === "faded" ? "Faded" : "Fading"} · {memory[s.id]!.daysSince}d
+                          </span>
                         )}
                         {s.examHits > 0 && <span className={styles.examTag}>in {s.examHits} past {s.examHits === 1 ? "paper" : "papers"}</span>}
                       </span>
@@ -232,6 +264,15 @@ export function LineMap({
                     {active.mastery != null && ` · ${Math.round(active.mastery * 100)}%`}
                   </dd>
                 </div>
+                {memory[active.id]?.recall != null && (
+                  <div>
+                    <dt>Memory</dt>
+                    <dd>
+                      {pct(memory[active.id]!.recall!)} recall · checked{" "}
+                      {memory[active.id]!.daysSince === 0 ? "today" : `${memory[active.id]!.daysSince}d ago`}
+                    </dd>
+                  </div>
+                )}
                 <div>
                   <dt>Exam</dt>
                   <dd>

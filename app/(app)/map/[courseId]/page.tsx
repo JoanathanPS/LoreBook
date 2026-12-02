@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
 import { loadLineMap } from "@/lib/study/line-map";
 import { buildForecast } from "@/lib/study/forecast";
+import { loadMemory } from "@/lib/study/memory";
 import { LineMap } from "@/components/map/LineMap";
 
 export default async function LineMapPage({ params }: { params: Promise<{ courseId: string }> }) {
@@ -21,6 +22,7 @@ export default async function LineMapPage({ params }: { params: Promise<{ course
   const ready = docs ?? [];
   const papers = ready.filter((d) => d.is_exam_paper).length;
   const forecast = stations.length ? buildForecast(stations, ready.length - papers, papers) : undefined;
+  const memory = stations.length ? await loadMemory(supabase, user.id, stations) : {};
 
   return (
     <LineMap
@@ -29,6 +31,7 @@ export default async function LineMapPage({ params }: { params: Promise<{ course
       stations={stations}
       readyDocs={ready.length}
       forecast={forecast}
+      memory={memory}
     />
   );
 }
