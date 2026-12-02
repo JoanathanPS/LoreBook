@@ -8,6 +8,8 @@ import type { Station } from "@/lib/study/line-map";
 import type { Forecast, ForecastRow } from "@/lib/study/forecast";
 import type { MemoryState } from "@/lib/srs/decay";
 import { MockPaper } from "./MockPaper";
+import { ExaminerCard } from "./ExaminerCard";
+import type { ExaminerState } from "@/lib/study/examiner";
 import { courseLineVar } from "@/lib/course-color";
 import { loadingLines } from "@/components/chat/loading-lines";
 import styles from "./LineMap.module.css";
@@ -37,6 +39,7 @@ export function LineMap({
   syllabus = null,
   forecast,
   memory = {},
+  examiner,
   demo = false,
 }: {
   courseId: string;
@@ -49,6 +52,8 @@ export function LineMap({
   forecast?: Forecast;
   /** Memory decay per station (spaced-repetition forgetting curve). */
   memory?: Record<string, MemoryState>;
+  /** Professor model: what the course's past papers say about the examiner. */
+  examiner?: ExaminerState;
   /** Signed-out demo: read-only, actions point to sign-up. */
   demo?: boolean;
 }) {
@@ -369,6 +374,7 @@ export function LineMap({
             </aside>
           )}
         </div>
+        {examiner && <ExaminerCard courseId={courseId} state={examiner} demo={demo} />}
         {forecast && <MockPaper courseId={courseId} courseName={courseName} demo={demo} />}
         </>
       )}

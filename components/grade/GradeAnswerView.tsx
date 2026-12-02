@@ -12,6 +12,7 @@ import {
   type GradingAttempt,
   type StepVerdict,
 } from "@/lib/grade/types";
+import { AnswerShape, ModelAnswer, StructureCheck } from "./AnswerCoach";
 import styles from "./GradeAnswerView.module.css";
 
 export interface PastPaper {
@@ -85,7 +86,7 @@ function Citation({ item }: { item: GradeFeedbackItem }) {
   );
 }
 
-function AttemptResult({ attempt }: { attempt: GradingAttempt }) {
+function AttemptResult({ attempt, courseId }: { attempt: GradingAttempt; courseId: string }) {
   return (
     <div className={styles.result}>
       <div className={styles.scoreRow}>
@@ -121,6 +122,9 @@ function AttemptResult({ attempt }: { attempt: GradingAttempt }) {
           </li>
         ))}
       </ol>
+
+      {attempt.structure && <StructureCheck structure={attempt.structure} />}
+      <ModelAnswer courseId={courseId} question={attempt.question} marks={attempt.maxMarks || null} />
 
       <details className={styles.transcript}>
         <summary>What we read from your photo</summary>
@@ -283,7 +287,7 @@ export function GradeAnswerView({
                 {warning}
               </p>
             )}
-            <AttemptResult attempt={latest} />
+            <AttemptResult attempt={latest} courseId={courseId} />
           </section>
         ) : (
           <form className={styles.panel} onSubmit={onSubmit} aria-busy={submitting} noValidate>
@@ -367,6 +371,7 @@ export function GradeAnswerView({
               <p id={`${ids}-marks-hint`} className={styles.hint}>
                 Leave blank and the marker will estimate it.
               </p>
+              <AnswerShape marks={maxMarks} />
             </div>
 
             <div className={styles.field}>
@@ -445,7 +450,7 @@ export function GradeAnswerView({
                       <span className={styles.historyQuestion}>{a.question}</span>
                       <span className={styles.historyDate}>{formatDate(a.createdAt)}</span>
                     </summary>
-                    <AttemptResult attempt={a} />
+                    <AttemptResult attempt={a} courseId={courseId} />
                   </details>
                 </li>
               ))}

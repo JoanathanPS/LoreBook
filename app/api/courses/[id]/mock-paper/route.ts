@@ -5,6 +5,7 @@ import { enforceQuota } from "@/lib/quota";
 import { loadLineMap } from "@/lib/study/line-map";
 import { buildForecast } from "@/lib/study/forecast";
 import { generateMockPaper } from "@/lib/study/mock-paper";
+import { loadExaminer } from "@/lib/study/examiner";
 
 export const maxDuration = 60;
 
@@ -18,21 +19,22 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   const limited = await enforceQuota(supabase, "generation");
   if (limited) return limited;
 
-  const [{ data: course }, stations] = await Promise.all([
+  const [{ data: course }, stations, examiner] = await Promise.all([
     supabase.from("courses").select("id, name").eq("id", courseId).maybeSingle(),
     loadLineMap(supabase, courseId, userId),
+    loadExaminer(supabase, courseId),
   ]);
   if (!course) return NextResponse.json({ error: "Course not found." }, { status: 404 });
   if (!stations.length) return NextResponse.json({ error: "Draw the line map first." }, { status: 400 });
 
   // Most likely topics first, so the paper looks like the real thing.
-  const ranked = buildForecast(stations, 1, 0).rows
+  const ranked = buildForecast(stations, 1, examiner.profile ? examiner.paperCount : 0, examiner.profile).rows
     .slice()
     .sort((a, b) => b.likelihood - a.likelihood)
     .map((r) => ({ id: r.station.id, name: r.station.name, description: r.station.description }));
 
   try {
-    const questions = await generateMockPaper(supabase, courseId, course.name, ranked);
+    const questions = await generateMockPaper(supabase, courseId, course.name, ranked, examiner.profile);
     return NextResponse.json({ questions });
   } catch (err) {
     console.error("[mock-paper] failed:", err);

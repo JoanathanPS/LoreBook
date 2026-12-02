@@ -3,6 +3,7 @@ import { generateObject } from "ai";
 import { z } from "zod";
 import { withRetry } from "./retry";
 import { formatLocation, type GradeCitation, type GradeFeedbackItem } from "@/lib/grade/types";
+import { sizeFor, templateBrief, TEMPLATES, type StructureResult } from "@/lib/grade/coach";
 
 const MODEL = groq("openai/gpt-oss-120b");
 
@@ -59,6 +60,20 @@ const markingSchema = z.object({
     )
     .min(1)
     .max(12),
+  structure: z
+    .object({
+      checks: z
+        .array(
+          z.object({
+            part: z.string().max(20).describe("Part id from the expected shape, e.g. 'definition'."),
+            status: z.enum(["done", "weak", "missing", "not-needed"]),
+            note: z.string().max(200).describe("One short line on this part of the layout."),
+          }),
+        )
+        .max(10),
+      tip: z.string().max(240).describe("The single layout change that would earn the most extra marks."),
+    })
+    .describe("How the answer is laid out against the expected shape for its marks."),
 });
 
 export interface MarkingResult {
@@ -68,6 +83,7 @@ export interface MarkingResult {
   feedback: GradeFeedbackItem[];
   /** Items removed because they cited an excerpt label that was never provided. */
   droppedItems: number;
+  structure: StructureResult;
 }
 
 function label(i: number): string {
@@ -84,6 +100,8 @@ export async function markAnswer(params: {
   transcript: string;
   chunks: RetrievedChunk[];
   maxMarks?: number;
+  /** Examiner profile lines (professor model), from examinerBrief(). */
+  examiner?: string;
 }): Promise<MarkingResult> {
   const { question, transcript, chunks } = params;
 
@@ -95,6 +113,11 @@ export async function markAnswer(params: {
         })
         .join("\n\n")
     : "No course material was retrieved for this question.";
+
+  const size = sizeFor(params.maxMarks);
+  const shape = params.maxMarks
+    ? templateBrief(size)
+    : `${templateBrief("short")}\n\n${templateBrief("medium")}\n\n${templateBrief("long")}\n(Use the shape that matches your maxMarks: 2-3 short, 4-7 medium, 8+ long.)`;
 
   const marksLine = params.maxMarks
     ? `The question is worth ${params.maxMarks} marks. maxMarks must be ${params.maxMarks}.`
@@ -114,7 +137,14 @@ Mark like a real mark scheme: break the ideal answer into marking points (defini
 - The transcript comes from handwriting recognition; ignore obvious OCR noise but do not give credit for things that are not there.
 - Speak to the student directly ("you"). Be specific and brief.
 - ${marksLine}
-- Write math as \\( ... \\) inline or \\[ ... \\] for display.`,
+- Write math as \\( ... \\) inline or \\[ ... \\] for display.
+- Also coach the layout: in "structure", check each part of the expected shape below against the answer (done / weak / missing, or not-needed for an optional part the topic doesn't call for), and give one layout tip. Layout feedback does not change the marks above.
+
+${shape}${
+          params.examiner
+            ? `\n\nThis course's examiner, learned from their past papers. Mark the way they do (their marks split, what they reward and deduct):\n${params.examiner}`
+            : ""
+        }`,
         prompt: `Question:\n${question}\n\nStudent's answer (transcribed):\n${transcript}\n\nCourse material excerpts:\n${excerpts}`,
       }),
     { label: "Groq (grading)", maxAttempts: 3 },
@@ -155,5 +185,21 @@ Mark like a real mark scheme: break the ideal answer into marking points (defini
   const maxMarks = params.maxMarks ?? object.maxMarks;
   const awardedMarks = Math.min(Math.max(0, object.awardedMarks), maxMarks);
 
-  return { maxMarks, awardedMarks, summary: object.summary, feedback, droppedItems };
+  // Labels come from our template, not the model; unknown part ids are dropped.
+  const finalSize = sizeFor(maxMarks);
+  const structure: StructureResult = {
+    size: finalSize,
+    checks: TEMPLATES[finalSize].parts.map((p) => {
+      const c = object.structure.checks.find((x) => x.part.trim().toLowerCase() === p.id);
+      return {
+        part: p.id,
+        label: p.label,
+        status: c?.status ?? (p.optional ? "not-needed" : "missing"),
+        note: c?.note ?? (p.optional ? "" : "Not found in your answer."),
+      };
+    }),
+    tip: object.structure.tip,
+  };
+
+  return { maxMarks, awardedMarks, summary: object.summary, feedback, droppedItems, structure };
 }

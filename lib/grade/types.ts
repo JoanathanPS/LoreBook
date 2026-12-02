@@ -1,5 +1,7 @@
 /** Shapes shared by the grading route, its storage row, and the grade page. */
 
+import type { StructureResult } from "./coach";
+
 // Vercel rejects request bodies over ~4.5 MB before the route runs, so the
 // limit sits below that. The browser downsizes larger JPEG/PNG/WebP photos;
 // HEIC it can't decode, so an oversized HEIC is refused client-side.
@@ -32,6 +34,8 @@ export interface GradingAttempt {
   maxMarks: number;
   summary: string;
   feedback: GradeFeedbackItem[];
+  /** Answer-writing coach: layout against the 2/5/10-mark shape. Null on older attempts. */
+  structure: StructureResult | null;
   sourceDocumentId: string | null;
   createdAt: string;
 }
@@ -44,6 +48,7 @@ export interface GradingAttemptRow {
   max_marks: number | string;
   summary: string;
   feedback: GradeFeedbackItem[] | null;
+  structure?: StructureResult | null;
   source_document_id: string | null;
   created_at: string;
 }
@@ -57,13 +62,14 @@ export function attemptFromRow(row: GradingAttemptRow): GradingAttempt {
     maxMarks: Number(row.max_marks),
     summary: row.summary,
     feedback: Array.isArray(row.feedback) ? row.feedback : [],
+    structure: row.structure && Array.isArray(row.structure.checks) ? row.structure : null,
     sourceDocumentId: row.source_document_id,
     createdAt: row.created_at,
   };
 }
 
 export const GRADING_ATTEMPT_COLUMNS =
-  "id, question, answer_transcript, awarded_marks, max_marks, summary, feedback, source_document_id, created_at";
+  "id, question, answer_transcript, awarded_marks, max_marks, summary, feedback, structure, source_document_id, created_at";
 
 /** "p. 4" or "12:05" for a chunk's location, or null. */
 export function formatLocation(pageRef: number | null, timestampRef: number | null): string | null {

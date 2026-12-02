@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { loadLineMap } from "./line-map";
 import { buildForecast } from "./forecast";
+import { loadExaminer } from "./examiner";
 import { memoryState } from "@/lib/srs/decay";
 import { DEFAULT_AVAILABILITY, type Availability, type LoggedSession } from "./hour-plan";
 import type { PlanConcept } from "./exam-plan";
@@ -110,7 +111,8 @@ export async function loadPlanData(supabase: SupabaseClient, userId: string): Pr
       });
       const courseDocs = (docs ?? []).filter((d) => d.course_id === c.id);
       const papers = courseDocs.filter((d) => d.is_exam_paper).length;
-      const forecast = buildForecast(stations, courseDocs.length - papers, papers);
+      const examiner = await loadExaminer(supabase, c.id).catch(() => null);
+      const forecast = buildForecast(stations, courseDocs.length - papers, papers, examiner?.profile);
       const examDate = (c.exam_date as string | null) ?? null;
       const result = (results ?? []).find((r) => r.course_id === c.id && r.exam_date === examDate);
 

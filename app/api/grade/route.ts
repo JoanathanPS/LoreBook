@@ -5,6 +5,7 @@ import { describeImage } from "@/lib/ai/groq";
 import { embedQuery, EmbeddingRateLimitError } from "@/lib/ai/embeddings";
 import { friendlyMessage, isRateLimit } from "@/lib/ai/retry";
 import { ANSWER_TRANSCRIPTION_PROMPT, markAnswer, type RetrievedChunk } from "@/lib/ai/grade";
+import { examinerBrief, loadExaminer } from "@/lib/study/examiner";
 import {
   attemptFromRow,
   GRADE_IMAGE_MAX_BYTES,
@@ -141,7 +142,8 @@ export async function POST(request: Request) {
 
   let marking;
   try {
-    marking = await markAnswer({ question, transcript, chunks, maxMarks });
+    const examiner = await loadExaminer(supabase, courseId).catch(() => null);
+    marking = await markAnswer({ question, transcript, chunks, maxMarks, examiner: examinerBrief(examiner?.profile) || undefined });
   } catch (err) {
     console.error("[grade] marking failed:", err);
     const message = err instanceof Error ? err.message : friendlyMessage(err, "The marker");
@@ -160,6 +162,7 @@ export async function POST(request: Request) {
       max_marks: marking.maxMarks,
       summary: marking.summary,
       feedback: marking.feedback,
+      structure: marking.structure,
     })
     .select(GRADING_ATTEMPT_COLUMNS)
     .single<GradingAttemptRow>();
