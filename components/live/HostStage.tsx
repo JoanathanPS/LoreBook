@@ -41,6 +41,7 @@ import {
   setLiveMuted,
   stopLoop,
 } from "@/lib/live/sounds";
+import { PodiumShare } from "@/components/social/PodiumShare";
 import styles from "./live.module.css";
 
 export interface HostQuestion {
@@ -610,6 +611,7 @@ export function HostStage({
             <Link href={`/live/${game.id}/results`} className={styles.primaryLink}>
               Download marks
             </Link>
+            <PodiumShare gameId={game.id} className={styles.secondaryLink} />
             <Link href="/live" className={styles.secondaryLink}>
               Back to Live quiz
             </Link>

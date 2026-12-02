@@ -5,8 +5,9 @@ import { SoundToggle } from "@/components/audio/SoundToggle";
 import { DeleteAccountModal } from "@/components/settings/DeleteAccountModal";
 import { ProfileCard } from "@/components/social/ProfileCard";
 import { FriendsCard } from "@/components/social/FriendsCard";
-import { InviteCard, StreakShareCard } from "@/components/social/InviteCard";
-import { loadSocial, suggestUsername } from "@/lib/social/load";
+import { InviteCard, ShareCard } from "@/components/social/InviteCard";
+import { LeaderboardCard } from "@/components/social/LeaderboardCard";
+import { loadBoards, loadSocial, suggestUsername } from "@/lib/social/load";
 import { SITE_URL } from "@/lib/site";
 import styles from "./page.module.css";
 
@@ -18,7 +19,11 @@ export default async function SettingsPage() {
 
   if (!user) redirect("/login");
 
-  const social = await loadSocial(supabase, user.id);
+  const [social, boards, { data: courseRows }] = await Promise.all([
+    loadSocial(supabase, user.id),
+    loadBoards(supabase),
+    supabase.from("courses").select("id, name").eq("user_id", user.id).order("created_at", { ascending: false }),
+  ]);
   const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
   const metaName = typeof meta.full_name === "string" ? meta.full_name : typeof meta.name === "string" ? meta.name : "";
   const metaCollege = typeof meta.institution === "string" ? meta.institution.slice(0, 80) : "";
@@ -91,9 +96,16 @@ export default async function SettingsPage() {
                 cardClass={styles.card}
                 titleClass={styles.cardTitle}
               />
-              <StreakShareCard
+              <LeaderboardCard
+                boards={boards}
+                hasCollege={!!social.profile.college}
+                cardClass={styles.card}
+                titleClass={styles.cardTitle}
+              />
+              <ShareCard
                 streak={social.streak.current}
                 longest={social.streak.longest}
+                courses={(courseRows ?? []) as { id: string; name: string }[]}
                 cardClass={styles.card}
                 titleClass={styles.cardTitle}
               />

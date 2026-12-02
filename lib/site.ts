@@ -25,4 +25,5 @@ export const PRIVATE_PATHS = [
   "/welcome",
   "/r/",
   "/f/",
+  "/u/",
 ];

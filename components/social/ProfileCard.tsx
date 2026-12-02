@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useEffect, useId, useRef, useState } from "react";
-import { AtSign } from "lucide-react";
+import Link from "next/link";
+import { AtSign, ExternalLink } from "lucide-react";
 import { saveProfile, suggestColleges, type ActionResult } from "@/lib/actions/social";
 import { track } from "@/lib/analytics/track";
 import type { MyProfile } from "@/lib/social/load";
@@ -128,6 +129,12 @@ export function ProfileCard({
           <button className={styles.btn} type="submit" disabled={pending}>
             {pending ? "Saving…" : "Save profile"}
           </button>
+          {profile.username && (
+            <Link className={styles.ghost} href={`/u/${profile.username}`}>
+              <ExternalLink size={15} />
+              View profile
+            </Link>
+          )}
           {state.message && (
             <span className={state.ok ? styles.ok : styles.err} role="status">
               {state.message}

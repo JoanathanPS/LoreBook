@@ -59,3 +59,76 @@ export function suggestUsername(name: string | null, email: string | null): stri
     .slice(0, 16);
   return base.length >= 3 ? base : "";
 }
+
+export interface BoardRow {
+  rank: number;
+  user_id: string;
+  username: string;
+  display_name: string | null;
+  college: string | null;
+  karma: number;
+  current_streak: number | null;
+  is_me: boolean;
+}
+
+export interface CollegeRow {
+  rank: number;
+  college: string;
+  members: number;
+  karma: number;
+  invites: number;
+  is_mine: boolean;
+}
+
+export interface Boards {
+  friends: BoardRow[];
+  college: BoardRow[];
+  colleges: CollegeRow[];
+}
+
+/** The three leaderboards. Missing migration 0040 -> empty lists. */
+export async function loadBoards(supabase: SupabaseClient): Promise<Boards> {
+  const [f, c, cc] = await Promise.all([
+    supabase.rpc("leaderboard", { p_scope: "friends" }),
+    supabase.rpc("leaderboard", { p_scope: "college" }),
+    supabase.rpc("college_leaderboard"),
+  ]);
+  return {
+    friends: (f.data ?? []) as BoardRow[],
+    college: (c.data ?? []) as BoardRow[],
+    colleges: (cc.data ?? []) as CollegeRow[],
+  };
+}
+
+export interface Wrapped {
+  active_days: number;
+  questions_asked: number;
+  quizzes: number;
+  quiz_avg: number | null;
+  uploads: number;
+  answers_graded: number;
+  live_games: number;
+  flashcards: number;
+  top_course: string | null;
+  longest_streak: number;
+  karma: number;
+  friends: number;
+}
+
+/** Indian university semesters: Jan–Jun and Jul–Dec. */
+export function currentSemester(now = new Date()): { from: Date; to: Date; label: string } {
+  const y = now.getFullYear();
+  const odd = now.getMonth() >= 6;
+  const from = new Date(Date.UTC(y, odd ? 6 : 0, 1));
+  const to = new Date(Date.UTC(odd ? y + 1 : y, odd ? 0 : 6, 1));
+  return { from, to, label: odd ? `Jul–Dec ${y}` : `Jan–Jun ${y}` };
+}
+
+export async function loadWrapped(supabase: SupabaseClient, from: Date, to: Date): Promise<Wrapped | null> {
+  const { data, error } = await supabase.rpc("my_wrapped", {
+    p_from: from.toISOString(),
+    p_to: to.toISOString(),
+  });
+  if (error || !data) return null;
+  return data as Wrapped;
+}

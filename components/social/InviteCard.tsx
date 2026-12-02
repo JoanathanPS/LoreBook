@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Award, Download, Flame, Gift } from "lucide-react";
-import { track } from "@/lib/analytics/track";
+import Link from "next/link";
+import { Award, Flame, Gift, Sparkles } from "lucide-react";
 import { CopyLink } from "./CopyLink";
+import { ShareImageButton } from "./ShareImageButton";
 import styles from "./social.module.css";
 
 const BADGE_NAMES: Record<string, string> = {
@@ -70,57 +71,27 @@ export function InviteCard({
   );
 }
 
-/** Builds the streak story image and hands it to the phone's share sheet (or downloads it). */
-export function StreakShareCard({
+/** Story images: streak, a course forecast, and Study Wrapped. */
+export function ShareCard({
   streak,
   longest,
+  courses,
   cardClass,
   titleClass,
 }: {
   streak: number;
   longest: number;
+  courses: { id: string; name: string }[];
   cardClass: string;
   titleClass: string;
 }) {
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-
-  async function share() {
-    setBusy(true);
-    setErr(null);
-    try {
-      const res = await fetch("/api/share/streak", { cache: "no-store" });
-      if (!res.ok) throw new Error();
-      const blob = await res.blob();
-      const file = new File([blob], `lorebook-streak-${streak}.png`, { type: "image/png" });
-      if (navigator.canShare?.({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title: "My LoreBook streak" });
-          track("share_card_shared", { card: "streak", via: "share", streak });
-        } catch {
-          // Cancelled.
-        }
-      } else {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = file.name;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 2000);
-        track("share_card_shared", { card: "streak", via: "download", streak });
-      }
-    } catch {
-      setErr("Couldn't make the image. Try again.");
-    } finally {
-      setBusy(false);
-    }
-  }
+  const [courseId, setCourseId] = useState(courses[0]?.id ?? "");
 
   return (
     <section className={cardClass} id="share">
       <div className={titleClass}>
         <Flame size={18} className="text-primary" />
-        <span>Share your streak</span>
+        <span>Share to your story</span>
       </div>
       <div className={styles.stats}>
         <div className={styles.stat}>
@@ -132,13 +103,45 @@ export function StreakShareCard({
           <span className={styles.hint}>longest</span>
         </div>
       </div>
-      <p className={styles.desc}>A story-sized image (1080×1920) for Instagram or WhatsApp status.</p>
-      <div className={styles.actions}>
-        <button type="button" className={styles.btn} onClick={share} disabled={busy}>
-          <Download size={16} />
-          {busy ? "Making image…" : "Get story image"}
-        </button>
-        {err && <span className={styles.err}>{err}</span>}
+      <p className={styles.desc}>Story-sized images (1080×1920) for Instagram or WhatsApp status.</p>
+      <div className={styles.section}>
+        <span className={styles.sectionLabel}>Streak</span>
+        <ShareImageButton src="/api/share/streak" filename={`lorebook-streak-${streak}.png`} card="streak" />
+      </div>
+      {courses.length > 0 && (
+        <div className={styles.section}>
+          <span className={styles.sectionLabel}>Exam forecast</span>
+          <div className={styles.actions}>
+            <select
+              className={styles.select}
+              style={{ width: "auto", maxWidth: "100%" }}
+              value={courseId}
+              onChange={(e) => setCourseId(e.target.value)}
+              aria-label="Course"
+            >
+              {courses.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <ShareImageButton
+              src={`/api/share/forecast/${courseId}`}
+              filename="lorebook-forecast.png"
+              card="forecast"
+              label="Forecast image"
+            />
+          </div>
+        </div>
+      )}
+      <div className={styles.section}>
+        <span className={styles.sectionLabel}>Study Wrapped</span>
+        <div className={styles.actions}>
+          <Link className={styles.ghost} href="/settings/wrapped">
+            <Sparkles size={15} />
+            Your semester in LoreBook
+          </Link>
+        </div>
       </div>
     </section>
   );

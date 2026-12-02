@@ -8,6 +8,7 @@ import { InlineMath } from "@/components/study/SimpleMarkdown";
 import { AnswerShape, ANSWER_LETTERS } from "./AnswerShape";
 import { BrandMark } from "./BrandMark";
 import { SaveScore } from "./SaveScore";
+import { PodiumShare } from "@/components/social/PodiumShare";
 import { citationLabel, type PlayerState, type SelfAnswerResult } from "@/lib/live/types";
 import styles from "./play.module.css";
 
@@ -190,6 +191,7 @@ export function PlayerGame({ gameId }: { gameId: string }) {
               ))}
             </ol>
           )}
+          {game.status === "finished" && <PodiumShare gameId={gameId} />}
           <SaveScore />
         </div>
       </main>
