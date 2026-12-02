@@ -17,7 +17,7 @@ export const PRIVATE_PATHS = [
   "/map",
   "/course",
   "/forecast",
-  "/battle",
+  "/live",
   "/join",
   "/settings",
   "/plan",

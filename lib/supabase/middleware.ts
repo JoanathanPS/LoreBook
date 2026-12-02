@@ -11,7 +11,7 @@ const PROTECTED_PREFIXES = [
   "/map",
   "/course",
   "/forecast",
-  "/battle",
+  "/live",
   "/join",
   "/settings",
   "/plan",
@@ -72,6 +72,14 @@ export async function updateSession(request: NextRequest) {
   // keys, so most navigations skip the Auth server round trip getUser needs.
   const { data } = await supabase.auth.getClaims();
   const user = data?.claims?.sub ? data.claims : null;
+
+  // Live quiz guests are anonymous Supabase users: they may play, nothing else.
+  if (user?.is_anonymous === true && (isProtected || pathname.startsWith("/api/"))) {
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json({ error: "Sign up to use this." }, { status: 403 });
+    }
+    return NextResponse.redirect(new URL("/play", request.url));
+  }
 
   if (!user && isProtected) {
     const redirectUrl = new URL("/login", request.url);

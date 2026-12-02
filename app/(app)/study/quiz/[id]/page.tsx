@@ -34,7 +34,6 @@ export default async function QuizPage({
     <>
       <QuizRunner
         quizId={artifact.id}
-        courseId={artifact.course_id}
         title={artifact.title}
         status={artifact.status}
         errorMessage={artifact.error_message}

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { CalendarCheck, FileText, MessageSquare, Network, Swords } from "lucide-react";
+import { CalendarCheck, FileText, MessageSquare, Network, Radio } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
 import { loadCourseContributors } from "@/lib/collab/contributors";
@@ -106,8 +106,8 @@ export default async function CourseHubPage({ params }: { params: Promise<{ id: 
           <Link href="/plan" className={styles.tool}>
             <CalendarCheck size={15} /> Timetable
           </Link>
-          <Link href="/battle" className={styles.tool}>
-            <Swords size={15} /> Quiz battle
+          <Link href={`/live/new?course=${course.id}`} className={styles.tool}>
+            <Radio size={15} /> Live quiz
           </Link>
           {isOwner && <InviteButton courseId={course.id} />}
         </nav>

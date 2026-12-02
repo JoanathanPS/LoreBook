@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Swords } from "lucide-react";
+import { Radio } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { playCorrect, playIncorrect } from "@/lib/audio/sounds";
@@ -20,14 +20,12 @@ interface AttemptResult {
 
 export function QuizRunner({
   quizId,
-  courseId,
   title,
   status,
   errorMessage,
   questions,
 }: {
   quizId: string;
-  courseId: string;
   title: string;
   status: string;
   errorMessage: string | null;
@@ -49,18 +47,18 @@ export function QuizRunner({
     setStartingBattle(true);
     setBattleError(null);
     try {
-      const res = await fetch("/api/battle", {
+      const res = await fetch("/api/live", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ quizId, courseId }),
+        body: JSON.stringify({ quizId }),
       });
       const json = (await res.json().catch(() => null)) as { id?: string; error?: string } | null;
       if (!res.ok || !json?.id) {
-        throw new Error(json?.error ?? `Couldn't start a battle (HTTP ${res.status}).`);
+        throw new Error(json?.error ?? `Couldn't start a live game (HTTP ${res.status}).`);
       }
-      router.push(`/battle/${json.id}`);
+      router.push(`/live/${json.id}/edit`);
     } catch (err) {
-      setBattleError(err instanceof Error ? err.message : "Couldn't start a battle.");
+      setBattleError(err instanceof Error ? err.message : "Couldn't start a live game.");
     } finally {
       setStartingBattle(false);
     }
@@ -110,8 +108,8 @@ export function QuizRunner({
         <h1 className={styles.title}>{title}</h1>
         {status === "ready" && !result && (
           <Button variant="outline" size="sm" disabled={startingBattle} onClick={startBattle}>
-            <Swords size={14} />
-            {startingBattle ? "Starting…" : "Battle a friend"}
+            <Radio size={14} />
+            {startingBattle ? "Starting…" : "Play it live"}
           </Button>
         )}
         {result && (
