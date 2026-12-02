@@ -142,3 +142,46 @@ test("host runs a live game for three players and downloads marks", async ({ pag
   expect(csv).toMatch(/Ada,2,2,100,\d+,1,correct,correct/);
   expect(csv).toMatch(/Linus,0,2,0,0,3,incorrect,no answer/);
 });
+
+test("class list + shuffled answers: only listed names join, scoring follows the text tapped", async ({ page, browser }) => {
+  test.setTimeout(3 * 60_000);
+  await signIn(page);
+  const hostClient = createClient(URL!, ANON!, { auth: { persistSession: false } });
+  await hostClient.auth.signInWithPassword({ email: host.email, password: host.password });
+  const { data: game } = await hostClient.from("live_games").insert({ host_id: host.id, title: "E2E roster" }).select("id").single();
+  await hostClient.rpc("save_live_questions", { p_game_id: game!.id, p_title: "E2E roster", p_questions: QUESTIONS.slice(0, 1) });
+
+  // Editor: class list + shuffle, then open.
+  await page.goto(`/live/${game!.id}/edit`);
+  await page.getByText("My class list").click();
+  await page.getByLabel(/class list \(one name per line\)/i).fill("Aarav Shah\nDiya Nair");
+  await page.getByText(/shuffle answers on each phone/i).click();
+  await page.getByRole("button", { name: /open the lobby/i }).click();
+  await page.waitForURL(/\/host$/);
+  await expect(page.getByText(/class list \(2 names\)/i)).toBeVisible();
+  const pin = ((await page.getByLabel(/^PIN /).getAttribute("aria-label")) ?? "").replace(/\D/g, "");
+
+  // A name not on the list is turned away.
+  const ctx = await browser.newContext();
+  const stranger = await ctx.newPage();
+  await stranger.goto(`/play?pin=${pin}`);
+  await stranger.getByLabel("Nickname").fill("Random Kid");
+  await stranger.getByRole("button", { name: /^join$/i }).click();
+  await expect(stranger.getByText(/not on the class list/i)).toBeVisible({ timeout: 15_000 });
+  const strangerId = await stranger.evaluate(() => {
+    const key = Object.keys(localStorage).find((k) => k.includes("auth-token"));
+    return key ? (JSON.parse(localStorage.getItem(key) ?? "{}").user?.id as string | undefined) : undefined;
+  });
+  if (strangerId) guestIds.push(strangerId);
+  await ctx.close();
+
+  const diya = await joinAs(browser, pin, "diya nair");
+  await expect(diya.getByText("Diya Nair")).toBeVisible();
+
+  // Projector hides the choices; the phone taps the text "4" wherever it landed.
+  await page.getByRole("button", { name: /^start/i }).click();
+  await expect(page.getByText(/answers are on your phones/i)).toBeVisible();
+  await diya.getByRole("button", { name: /\b4$/ }).click();
+  await expect(page.getByRole("button", { name: /next question|podium/i })).toBeVisible({ timeout: 15_000 });
+  await expect(diya.getByText(/^correct$/i)).toBeVisible({ timeout: 15_000 });
+});

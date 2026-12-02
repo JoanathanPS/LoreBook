@@ -188,8 +188,22 @@ ${styleRules(o)}`,
   }));
 }
 
-/** Runs draft jobs MAX_PARALLEL at a time, keeps what succeeds, drops repeats. */
-async function runBatches(jobs: (() => Promise<LiveQuestionDraft[]>)[], count: number): Promise<LiveQuestionDraft[]> {
+type TopUp = (missing: number, avoid: string) => Promise<LiveQuestionDraft[]>;
+
+function avoidList(qs: LiveQuestionDraft[]): string {
+  return `Do not repeat or rephrase any of these questions:\n${qs.map((q) => `- ${q.prompt}`).join("\n")}`;
+}
+
+/**
+ * Runs draft jobs MAX_PARALLEL at a time, keeps what succeeds, drops
+ * repeats. Models sometimes return fewer questions than asked (or a batch
+ * fails); `topUp` then asks for the missing ones, at most twice.
+ */
+async function runBatches(
+  jobs: (() => Promise<LiveQuestionDraft[]>)[],
+  count: number,
+  topUp?: TopUp,
+): Promise<LiveQuestionDraft[]> {
   const results: LiveQuestionDraft[][] = [];
   for (let i = 0; i < jobs.length; i += MAX_PARALLEL) {
     const settled = await Promise.allSettled(jobs.slice(i, i + MAX_PARALLEL).map((j) => j()));
@@ -199,12 +213,21 @@ async function runBatches(jobs: (() => Promise<LiveQuestionDraft[]>)[], count: n
     }
   }
   const seen = new Set<string>();
-  const out = results.flat().filter((q) => {
+  const keep = (q: LiveQuestionDraft) => {
     const key = q.prompt.toLowerCase().replace(/\W+/g, " ").trim();
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
-  });
+  };
+  const out = results.flat().filter(keep);
+  for (let round = 0; topUp && round < 2 && out.length < count; round++) {
+    try {
+      out.push(...(await topUp(Math.min(DRAFT_BATCH, count - out.length), avoidList(out))).filter(keep));
+    } catch (err) {
+      console.error("[live] top-up failed:", err);
+      break;
+    }
+  }
   if (out.length === 0) throw new Error("Couldn't find or draft any questions. Try again in a minute.");
   return out.slice(0, count);
 }
@@ -236,7 +259,8 @@ export async function generateLiveQuestions(
       batches > 1 && !split ? `${topicLine} This is part ${b + 1} of ${batches}: ask about different details than other parts would.` : topicLine;
     return () => draftBatch(contextText(mine), n, focus, o);
   });
-  return runBatches(jobs, o.count);
+  return runBatches(jobs, o.count, (missing, avoid) => draftBatch(contextText(passages), missing, `${topicLine}
+${avoid}`, o));
 }
 
 const topicSchema = z.object({
@@ -252,33 +276,38 @@ const topicSchema = z.object({
     .min(1),
 });
 
+async function topicBatch(topic: string, n: number, extra: string, o: DraftOptions): Promise<LiveQuestionDraft[]> {
+  const { object } = await withRetry(
+    () =>
+      generateObject({
+        model: MODEL,
+        schema: topicSchema,
+        system: `You write accurate multiple-choice questions for a fast classroom quiz game. Write exactly ${n} questions on the topic the teacher gives. Only use facts you are sure of.${extra ? `
+${extra}` : ""}
+${styleRules(o)}`,
+        prompt: topic,
+      }),
+    { label: "Groq (live quiz topic)" },
+  );
+  return object.questions.slice(0, n).map((q) => ({
+    prompt: q.prompt.trim(),
+    choices: q.choices.map((c) => c.trim()),
+    correct: q.correctIndex,
+    explanation: q.explanation.trim(),
+    citation: null,
+    time_limit: o.timeLimit,
+  }));
+}
+
 /** Drafts questions on any topic the teacher types, no sources needed. */
 export async function generateFromTopic(topic: string, o: DraftOptions): Promise<LiveQuestionDraft[]> {
   const batches = Math.ceil(o.count / DRAFT_BATCH);
-  const jobs = Array.from({ length: batches }, (_, b) => async () => {
+  const jobs = Array.from({ length: batches }, (_, b) => () => {
     const n = Math.min(DRAFT_BATCH, o.count - b * DRAFT_BATCH);
-    const part = batches > 1 ? ` This is part ${b + 1} of ${batches}: cover different sub-topics than other parts would.` : "";
-    const { object } = await withRetry(
-      () =>
-        generateObject({
-          model: MODEL,
-          schema: topicSchema,
-          system: `You write accurate multiple-choice questions for a fast classroom quiz game. Write ${n} questions on the topic the teacher gives. Only use facts you are sure of; skip anything uncertain.${part}
-${styleRules(o)}`,
-          prompt: topic,
-        }),
-      { label: "Groq (live quiz topic)" },
-    );
-    return object.questions.slice(0, n).map((q) => ({
-      prompt: q.prompt.trim(),
-      choices: q.choices.map((c) => c.trim()),
-      correct: q.correctIndex,
-      explanation: q.explanation.trim(),
-      citation: null,
-      time_limit: o.timeLimit,
-    }));
+    const part = batches > 1 ? `This is part ${b + 1} of ${batches}: cover different sub-topics than other parts would.` : "";
+    return topicBatch(topic, n, part, o);
   });
-  return runBatches(jobs, o.count);
+  return runBatches(jobs, o.count, (missing, avoid) => topicBatch(topic, missing, avoid, o));
 }
 
 /** Smaller, faster model for reading imported files: it extracts, it doesn't invent. */
@@ -327,6 +356,7 @@ export async function parseImportedQuestions(text: string, timeLimit: number): P
           system: `The text below was pasted or uploaded by a teacher. It may be a CSV or spreadsheet export from another quiz app, a worksheet, or a plain list. Find every quiz question in it and return it as multiple choice.
 
 - Keep each question's wording. Ignore headers, instructions, scores and other non-question rows.
+- prompt is the question only: no number in front ("4." or "Q4)") and no choices written after it.
 - If choices are given, keep them (2 to 4). If there are more than 4, keep the correct one and the 3 best others.
 - If no choices are given, write the correct answer plus 3 plausible wrong ones.
 - If the correct answer is marked (a column, an asterisk, "Ans:", bold, a letter), use it and set answerGiven true. Otherwise work it out yourself and set answerGiven false.
@@ -340,7 +370,7 @@ export async function parseImportedQuestions(text: string, timeLimit: number): P
     return object.questions
       .filter((q) => q.prompt.trim() && q.choices.length >= 2 && q.correctIndex < q.choices.length)
       .map((q) => ({
-        prompt: q.prompt.trim().slice(0, 1000),
+        prompt: q.prompt.replace(/^\s*(?:Q(?:uestion)?\s*)?\d+\s*[.):-]\s*/i, "").trim().slice(0, 1000),
         choices: q.choices.map((c) => c.trim().slice(0, 300)),
         correct: q.correctIndex,
         explanation: q.explanation.trim(),
