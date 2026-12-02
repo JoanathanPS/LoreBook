@@ -34,6 +34,7 @@ export function LineMap({
   courseName,
   stations: initial,
   readyDocs,
+  syllabus = null,
   forecast,
   memory = {},
   demo = false,
@@ -42,6 +43,8 @@ export function LineMap({
   courseName: string;
   stations: Station[];
   readyDocs: number;
+  /** The linked university syllabus ("CS3491"), so the map can be drawn before any source is added. */
+  syllabus?: string | null;
   /** How likely each station is on the exam, and what to study first. */
   forecast?: Forecast;
   /** Memory decay per station (spaced-repetition forgetting curve). */
@@ -118,7 +121,7 @@ export function LineMap({
 
       {stations.length === 0 ? (
         <section className={styles.empty}>
-          {readyDocs === 0 ? (
+          {readyDocs === 0 && !syllabus ? (
             <>
               <h2>No sources yet</h2>
               <p>Add slides, notes or a recording to this course, then draw its line.</p>
@@ -131,10 +134,20 @@ export function LineMap({
           ) : (
             <>
               <h2>Draw the line</h2>
-              <p>
-                LoreBook reads your {readyDocs} {readyDocs === 1 ? "source" : "sources"}, picks out the main topics in the order
-                to learn them, and links each one to the pages that teach it. Takes about 20 seconds.
-              </p>
+              {syllabus ? (
+                <p>
+                  Each unit of the {syllabus} syllabus becomes a station, its topics the stops
+                  {readyDocs > 0
+                    ? `, linked to the pages in your ${readyDocs} ${readyDocs === 1 ? "source" : "sources"} that teach them`
+                    : ". Add notes later and each station links to the pages that teach it"}
+                  .
+                </p>
+              ) : (
+                <p>
+                  LoreBook reads your {readyDocs} {readyDocs === 1 ? "source" : "sources"}, picks out the main topics in the
+                  order to learn them, and links each one to the pages that teach it. Takes about 20 seconds.
+                </p>
+              )}
               <button type="button" className={styles.primary} onClick={build}>
                 Draw the line map
               </button>

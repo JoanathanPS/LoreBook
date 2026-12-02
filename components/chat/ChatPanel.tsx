@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { artifactHref } from "@/lib/study/artifact-links";
 import { SimpleMarkdown } from "@/components/study/SimpleMarkdown";
+import { GENERAL_KNOWLEDGE_LABEL } from "@/lib/chat/general";
 import { MediaPlayer } from "@/components/document/MediaPlayer";
 import { SlideViewer, type SlideChunk } from "@/components/document/SlideViewer";
 import { DocumentReader } from "@/components/document/DocumentReader";
@@ -580,7 +581,7 @@ export function ChatPanel({
               </button>
               {sourcesOpen && (
                 <div className={styles.sourcesMenu} role="dialog" aria-label="Course sources">
-                  <p className={styles.sourcesNote}>Answers in this chat come only from these.</p>
+                  <p className={styles.sourcesNote}>Answers cite these. Anything beyond them is labelled general knowledge.</p>
                   <ul>
                     {documents.map((doc) => (
                       <li key={doc.id}>
@@ -618,7 +619,7 @@ export function ChatPanel({
               <p className={styles.welcomeSub}>
                 {readyDocs.length > 0
                   ? `Answers come from your ${readyDocs.length} ${readyDocs.length === 1 ? "source" : "sources"}, with the page each claim came from.`
-                  : "Add a PDF, slides or a lecture recording to this course first, and answers will cite it page by page."}
+                  : "No notes yet, so answers come from general knowledge and say so. Add a PDF, slides or a recording and they'll cite it page by page."}
               </p>
               {composer}
               {pickUp.length > 0 && (
@@ -696,7 +697,12 @@ export function ChatPanel({
                     </li>
                   );
                 }
-                const sources = (message.metadata as { sources?: ChatSource[] } | undefined)?.sources ?? [];
+                const meta = message.metadata as { sources?: ChatSource[]; general?: boolean } | undefined;
+                const sources = meta?.sources ?? [];
+                // Answers mark what goes beyond the notes; show that as a label, not as text.
+                const gkAt = text.indexOf(GENERAL_KNOWLEDGE_LABEL);
+                const notesPart = gkAt >= 0 ? text.slice(0, gkAt).trim() : text;
+                const generalPart = gkAt >= 0 ? text.slice(gkAt + GENERAL_KNOWLEDGE_LABEL.length).trim() : "";
                 const byIndex = new Map(sources.map((s) => [s.index, s]));
                 const cited = new Set([...text.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])));
                 const used = sources.filter((s) => cited.has(s.index));
@@ -706,8 +712,9 @@ export function ChatPanel({
                     <span className={styles.station} data-live={streamingThis} aria-hidden />
                     <div className={styles.botBody}>
                       <div className={styles.answer}>
+                        {meta?.general && <p className={styles.generalLabel}>From general knowledge, not your notes</p>}
                         <SimpleMarkdown
-                          text={text}
+                          text={meta?.general ? text : notesPart}
                           renderCitation={(n) => {
                             const s = byIndex.get(n);
                             if (!s) return `[${n}]`;
@@ -731,6 +738,12 @@ export function ChatPanel({
                             );
                           }}
                         />
+                        {generalPart && (
+                          <>
+                            <p className={styles.generalLabel}>From general knowledge, not your notes</p>
+                            <SimpleMarkdown text={generalPart} />
+                          </>
+                        )}
                       </div>
 
                       {used.length > 0 && !streamingThis && (

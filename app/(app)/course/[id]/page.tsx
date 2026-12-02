@@ -11,6 +11,9 @@ import { LiveDocumentStatus } from "@/components/library/LiveDocumentStatus";
 import { UploadDropzone } from "@/components/library/UploadDropzone";
 import { ContributorBadge } from "@/components/library/ContributorBadge";
 import { PastPaperChip } from "@/components/library/PastPaperChip";
+import { SyllabusCard } from "@/components/syllabus/SyllabusCard";
+import { SyllabusLinker } from "@/components/syllabus/SyllabusLinker";
+import { getTemplate } from "@/lib/syllabus/templates";
 import { InviteButton } from "@/components/collab/InviteButton";
 import { DeleteCourseButton } from "@/components/library/DeleteCourseButton";
 import { CourseTitle } from "@/components/library/CourseTitle";
@@ -35,6 +38,7 @@ interface CourseRow {
   id: string;
   name: string;
   user_id: string;
+  template_id: string | null;
   documents: DocRow[] | null;
 }
 
@@ -62,7 +66,7 @@ export default async function CourseHubPage({ params }: { params: Promise<{ id: 
     supabase
       .from("courses")
       .select(
-        "id, name, user_id, documents(id, title, type, status, stage, progress, processing_started_at, error_message, user_id, created_at, is_exam_paper, document_chunks(count))",
+        "id, name, user_id, template_id, documents(id, title, type, status, stage, progress, processing_started_at, error_message, user_id, created_at, is_exam_paper, document_chunks(count))",
       )
       .eq("id", id)
       .maybeSingle<CourseRow>(),
@@ -77,11 +81,30 @@ export default async function CourseHubPage({ params }: { params: Promise<{ id: 
   if (!course) notFound();
 
   const isOwner = course.user_id === user.id;
+  const template = course.template_id ? await getTemplate(supabase, course.template_id) : null;
   const docs = [...(course.documents ?? [])].sort((a, b) => t(b.created_at) - t(a.created_at));
   const people = contributors.get(course.id) ?? new Map<string, string>();
   const isGroup = !isOwner || people.size > 1;
   const mastery = averageMasteryByCourse(masteryRows).get(course.id) ?? null;
   const ready = docs.filter((d) => d.status === "ready").length;
+  const syllabusSection = (
+        <section className={styles.section} aria-labelledby="syllabus">
+          <div className={styles.sectionHead}>
+            <h2 id="syllabus">Syllabus</h2>
+            {template && (
+              <span className={styles.count}>
+                {template.units.length} {template.units.length === 1 ? "unit" : "units"}
+              </span>
+            )}
+          </div>
+          {template ? (
+            <SyllabusCard template={template} courseId={course.id} canEdit={isOwner} />
+          ) : (
+            <SyllabusLinker courseId={course.id} suggestion={course.name} />
+          )}
+        </section>
+  );
+
   const sources = docs.filter((d) => !d.is_exam_paper);
   const papers = docs.filter((d) => d.is_exam_paper);
 
@@ -157,6 +180,8 @@ export default async function CourseHubPage({ params }: { params: Promise<{ id: 
         </nav>
       </header>
 
+      {template && syllabusSection}
+
       <DocumentLiveProvider userId={user.id}>
         <section className={styles.section} aria-labelledby="sources">
           <div className={styles.sectionHead}>
@@ -186,6 +211,8 @@ export default async function CourseHubPage({ params }: { params: Promise<{ id: 
           {papers.length > 0 && docList(papers)}
         </section>
       </DocumentLiveProvider>
+
+      {!template && isOwner && syllabusSection}
 
 
       {people.size > 1 && (

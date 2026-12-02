@@ -3,6 +3,8 @@ import { convertToModelMessages, generateText, streamText, type UIMessage } from
 import { createClient } from "@/lib/supabase/server";
 import { embedQuery } from "@/lib/ai/embeddings";
 import { enforceQuota } from "@/lib/quota";
+import { getCourseTemplate, syllabusOutline } from "@/lib/syllabus/templates";
+import { GENERAL_KNOWLEDGE_LABEL } from "@/lib/chat/general";
 
 export const maxDuration = 60;
 
@@ -148,10 +150,15 @@ export async function POST(request: Request) {
           })
       : Promise.resolve(null);
 
-  const [matches, modelMessages] = await Promise.all([
+  const [matches, modelMessages, template] = await Promise.all([
     retrieval,
     convertToModelMessages(messages.slice(-MAX_HISTORY_MESSAGES)),
+    getCourseTemplate(supabase, courseId).catch(() => null),
   ]);
+  const syllabus = template ? `
+
+The course syllabus (what the exam covers):
+${syllabusOutline(template)}` : "";
 
   let contextBlock = "No relevant material was found for this question.";
   let sources: ChatSource[] = [];
@@ -186,6 +193,9 @@ export async function POST(request: Request) {
   const mathRule =
     'For any math — formulas, equations, single variables/symbols like "θ" or "x_i" — wrap it in LaTeX delimiters: \\( ... \\) for inline math, \\[ ... \\] for a standalone equation on its own line. Never write bare LaTeX commands (e.g. \\bigl, \\frac, subscripts) outside these delimiters.';
 
+  // No notes matched: the whole answer is general knowledge, labelled as such.
+  const generalOnly = !isGreeting && !tutorMode && !matches?.length;
+
   const system = isGreeting
     ? `You are LoreBook's study assistant. Greet the student warmly and ask how you can help with their studies. Do not add any citation numbers.`
     : tutorMode
@@ -202,15 +212,19 @@ Cite the excerpt numbers in brackets ONLY when drawing on specific material, e.g
 ${mathRule}
 
 Course material excerpts:
-${contextBlock}`
-      : `You are LoreBook's study assistant. Answer the student's question using ONLY the course material excerpts below — if the excerpts don't cover it, say so plainly instead of guessing.
+${contextBlock}${syllabus}`
+      : !matches?.length
+        ? `You are LoreBook's study assistant. This course has no notes covering the question yet, so answer from general knowledge, at the depth an Indian university exam expects${template ? ` for ${template.code} ${template.title}` : ""}. Be accurate and say when something varies by textbook. Do not use bracketed citation numbers: there are no sources to cite. Keep it exam-ready: a direct answer first, then the key points.
+
+${mathRule}${syllabus}`
+        : `You are LoreBook's study assistant. Answer the student's question using the course material excerpts below. If the excerpts don't fully cover it, answer what they do cover with citations, then add the rest from general knowledge in a separate paragraph that starts with exactly "${GENERAL_KNOWLEDGE_LABEL}" on its own line. Never put citation numbers in that paragraph.
 
 Cite sources inline using the bracketed numbers from the excerpts ONLY when directly referencing that excerpt, e.g. "Entropy always increases in irreversible processes [1]." Do not invent or include citations for general statements.
 
 ${mathRule}
 
 Course material excerpts:
-${contextBlock}`;
+${contextBlock}${syllabus}`;
 
   const result = streamText({
     model: groq("openai/gpt-oss-120b"),
@@ -231,7 +245,7 @@ ${contextBlock}`;
           thread_id: threadId,
           role: "assistant",
           content: text,
-          metadata: { sources: usedSources },
+          metadata: { sources: usedSources, general: generalOnly },
         });
         if (error) console.error("[chat] failed to save assistant message:", error.message);
         if (newThread) await nameThread(supabase, threadId, queryText, text);
@@ -240,7 +254,7 @@ ${contextBlock}`;
   });
 
   return result.toUIMessageStreamResponse({
-    messageMetadata: ({ part }) => (part.type === "finish" ? { sources } : undefined),
+    messageMetadata: ({ part }) => (part.type === "finish" ? { sources, general: generalOnly } : undefined),
   });
 }
 

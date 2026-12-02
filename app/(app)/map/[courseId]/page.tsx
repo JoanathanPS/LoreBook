@@ -13,7 +13,11 @@ export default async function LineMapPage({ params }: { params: Promise<{ course
   if (!user) redirect("/login");
 
   const [{ data: course }, stations, { data: docs }] = await Promise.all([
-    supabase.from("courses").select("id, name").eq("id", courseId).maybeSingle(),
+    supabase
+      .from("courses")
+      .select("id, name, course_templates(code)")
+      .eq("id", courseId)
+      .maybeSingle<{ id: string; name: string; course_templates: { code: string } | null }>(),
     loadLineMap(supabase, courseId, user.id),
     supabase.from("documents").select("id, is_exam_paper").eq("course_id", courseId).eq("status", "ready"),
   ]);
@@ -30,6 +34,7 @@ export default async function LineMapPage({ params }: { params: Promise<{ course
       courseName={course.name}
       stations={stations}
       readyDocs={ready.length}
+      syllabus={course.course_templates?.code ?? null}
       forecast={forecast}
       memory={memory}
     />

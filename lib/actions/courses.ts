@@ -15,7 +15,19 @@ export async function createCourse(formData: FormData) {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data } = await supabase.from("courses").insert({ user_id: user.id, name }).select("id").single();
+  // A picked syllabus template; RLS only returns approved ones or the user's own drafts.
+  const templateId = String(formData.get("template_id") ?? "");
+  let template_id: string | null = null;
+  if (templateId) {
+    const { data: t } = await supabase.from("course_templates").select("id").eq("id", templateId).maybeSingle();
+    template_id = t?.id ?? null;
+  }
+
+  const { data } = await supabase
+    .from("courses")
+    .insert({ user_id: user.id, name: name.slice(0, 160), ...(template_id ? { template_id } : {}) })
+    .select("id")
+    .single();
   revalidatePath("/library");
   // Straight to the new course's hub, where its first upload goes.
   if (data?.id) redirect(`/course/${data.id}`);

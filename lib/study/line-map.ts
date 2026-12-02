@@ -4,6 +4,8 @@ import { generateObject } from "ai";
 import { z } from "zod";
 import { withRetry } from "@/lib/ai/retry";
 import { embedQuery } from "@/lib/ai/embeddings";
+import { getTemplate } from "@/lib/syllabus/templates";
+import type { CourseTemplate } from "@/lib/syllabus/types";
 
 /**
  * The Line map: a course drawn as a transit line. Stations are the main
@@ -130,11 +132,20 @@ async function sampleCourse(supabase: SupabaseClient, courseId: string) {
 
 /** Builds (or rebuilds) the course's line map. One AI call plus one embedding per station. */
 export async function buildLineMap(supabase: SupabaseClient, courseId: string, userId: string): Promise<void> {
-  const { data: course } = await supabase.from("courses").select("id, name").eq("id", courseId).single();
+  const { data: course } = await supabase
+    .from("courses")
+    .select("id, name, template_id")
+    .eq("id", courseId)
+    .single<{ id: string; name: string; template_id: string | null }>();
   if (!course) throw new Error("Course not found");
 
   const { chunks, titles, examIds } = await sampleCourse(supabase, courseId);
-  if (chunks.length === 0) throw new Error("Add at least one source to this course first.");
+  const template = course.template_id ? await getTemplate(supabase, course.template_id) : null;
+  if (template?.units.length) {
+    const stations = await stationsFromSyllabus(template);
+    return saveStations(supabase, courseId, userId, stations, examIds);
+  }
+  if (chunks.length === 0) throw new Error("Add at least one source to this course first, or pick its syllabus.");
 
   const excerpts = chunks
     .map((c) => `[${titles.get(c.document_id) ?? "source"}${c.page_ref ? `, p. ${c.page_ref}` : ""}]\n${c.content.slice(0, CHUNK_CHARS)}`)
@@ -151,10 +162,64 @@ export async function buildLineMap(supabase: SupabaseClient, courseId: string, u
       }),
     { label: `Line map (${course.name})` },
   );
+  return saveStations(supabase, courseId, userId, object.stations, examIds);
+}
 
+type DraftStation = z.infer<typeof mapSchema>["stations"][number];
+
+/**
+ * A syllabus template gives the stations outright: one per unit, its topics
+ * as stops, weighted by teaching hours. One small model call adds
+ * exam-style questions; if it fails the map is still drawn without them.
+ */
+async function stationsFromSyllabus(t: CourseTemplate): Promise<DraftStation[]> {
+  const hours = t.units.map((u) => u.hours ?? 0);
+  const lo = Math.min(...hours);
+  const hi = Math.max(...hours);
+  const weight = (h: number | null) => (hi > lo && h != null ? Math.round(2 + (3 * (h - lo)) / (hi - lo)) : 3);
+
+  let questions: string[][] = [];
+  try {
+    const { object } = await withRetry(
+      () =>
+        generateObject({
+          model: MODEL,
+          schema: z.object({ units: z.array(z.object({ questions: z.array(z.string().max(160)) })) }),
+          system:
+            "You write university exam questions in the style of Indian university papers (2-mark definitions and 13-mark explain/derive/compare questions). Plain words, no LaTeX.",
+          prompt: `Course: ${t.code} ${t.title}\nFor each unit below, in order, give 2 likely exam questions.\n\n${t.units
+            .map((u) => `Unit ${u.no}: ${u.title}: ${u.topics.join("; ").slice(0, 600)}`)
+            .join("\n")}`,
+        }),
+      { label: `Line map questions (${t.code})` },
+    );
+    questions = object.units.map((u) => u.questions);
+  } catch (err) {
+    console.warn("[line-map] syllabus questions failed (map drawn without them):", err);
+  }
+
+  return t.units.map((u, i) => ({
+    name: u.title.slice(0, 48),
+    description: `Unit ${u.no}${u.hours ? `, ${u.hours} hours` : ""}: ${u.topics.slice(0, 4).join(", ")}`.slice(0, 220),
+    examWeight: weight(u.hours),
+    subtopics: u.topics.slice(0, 6).map((topic) => ({ name: topic.slice(0, 48), brief: topic.slice(0, 140) })),
+    keyQuestions: (questions[i] ?? []).slice(0, 3),
+  }));
+}
+
+async function saveStations(
+  supabase: SupabaseClient,
+  courseId: string,
+  userId: string,
+  stations: DraftStation[],
+  examIds: Set<string>,
+): Promise<void> {
   // Evidence: where each station shows up in the sources, by vector search.
+  // A syllabus-only course has no sources yet, so evidence stays empty.
+  const hasSources = (await supabase.from("documents").select("id", { count: "exact", head: true }).eq("course_id", courseId).eq("status", "ready")).count;
   const evidenceByIndex = await Promise.all(
-    object.stations.map(async (s) => {
+    stations.map(async (s) => {
+      if (!hasSources) return [] as Evidence[];
       try {
         const embedding = await embedQuery(`${s.name}: ${s.description}`);
         const { data } = await supabase.rpc("match_document_chunks", {
@@ -193,7 +258,7 @@ export async function buildLineMap(supabase: SupabaseClient, courseId: string, u
 
   // Upsert by name keeps ids (and the student's mastery) for topics that survive a rebuild.
   const keepIds: string[] = [];
-  for (const [i, s] of object.stations.entries()) {
+  for (const [i, s] of stations.entries()) {
     const evidence = evidenceByIndex[i];
     const { data: station, error } = await supabase
       .from("concepts")

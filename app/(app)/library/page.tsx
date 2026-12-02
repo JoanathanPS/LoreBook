@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ChevronRight, Plus, Users } from "lucide-react";
+import { ChevronRight, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
-import { createCourse } from "@/lib/actions/courses";
+import { NewCourseForm } from "@/components/syllabus/NewCourseForm";
 import { loadCourseContributors } from "@/lib/collab/contributors";
 import { averageMasteryByCourse, type CourseMasteryRow } from "@/lib/study/course-mastery";
 import { courseLineVar } from "@/lib/course-color";
@@ -81,12 +81,7 @@ export default async function LibraryPage() {
           <h1 className={styles.title}>The Depot</h1>
           <p className={styles.sub}>Every course you&rsquo;re riding, and its sources. Drop files anywhere on this page to add them.</p>
         </div>
-        <form action={createCourse} className={styles.newCourse}>
-          <input name="name" placeholder="New course name" aria-label="New course name" required className={styles.input} />
-          <button type="submit" className={styles.primary}>
-            <Plus size={16} /> New course
-          </button>
-        </form>
+        <NewCourseForm formClass={styles.newCourse} inputClass={styles.input} buttonClass={styles.primary} />
       </header>
 
       {error ? (
