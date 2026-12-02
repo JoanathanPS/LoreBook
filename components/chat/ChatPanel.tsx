@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import {
+  AudioLines,
   AlertCircle,
   ArrowUp,
   Check,
@@ -485,6 +486,14 @@ export function ChatPanel({
           <GraduationCap size={15} />
           Tutor
         </button>
+        <Link
+          href={`/voice?course=${courseId}`}
+          className={styles.modeChip}
+          title="Talk to your tutor out loud about this course"
+        >
+          <AudioLines size={15} />
+          Talk
+        </Link>
         <div className={styles.makeWrap} data-dir={messages.length === 0 ? "down" : "up"}>
           <button
             type="button"

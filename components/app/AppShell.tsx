@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  AudioLines,
   BarChart3,
   CalendarCheck,
   ChevronRight,
@@ -301,6 +302,7 @@ export function AppShell({
             <p className={styles.sectionLabel}>This course</p>
             <ul className={styles.tools}>
               
+              <ToolLink href={`/voice?course=${activeCourse}`} icon={<AudioLines size={16} />} label="Talk it through" active={false} />
               <ToolLink href={`/grade/${activeCourse}`} icon={<PenLine size={16} />} label="Grade an answer" active={isActive(`/grade/${activeCourse}`)} />
               <ToolLink href={`/map/${activeCourse}`} icon={<Network size={16} />} label="Line map" active={isActive(`/map/${activeCourse}`)} />
             </ul>
@@ -311,6 +313,7 @@ export function AppShell({
         <ul className={styles.tools}>
           <ToolLink href="/library" icon={<LibraryBig size={16} />} label="Library" active={isActive("/library")} />
           <ToolLink href="/plan" icon={<CalendarCheck size={16} />} label="Exam plan" active={isActive("/plan")} />
+          <ToolLink href="/voice" icon={<AudioLines size={16} />} label="Voice tutor" active={isActive("/voice")} />
           <ToolLink href="/live" icon={<Radio size={16} />} label="Live quiz" active={isActive("/live")} />
           <ToolLink href="/dashboard" icon={<BarChart3 size={16} />} label="Progress" active={isActive("/dashboard")} />
         </ul>
