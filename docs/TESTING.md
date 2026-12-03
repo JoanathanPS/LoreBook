@@ -65,6 +65,7 @@ College for owner/classmate/senior/teacher: `Lorebook Test Institute of Technolo
 | `rooms` | member gets a LiveKit token; stranger refused | may create default channels |
 | `teacher` | class dashboard roster/results, marks CSV, assign a viva → classmate sees it + privacy panel, re-mark → classmate sees it, stranger 404/403 then joins by code | removes its assignment, re-mark and the stranger's membership |
 | `voice` | token minted (nobody joins, agent never starts); stranger 404 | deletes its voice session |
+| `video-sources` | Reels message; YouTube link → timestamped transcript, transcript link opens the embed at `start=`; `.mov` cut into audio in the browser; direct mp3 link read by ffmpeg on the server; sign-in page link refused; recorder (fake mic plays `tests/fixtures/lecture.wav`) pause/resume/save | Whisper on ~1.5 min of audio; deletes the sources it adds. The YouTube test needs `SUPADATA_API_KEY` on Vercel: YouTube bot-checks Vercel's IPs |
 
 Regenerate fixtures: `scripts/make-grade-fixture.ts` (handwriting PNG),
 `scripts/make-e2e-fixture.ts` (sample.pdf).
