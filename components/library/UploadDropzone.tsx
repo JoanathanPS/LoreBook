@@ -109,7 +109,9 @@ export function UploadDropzone({
         update({ status: "queued", documentId });
         router.refresh();
       } catch (err) {
-        update({ status: "error", message: err instanceof Error ? err.message : "Something went wrong" });
+        console.error("[upload] audio split failed:", err);
+        const message = err instanceof Error ? err.message : typeof err === "string" ? err : "";
+        update({ status: "error", message: message ? `Couldn't prepare the audio: ${message}` : "Couldn't prepare the audio from this file." });
       }
       return;
     }

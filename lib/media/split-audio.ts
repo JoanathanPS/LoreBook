@@ -38,6 +38,8 @@ export async function splitMediaFile(
     if (log.length < 50_000) log += `${message}\n`;
   });
   await ffmpeg.load({
+    // Served from public/ untouched: bundled, its import(coreURL) breaks.
+    classWorkerURL: new URL("/ffmpeg/worker.js", window.location.origin).toString(),
     coreURL: await toBlobURL(`${CORE_BASE}/ffmpeg-core.js`, "text/javascript"),
     wasmURL: await toBlobURL(`${CORE_BASE}/ffmpeg-core.wasm`, "application/wasm"),
   });
