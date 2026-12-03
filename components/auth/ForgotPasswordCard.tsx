@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { requestPasswordReset, type ResetState } from "@/lib/actions/auth";
+import { Lockup } from "@/components/brand/Logo";
 import styles from "./AuthCard.module.css";
 
 const initial: ResetState = { error: null };
@@ -20,7 +21,7 @@ export function ForgotPasswordCard() {
       <div className={styles.card}>
         <div className={styles.header}>
           <Link href="/" className={styles.brandLogo}>
-            lore<span className={styles.brandDot}>.</span>book
+            <Lockup className={styles.lockup} />
           </Link>
           <span className={styles.subtitle}>Forgot your password? We&rsquo;ll email you a link to set a new one.</span>
         </div>

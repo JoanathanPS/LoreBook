@@ -174,10 +174,13 @@ export function GoogleSignIn({
         };
 
         init();
+        if (cancelled) return;
+        // Dev StrictMode runs this twice; never stack two buttons.
+        buttonRef.current.replaceChildren();
         const width = Math.min(buttonRef.current.offsetWidth || 320, 400);
         gis.renderButton(buttonRef.current, {
           type: "standard",
-          theme: "outline",
+          theme: document.documentElement.classList.contains("dark") ? "filled_black" : "outline",
           size: "large",
           text: mode === "signup" ? "signup_with" : "continue_with",
           shape: "rectangular",
@@ -213,7 +216,8 @@ export function GoogleSignIn({
         transition: "opacity 150ms ease-out",
       }}
     >
-      <div ref={buttonRef} style={{ width: "100%", display: "flex", justifyContent: "center" }} />
+      {/* color-scheme matches Google's iframe, so dark mode doesn't paint a white box around it. */}
+      <div ref={buttonRef} style={{ width: "100%", display: "flex", justifyContent: "center", colorScheme: "light" }} />
     </div>
   );
 }

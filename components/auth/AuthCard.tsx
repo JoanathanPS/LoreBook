@@ -10,6 +10,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { signIn, signUp, type AuthState } from "@/lib/actions/auth";
 import { createClient } from "@/lib/supabase/client";
 import { GoogleSignIn } from "./GoogleSignIn";
+import { AuthShowcase } from "./AuthShowcase";
+import { Lockup } from "@/components/brand/Logo";
 import styles from "./AuthCard.module.css";
 
 
@@ -84,15 +86,17 @@ export function AuthCard({
   }
 
   return (
-    <div className={styles.wrap}>
+    <div className={`${styles.wrap} ${styles.split}`}>
       <Link href="/" className={styles.backLink}>
         ← Back to LoreBook
       </Link>
 
+      <AuthShowcase />
+
       <div className={styles.card}>
         <div className={styles.header}>
           <Link href="/" className={styles.brandLogo}>
-            lore<span className={styles.brandDot}>.</span>book
+            <Lockup className={styles.lockup} />
           </Link>
           <span className={styles.subtitle}>
             Sign in to pick up where you left off, or create an account.

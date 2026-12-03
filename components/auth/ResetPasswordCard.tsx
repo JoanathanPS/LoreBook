@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { setNewPassword, type AuthState } from "@/lib/actions/auth";
 import { PASSWORD_LABELS, passwordScore } from "@/lib/auth/password";
+import { Lockup } from "@/components/brand/Logo";
 import styles from "./AuthCard.module.css";
 
 const initial: AuthState = { error: null };
@@ -24,7 +25,7 @@ export function ResetPasswordCard({ email }: { email: string | null }) {
       <div className={styles.card}>
         <div className={styles.header}>
           <Link href="/" className={styles.brandLogo}>
-            lore<span className={styles.brandDot}>.</span>book
+            <Lockup className={styles.lockup} />
           </Link>
           <span className={styles.subtitle}>
             Set a new password{email ? ` for ${email}` : ""}. You&rsquo;ll go straight to your courses after.

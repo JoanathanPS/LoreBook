@@ -160,3 +160,117 @@
 .forgot:hover {
   color: var(--foreground);
 }
+
+/* Real brand lockup instead of the old "lore.book" text. */
+.lockup {
+  font-size: 2.1rem;
+  margin-bottom: 0.4rem;
+}
+
+/* Sign-in page: showcase on the left, card on the right (desktop only). */
+.showcase {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .split {
+    grid-template-columns: minmax(0, 32rem) 24rem;
+    justify-content: center;
+    align-items: center;
+    column-gap: clamp(3rem, 7vw, 7rem);
+    padding: 3rem;
+  }
+
+  .split > .card {
+    justify-self: end;
+  }
+
+  .showcase {
+    display: grid;
+    gap: 2rem;
+  }
+}
+
+.showcaseTitle {
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 3vw, 2.75rem);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+  text-wrap: balance;
+}
+
+.showcaseTitle em {
+  font-style: italic;
+  color: var(--primary);
+}
+
+.features {
+  display: grid;
+  gap: 1.1rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.feature {
+  display: grid;
+  grid-template-columns: 2.25rem 1fr;
+  gap: 0.85rem;
+  align-items: start;
+  font-size: 0.9375rem;
+  color: var(--foreground);
+}
+
+.featureIcon {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-lg, 0.6rem);
+  display: grid;
+  place-items: center;
+  color: var(--primary);
+  background: color-mix(in oklab, var(--primary) 12%, transparent);
+}
+
+.featureBody {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+
+.sample {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius-xl, 0.9rem);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  display: grid;
+  gap: 0.5rem;
+  max-width: 28rem;
+}
+
+.sampleQ {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.sampleA {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+
+.cite {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  color: var(--primary);
+  background: color-mix(in oklab, var(--primary) 12%, transparent);
+  white-space: nowrap;
+}
