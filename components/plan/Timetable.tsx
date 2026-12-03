@@ -168,7 +168,7 @@ export function Timetable({ data }: { data: PlanData }) {
                     {d.sessions.map((s) => (
                       <li key={s.key} className={styles.slot} style={{ "--line": courseLineVar(s.stop.courseId) } as React.CSSProperties}>
                         <span className={styles.slotTime}>{s.start}</span>
-                        <span className={styles.slotName}>{s.stop.kind === "concept" ? s.stop.name : s.stop.kind === "flashcards" ? "Flashcards" : "Exam"}</span>
+                        <span className={styles.slotName} title={s.stop.kind === "concept" ? s.stop.name : undefined}>{s.stop.kind === "concept" ? s.stop.name : s.stop.kind === "flashcards" ? "Flashcards" : "Exam"}</span>
                       </li>
                     ))}
                   </ul>
