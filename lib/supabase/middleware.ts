@@ -14,6 +14,8 @@ const PROTECTED_PREFIXES = [
   "/live",
   "/lore",
   "/join",
+  "/class",
+  "/c/",
   "/settings",
   "/plan",
   "/grade",

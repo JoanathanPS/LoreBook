@@ -18,7 +18,7 @@ export async function POST(
 
   const { data: card, error } = await supabase
     .from("flashcards")
-    .select("ease, interval_days, repetitions")
+    .select("ease, interval_days, repetitions, deck_id")
     .eq("id", id)
     .single();
 
@@ -40,6 +40,12 @@ export async function POST(
     .eq("id", id);
 
   if (updateError) return NextResponse.json({ error: updateError.message }, { status: 500 });
+
+  // Per-student log (shared decks have one card row for the whole class).
+  const { error: logError } = await supabase
+    .from("flashcard_reviews")
+    .insert({ user_id: user.id, card_id: id, deck_id: card.deck_id, grade: ({ again: 0, hard: 1, good: 2, easy: 3 } as Record<string, number>)[grade] ?? null });
+  if (logError) console.warn("[flashcards] review log failed:", logError.message);
 
   await recordActivity(supabase, user.id, 2);
 

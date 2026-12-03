@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { CalendarCheck, FileText, MessageSquare, Network, Radio } from "lucide-react";
+import { CalendarCheck, FileText, GraduationCap, MessageSquare, Network, Radio } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
 import { loadCourseContributors } from "@/lib/collab/contributors";
@@ -19,6 +19,8 @@ import { ShareToLoreButton } from "@/components/lore/ShareToLoreButton";
 import { InviteButton } from "@/components/collab/InviteButton";
 import { DeleteCourseButton } from "@/components/library/DeleteCourseButton";
 import { CourseTitle } from "@/components/library/CourseTitle";
+import { ClassPanel } from "@/components/class/ClassPanel";
+import { EnableClassButton } from "@/components/class/TeacherControls";
 import styles from "./page.module.css";
 
 interface DocRow {
@@ -83,6 +85,10 @@ export default async function CourseHubPage({ params }: { params: Promise<{ id: 
   if (!course) notFound();
 
   const isOwner = course.user_id === user.id;
+  const { data: classRow } = await supabase.from("classes").select("course_id").eq("course_id", id).maybeSingle();
+  const isClass = !!classRow;
+  const { data: claims } = isOwner && !isClass ? await supabase.auth.getClaims() : { data: null };
+  const isTeacher = (claims?.claims?.user_metadata as Record<string, unknown> | undefined)?.role === "teacher";
   const template = course.template_id ? await getTemplate(supabase, course.template_id) : null;
   // Which of my sources are shared with this course's lore (server-only table).
   const myReadyIds = (course.documents ?? []).filter((d) => d.user_id === user.id && d.status === "ready").map((d) => d.id);
@@ -188,8 +194,17 @@ export default async function CourseHubPage({ params }: { params: Promise<{ id: 
           <Link href={`/live/new?course=${course.id}`} className={styles.tool}>
             <Radio size={15} /> Live quiz
           </Link>
-          {isOwner && <InviteButton courseId={course.id} />}
+          {isOwner && isClass && (
+            <Link href={`/class/${course.id}`} className={styles.tool} data-testid="class-dashboard-link">
+              <GraduationCap size={15} /> Class dashboard
+            </Link>
+          )}
+          {isOwner && !isClass && <InviteButton courseId={course.id} />}
+          {isOwner && !isClass && isTeacher && <EnableClassButton courseId={course.id} />}
         </nav>
+        {isClass && !isOwner && (
+          <ClassPanel supabase={supabase} courseId={course.id} userId={user.id} teacherName={people.get(course.user_id) ?? null} />
+        )}
       </header>
 
       {template && syllabusSection}

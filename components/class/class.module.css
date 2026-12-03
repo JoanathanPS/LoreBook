@@ -1,0 +1,458 @@
+/* Teacher view + student class panel. */
+
+.page {
+  width: min(68rem, 100% - 2.5rem);
+  margin: 0 auto;
+  padding: 2rem 0 4rem;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0.25rem 0 0;
+  font-size: clamp(1.75rem, 1.35rem + 1.5vw, 2.375rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 1.25rem 0 0;
+  padding: 0 0 0.75rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.875rem;
+}
+.nav a {
+  color: var(--muted-foreground);
+  text-decoration: none;
+}
+.nav a:hover {
+  color: var(--foreground);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+.stat {
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+  background: var(--card);
+}
+.statValue {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.statLabel {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+
+.section {
+  margin-top: 2.5rem;
+  scroll-margin-top: 5rem;
+}
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+.sectionHead h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+.muted {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.hint {
+  margin: 0.5rem 0 0;
+  max-width: 64ch;
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+}
+
+.card {
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+}
+
+/* Invite */
+.invite {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1.25rem;
+  align-items: center;
+}
+@media (max-width: 40rem) {
+  .invite {
+    grid-template-columns: 1fr;
+  }
+}
+.qr {
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: #fff;
+  padding: 0.375rem;
+}
+.code {
+  margin: 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+}
+.link {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  min-width: 0;
+}
+.link span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+/* Tables */
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.table th,
+.table td {
+  padding: 0.625rem 0.875rem;
+  text-align: left;
+  white-space: nowrap;
+}
+.table th {
+  color: var(--muted-foreground);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  border-bottom: 1px solid var(--border);
+}
+.table tbody tr + tr td {
+  border-top: 1px solid var(--border);
+}
+.num {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.ok {
+  background: color-mix(in oklab, var(--success) 16%, transparent);
+  color: color-mix(in oklab, var(--success) 70%, var(--foreground));
+}
+.warn {
+  background: color-mix(in oklab, var(--warning) 18%, transparent);
+  color: color-mix(in oklab, var(--warning) 60%, var(--foreground));
+}
+.bad {
+  background: color-mix(in oklab, var(--destructive) 14%, transparent);
+  color: var(--destructive);
+}
+
+/* Weak topics */
+.bars {
+  list-style: none;
+  display: grid;
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0;
+}
+.bar {
+  display: grid;
+  grid-template-columns: minmax(8rem, 16rem) 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+}
+@media (max-width: 36rem) {
+  .bar {
+    grid-template-columns: 1fr auto;
+  }
+  .track {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+}
+.barName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.track {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--muted);
+  overflow: hidden;
+}
+.fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+}
+
+/* Forms */
+.form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+}
+.field {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.625rem;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.9375rem;
+}
+.field textarea {
+  min-height: 9rem;
+  resize: vertical;
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+.error {
+  margin: 0.5rem 0 0;
+  color: var(--destructive);
+  font-size: 0.875rem;
+}
+.success {
+  margin: 0.5rem 0 0;
+  color: color-mix(in oklab, var(--success) 70%, var(--foreground));
+  font-size: 0.875rem;
+}
+
+/* Results list (vivas / graded answers) */
+.items {
+  list-style: none;
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+}
+.item {
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+}
+.item summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+  cursor: pointer;
+  list-style: none;
+}
+.item summary::-webkit-details-marker {
+  display: none;
+}
+.itemName {
+  font-weight: 600;
+}
+.turn {
+  margin-top: 0.875rem;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--border);
+}
+.q {
+  margin: 0;
+  font-weight: 550;
+}
+.a {
+  margin: 0.375rem 0 0;
+  color: var(--muted-foreground);
+  white-space: pre-wrap;
+  font-size: 0.9rem;
+}
+.override {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.625rem;
+  font-size: 0.8125rem;
+}
+.override input[type="number"] {
+  width: 4.5rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+}
+.override input[type="text"] {
+  flex: 1;
+  min-width: 10rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+}
+
+/* Student panel in the course hub */
+.panel {
+  margin-top: 1.75rem;
+  padding: 1rem 1.125rem;
+  border: 1px solid color-mix(in oklab, var(--line, var(--primary)) 35%, var(--border));
+  border-radius: 1rem;
+  background: color-mix(in oklab, var(--line, var(--primary)) 5%, var(--card));
+}
+.panelHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.panelHead h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+.todo {
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.875rem 0 0;
+  padding: 0;
+}
+.todo li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+  font-size: 0.9rem;
+}
+.todoTitle {
+  flex: 1;
+  min-width: 10rem;
+  font-weight: 550;
+}
+.start {
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+.start:hover {
+  text-decoration: underline;
+}
+.sees {
+  margin-top: 0.875rem;
+  font-size: 0.875rem;
+}
+.sees summary {
+  cursor: pointer;
+  color: var(--muted-foreground);
+}
+.sees ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.125rem;
+}
+.sees li + li {
+  margin-top: 0.2rem;
+}
+
+/* Join page */
+.joinWrap {
+  display: grid;
+  place-items: center;
+  min-height: 70vh;
+  padding: 2rem 1.25rem;
+}
+.joinCard {
+  width: min(28rem, 100%);
+  padding: 1.75rem;
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background: var(--card);
+}
+.joinCard h1 {
+  margin: 0 0 0.375rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.joinForm {
+  display: grid;
+  gap: 0.875rem;
+  margin-top: 1.25rem;
+}

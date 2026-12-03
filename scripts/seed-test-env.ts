@@ -9,7 +9,8 @@
  *   owner      student with two courses, past papers, flashcards, plan, friends
  *   classmate  same college + CS3491; member of owner's Biology course; referred by owner
  *   senior     same college + CS3491; shares a past paper with the lore
- *   teacher    hosted a finished Live quiz the others played
+ *   teacher    owns "CS3491 Class" (class mode: code, class list, classmate joined,
+ *              an assignment, a mock answer + viva to re-mark); hosted a finished Live quiz
  *   stranger   other college, no shared course (access-control checks)
  *
  * Passwords are kept in .env.test.local (gitignored) and reused on later
@@ -373,6 +374,86 @@ async function seedMemory(acc: Account, courseId: string, label: string) {
   return stations;
 }
 
+// ------------------------------------------------------------------ teacher view
+
+/**
+ * The teacher's class: CS3491 Class with a join code, a class list, the
+ * classmate as a member (owner and stranger are not), one assignment, and a
+ * mock-paper answer + viva by the classmate for the teacher to re-mark.
+ */
+async function seedClass(acc: Record<Role, Account>, courseId: string): Promise<string> {
+  const { data: existing } = await admin.from("classes").select("join_code").eq("course_id", courseId).maybeSingle();
+  let code = (existing?.join_code as string | undefined) ?? "";
+  if (!code) {
+    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    code = Array.from(randomBytes(6), (b) => alphabet[b % alphabet.length]).join("");
+    must(await admin.from("classes").insert({ course_id: courseId, teacher_id: acc.teacher.id, join_code: code }), "class");
+  }
+  must(await admin.from("classes").update({ roster_required: false }).eq("course_id", courseId), "class settings");
+  must(await admin.from("class_assignments").delete().eq("course_id", courseId), "clear assignments");
+  must(await admin.from("class_roster").delete().eq("course_id", courseId), "clear roster");
+  must(
+    await admin.from("class_roster").insert([
+      { course_id: courseId, name: "Test Classmate", roll_no: "21CS001", user_id: acc.classmate.id },
+      { course_id: courseId, name: "Test Owner", roll_no: "21CS002" },
+    ]),
+    "roster",
+  );
+  must(await admin.from("course_members").insert({ course_id: courseId, user_id: acc.classmate.id, created_at: daysAgo(4) }), "class member");
+  must(
+    await admin.from("class_assignments").insert({
+      course_id: courseId,
+      teacher_id: acc.teacher.id,
+      kind: "flashcards",
+      title: "Review 10 flashcards",
+      min_cards: 10,
+      due_at: new Date(Date.now() + 3 * DAY).toISOString(),
+      created_at: daysAgo(2),
+    }),
+    "assignment",
+  );
+  must(
+    await admin.from("grading_attempts").insert({
+      user_id: acc.classmate.id,
+      course_id: courseId,
+      source: "mock",
+      question: "Explain A* search with an example. (5 marks)",
+      answer_transcript: "A* picks the node with the lowest f(n) = g(n) + h(n). With an admissible heuristic it finds the shortest path.",
+      awarded_marks: 3,
+      max_marks: 5,
+      summary: "Correct formula and optimality; no worked example.",
+      created_at: daysAgo(2),
+    }),
+    "graded answer",
+  );
+  const viva = must(
+    await admin
+      .from("viva_sessions")
+      .insert({
+        user_id: acc.classmate.id,
+        course_id: courseId,
+        style: "friendly",
+        minutes: 5,
+        status: "done",
+        score: 5,
+        max_score: 10,
+        created_at: daysAgo(1),
+        ended_at: daysAgo(1),
+      })
+      .select("id")
+      .single(),
+    "viva",
+  ) as { id: string };
+  must(
+    await admin.from("viva_turns").insert([
+      { viva_id: viva.id, seq: 0, plan_id: "q1", question: "What makes a heuristic admissible?", answer: "It never overestimates the cost to the goal.", score: 4, max_score: 5 },
+      { viva_id: viva.id, seq: 1, plan_id: "q2", question: "Why is alpha-beta pruning faster than minimax?", answer: "It skips branches.", score: 1, max_score: 5 },
+    ]),
+    "viva turns",
+  );
+  return code;
+}
+
 // ------------------------------------------------------------------ main
 
 async function main() {
@@ -385,7 +466,8 @@ async function main() {
   const ownerBio = await ensureCourse(acc.owner, "Biology (PDF)", { template_id: null, exam_date: dateIn(35) });
   const classmateAI = await ensureCourse(acc.classmate, "CS3491 AI & ML", { template_id: templateId, exam_date: dateIn(21) });
   const seniorAI = await ensureCourse(acc.senior, "CS3491 (last year)", { template_id: templateId, exam_date: null });
-  const courseIds = [ownerAI, ownerBio, classmateAI, seniorAI];
+  const teacherClass = await ensureCourse(acc.teacher, "CS3491 Class", { template_id: templateId, exam_date: dateIn(28) });
+  const courseIds = [ownerAI, ownerBio, classmateAI, seniorAI, teacherClass];
 
   await wipe(ids, courseIds);
 
@@ -568,6 +650,7 @@ async function main() {
       .from("live_games")
       .insert({
         host_id: acc.teacher.id,
+        course_id: teacherClass,
         title: "CS3491 Unit 1 warm-up",
         mode: "live",
         status: "finished",
@@ -634,6 +717,8 @@ async function main() {
     );
   }
 
+  const classCode = await seedClass(acc, teacherClass);
+
   writeEnvFile({
     ...Object.fromEntries(ROLES.flatMap((r) => [[`TEST_${r.toUpperCase()}_EMAIL`, acc[r].email], [`TEST_${r.toUpperCase()}_PASSWORD`, acc[r].password]])),
     TEST_COURSE_SYLLABUS_ID: ownerAI,
@@ -642,6 +727,8 @@ async function main() {
     TEST_LIVE_GAME_ID: game.id,
     TEST_OPEN_DOUBT_ID: open.id,
     TEST_SENIOR_SHARE_ID: share!.id as string,
+    TEST_CLASS_COURSE_ID: teacherClass,
+    TEST_CLASS_CODE: classCode,
   });
   console.log("test env seeded; credentials + ids in .env.test.local");
 }

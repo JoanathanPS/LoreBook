@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { UserCheck, Volume2 } from "lucide-react";
+import Link from "next/link";
+import { GraduationCap, UserCheck, Volume2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { SoundToggle } from "@/components/audio/SoundToggle";
 import { DeleteAccountModal } from "@/components/settings/DeleteAccountModal";
@@ -9,6 +10,7 @@ import { InviteCard, ShareCard } from "@/components/social/InviteCard";
 import { LeaderboardCard } from "@/components/social/LeaderboardCard";
 import { loadBoards, loadSocial, suggestUsername } from "@/lib/social/load";
 import { SITE_URL } from "@/lib/site";
+import { TeacherToggle } from "@/components/class/TeacherControls";
 import styles from "./page.module.css";
 
 export default async function SettingsPage() {
@@ -19,15 +21,19 @@ export default async function SettingsPage() {
 
   if (!user) redirect("/login");
 
-  const [social, boards, { data: courseRows }] = await Promise.all([
+  const [social, boards, { data: courseRows }, { data: classRows }] = await Promise.all([
     loadSocial(supabase, user.id),
     loadBoards(supabase),
     supabase.from("courses").select("id, name").eq("user_id", user.id).order("created_at", { ascending: false }),
+    supabase.from("classes").select("course_id").eq("teacher_id", user.id),
   ]);
+  const classIds = new Set((classRows ?? []).map((c) => c.course_id as string));
+  const myClasses = ((courseRows ?? []) as { id: string; name: string }[]).filter((c) => classIds.has(c.id));
   const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
   const metaName = typeof meta.full_name === "string" ? meta.full_name : typeof meta.name === "string" ? meta.name : "";
   const metaCollege = typeof meta.institution === "string" ? meta.institution.slice(0, 80) : "";
 
+  const isTeacher = meta.role === "teacher";
   const provider = user.app_metadata?.provider ?? "email";
   const createdDate = user.created_at
     ? new Date(user.created_at).toLocaleDateString("en-US", {
@@ -111,6 +117,37 @@ export default async function SettingsPage() {
               />
             </>
           )}
+
+          <div className={styles.card} id="teaching">
+            <div className={styles.cardTitle}>
+              <GraduationCap size={18} className="text-primary" />
+              <span>Teaching</span>
+            </div>
+            <p style={{ fontSize: "0.8125rem", color: "var(--muted-foreground)", marginBottom: "0.75rem" }}>
+              Teachers can turn a course into a class: students join with a code or QR, get your notes, and you see their
+              progress, assign quizzes and vivas, and change AI marks.
+            </p>
+            <TeacherToggle initial={isTeacher} />
+            {isTeacher && (
+              <div style={{ marginTop: "0.75rem", fontSize: "0.875rem" }}>
+                {myClasses.length ? (
+                  <ul style={{ display: "grid", gap: "0.375rem" }}>
+                    {myClasses.map((c) => (
+                      <li key={c.id}>
+                        <Link href={`/class/${c.id}`} className="text-primary hover:underline">
+                          {c.name}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p style={{ color: "var(--muted-foreground)" }}>
+                    Open a course you own and press “Make this a class”.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
 
           <div className={styles.card}>
             <div className={styles.cardTitle}>

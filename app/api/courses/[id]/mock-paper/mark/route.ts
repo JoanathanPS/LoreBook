@@ -38,6 +38,18 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       body.answer,
       examiner?.profile,
     );
+    // Kept like a photo-graded answer so a class teacher can see and re-mark it.
+    const { error: saveError } = await supabase.from("grading_attempts").insert({
+      user_id: userId,
+      course_id: courseId,
+      source: "mock",
+      question: body.question.slice(0, 800),
+      answer_transcript: body.answer.slice(0, 4000),
+      awarded_marks: result.awarded,
+      max_marks: marks,
+      summary: result.feedback,
+    });
+    if (saveError) console.warn("[mock-paper] couldn't save the marked answer:", saveError.message);
     if (body.stationId) await nudgeMastery(supabase, userId, [body.stationId], result.awarded / marks);
     return NextResponse.json(result);
   } catch (err) {
