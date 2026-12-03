@@ -14,7 +14,7 @@ set -euo pipefail
 SUPABASE_DB_URL="$(printf '%s' "$SUPABASE_DB_URL" | tr -d '\r\n' | sed -e 's/^[[:space:]"'"'"']*//' -e 's/[[:space:]"'"'"']*$//')"
 case "$SUPABASE_DB_URL" in
   postgres://*|postgresql://*) ;;
-  *) echo "SUPABASE_DB_URL must start with postgresql:// (got ${#SUPABASE_DB_URL} chars starting '${SUPABASE_DB_URL:0:4}')" >&2; exit 1 ;;
+  *) echo "SUPABASE_DB_URL must start with postgresql:// (it looks like only the password was saved; paste the whole URI)" >&2; exit 1 ;;
 esac
 case "$SUPABASE_DB_URL" in
   *\[*|*\]*) echo "SUPABASE_DB_URL still has [ ] brackets around the password; remove them" >&2; exit 1 ;;
