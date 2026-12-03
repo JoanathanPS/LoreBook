@@ -251,9 +251,14 @@ function TurnItem({ vivaId, turn, sources }: { vivaId: string; turn: ReportTurn;
       <p className={styles.q}>{turn.question}</p>
       <p className={styles.a}>{turn.answer || <em>No answer</em>}</p>
       {ev && ev.missed.length > 0 && (
-        <p className={styles.missed}>
-          <strong>Missed:</strong> {ev.missed.join("; ")}
-        </p>
+        <div className={styles.missed}>
+          <strong>Missed</strong>
+          <ul>
+            {ev.missed.map((m) => (
+              <li key={m}>{m}</li>
+            ))}
+          </ul>
+        </div>
       )}
       {ev?.claims.map((c, i) => {
         const src = c.source !== null ? sources[c.source] : undefined;
