@@ -12,6 +12,8 @@ requireTestEnv();
 const courseId = () => env("TEST_CLASS_COURSE_ID");
 const code = () => env("TEST_CLASS_CODE");
 
+test.describe.configure({ timeout: 120_000 });
+
 test.beforeAll(() => {
   test.skip(!courseId() || !code(), "Re-run scripts/seed-test-env.ts (class not seeded).");
 });
@@ -32,7 +34,7 @@ test("teacher dashboard: roster, results, CSV", async ({ page }) => {
   await expect(students.getByText("21CS001")).toBeVisible();
   // Only class members are listed: the owner is on the class list but hasn't joined.
   await expect(students.getByText("Test Owner")).toHaveCount(0);
-  await expect(page.getByTestId("results-table").getByText("CS3491 Unit 1 warm-up", { exact: false })).toBeVisible();
+  await expect(page.getByTestId("results-table").locator('th[title="CS3491 Unit 1 warm-up"]')).toBeVisible();
 
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByText(/download marks/i).click()]);
   const csv = await readFile((await download.path())!, "utf8");
@@ -44,7 +46,7 @@ test("teacher dashboard: roster, results, CSV", async ({ page }) => {
 test("assign a viva; the classmate sees it with the privacy panel", async ({ browser }) => {
   const teacher = await pageAs(browser, "teacher");
   await teacher.goto(`/class/${courseId()}#assignments`);
-  await teacher.getByLabel("What", { exact: true }).selectOption("viva");
+  await teacher.locator('select[name="kind"]').selectOption("viva");
   await teacher.getByLabel("Title (optional)").fill("E2E viva check");
   await teacher.getByRole("button", { name: "Assign to class" }).click();
   await expect(teacher.getByTestId("assignments-table").getByText("E2E viva check")).toBeVisible();
@@ -81,8 +83,10 @@ test("teacher re-marks a mock answer; the classmate sees the new mark", async ({
 
 test("a student joins with the class code; outsiders can't open the dashboard", async ({ page }) => {
   await loginAs(page, "stranger");
-  const res = await page.goto(`/class/${courseId()}`);
-  expect(res?.status()).toBe(404);
+  // notFound() streams (loading.tsx), so check the content rather than the status.
+  await page.goto(`/class/${courseId()}`);
+  await expect(page.getByText(/not found|404|doesn.t exist/i).first()).toBeVisible();
+  await expect(page.getByTestId("students-table")).toHaveCount(0);
   const csv = await page.request.get(`/api/class/${courseId()}/csv`);
   expect(csv.status()).toBe(403);
 

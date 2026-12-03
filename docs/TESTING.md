@@ -48,7 +48,7 @@ in with `loginAs(page, "classmate")` from `tests/e2e/helpers/login.ts`
 | owner | `owner@lorebook.test` | `CS3491 AI & ML` (Anna Univ R2021 syllabus, exam in 21 d, 2 past papers, examiner profile, line map with mastery checked 3–20 d ago, overdue flashcards), `Biology (PDF)` (sample.pdf, exam in 35 d), study hours, 2 friends, a pending request from stranger, referred classmate (bonus active), 3-day Lore drop streak, upvoted senior's paper, a verified doubt | settings/friends/leaderboard, plan + decay map, `/grade`, voice token |
 | classmate | `classmate@lorebook.test` | same college, own CS3491 course, member of owner's Biology course, top of the live quiz | Lore verify + upvote, rooms token |
 | senior | `senior@lorebook.test` | same college, CS3491 course with a 2022 past paper shared to the Lore, an open doubt | content for the Lore |
-| teacher | `teacher@lorebook.test` | `role: teacher`, hosted the finished "CS3491 Unit 1 warm-up" (4 players) | live quiz results / podium |
+| teacher | `teacher@lorebook.test` | `role: teacher`; owns class `CS3491 Class` (code in `TEST_CLASS_CODE`, class list Test Classmate 21CS001 claimed + Test Owner 21CS002 not joined, classmate a member, a flashcards assignment, classmate's mock answer 3/5 and a viva to re-mark); hosted the finished "CS3491 Unit 1 warm-up" (4 players) in that class | live quiz results / podium, teacher view |
 | stranger | `stranger@lorebook.test` | other college, no shared course | access refused (lore, rooms, voice) |
 
 College for owner/classmate/senior/teacher: `Lorebook Test Institute of Technology`.
@@ -63,6 +63,7 @@ College for owner/classmate/senior/teacher: `Lorebook Test Institute of Technolo
 | `grade` | uploads `tests/fixtures/handwritten-answer.png`, gets marks | one Gemini vision + grading call |
 | `live` | teacher results, owner's played list | none |
 | `rooms` | member gets a LiveKit token; stranger refused | may create default channels |
+| `teacher` | class dashboard roster/results, marks CSV, assign a viva → classmate sees it + privacy panel, re-mark → classmate sees it, stranger 404/403 then joins by code | removes its assignment, re-mark and the stranger's membership |
 | `voice` | token minted (nobody joins, agent never starts); stranger 404 | deletes its voice session |
 
 Regenerate fixtures: `scripts/make-grade-fixture.ts` (handwriting PNG),
