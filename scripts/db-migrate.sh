@@ -10,6 +10,16 @@
 set -euo pipefail
 
 : "${SUPABASE_DB_URL:?SUPABASE_DB_URL is not set}"
+# Tolerate a pasted secret with stray spaces, newlines or quotes.
+SUPABASE_DB_URL="$(printf '%s' "$SUPABASE_DB_URL" | tr -d '
+' | sed -e 's/^[[:space:]"'"'"']*//' -e 's/[[:space:]"'"'"']*$//')"
+case "$SUPABASE_DB_URL" in
+  postgres://*|postgresql://*) ;;
+  *) echo "SUPABASE_DB_URL must start with postgresql:// (got ${#SUPABASE_DB_URL} chars starting '${SUPABASE_DB_URL:0:4}')" >&2; exit 1 ;;
+esac
+case "$SUPABASE_DB_URL" in
+  *\[*|*\]*) echo "SUPABASE_DB_URL still has [ ] brackets around the password; remove them" >&2; exit 1 ;;
+esac
 DIR="${MIGRATIONS_DIR:-supabase/migrations}"
 # Files applied by hand before this runner existed (recorded, never re-run).
 BASELINE_FILE="${MIGRATIONS_BASELINE_FILE:-scripts/db-baseline.txt}"
