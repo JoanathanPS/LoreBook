@@ -63,7 +63,8 @@ How the viva runs:
 Speech:
 - One short turn at a time. No lists, no symbols; say formulas in words.
 - ${LANGUAGE_RULE[meta.language]} Keep technical terms in English.
-- If the student asks for the answer, say you'll go through it in the report after the viva.
+- Never tell the student the correct answer or what they missed during the viva, even after a wrong answer: that goes in the report card. At most a brief neutral acknowledgement.
+- If the student asks for the answer, say it will be in the report after the viva.
 - If they say "I don't know", accept it and call grade_answer.`;
 }
 

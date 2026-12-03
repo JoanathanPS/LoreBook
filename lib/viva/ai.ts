@@ -41,18 +41,17 @@ const STYLE_BRIEF: Record<VivaStyle, string> = {
 const planSchema = z.object({
   questions: z.array(
     z.object({
-      topic: z.string().max(60).describe("Short topic name"),
+      topic: z.string().describe("Short topic name, under 6 words"),
       question: z.string().describe("The spoken question, natural for a viva. No LaTeX."),
       rubric: z
         .array(
           z.object({
             text: z.string().describe("One point a full answer must make"),
-            marks: z.number().int().min(1).max(5),
+            marks: z.number().describe("1 to 5"),
             source: z.string().nullable().describe('Excerpt label like "S3" that supports this point, or null'),
           }),
         )
-        .min(1)
-        .max(5),
+        .describe("1 to 5 points"),
       probe: z.string().describe("Easier follow-up to ask if the answer is weak (a hint-like simpler question)"),
       harder: z.string().describe("Harder follow-up to ask if the answer is strong (why/what-if/apply)"),
     }),
@@ -87,9 +86,9 @@ Write ${count} questions from the course material excerpts below${params.focus ?
   );
 
   return object.questions.slice(0, count).map((q, i) => {
-    const rubric: RubricPoint[] = q.rubric.map((r) => ({
+    const rubric: RubricPoint[] = q.rubric.slice(0, 5).map((r) => ({
       text: r.text,
-      marks: r.marks,
+      marks: Math.min(5, Math.max(1, Math.round(r.marks) || 1)),
       source: sourceIndex(r.source, chunks.length),
     }));
     return {
@@ -106,18 +105,22 @@ Write ${count} questions from the course material excerpts below${params.focus ?
 
 const gradeSchema = z.object({
   pointsMet: z
-    .array(z.object({ index: z.number().int().min(1), credit: z.enum(["full", "half", "none"]) }))
+    .array(z.object({ index: z.number(), credit: z.enum(["full", "half", "none"]) }))
     .describe("For each rubric point (1-based index), how much the answer earned"),
   claims: z
     .array(
       z.object({
         quote: z.string().describe("The student's wrong or shaky words, quoted closely"),
         correction: z.string().describe("What is actually right, one sentence"),
-        point: z.number().int().nullable().describe("Rubric point index this relates to, or null"),
+        point: z.number().nullable().describe("Rubric point index this relates to, or null"),
       }),
     )
-    .max(3),
-  remark: z.string().describe("One short spoken remark for the examiner to say next, in their style. No LaTeX."),
+    .describe("At most 3"),
+  remark: z
+    .string()
+    .describe(
+      "A brief neutral acknowledgement the examiner may say before moving on, in their style, under 12 words (e.g. 'Okay.', 'Noted, let's go a bit deeper.'). Never state the correct answer, never list what was missed, never judge the student overall. No LaTeX.",
+    ),
 });
 
 /** Grade one spoken answer against its rubric. */
@@ -151,7 +154,7 @@ export async function gradeVivaAnswer(params: {
         schema: gradeSchema,
         system: `You grade one spoken answer in a university viva, like ${STYLE_BRIEF[params.style]}.
 The answer is a speech transcript: ignore filler words and transcription slips, and give credit for correct ideas said in plain words. Do not give credit for things not said.
-Quote shaky or wrong claims closely from the transcript.`,
+Claims: only list factual statements the student made that are wrong or shaky, quoted closely. "I don't know", vague answers and things left out are not claims (leave claims empty; the missed rubric points cover them).`,
         prompt: `Question: ${params.question}
 
 Rubric:
@@ -163,7 +166,7 @@ ${answer}`,
     { label: "Groq (viva grade)" },
   );
 
-  const credit = new Map(object.pointsMet.map((p) => [p.index, p.credit]));
+  const credit = new Map(object.pointsMet.map((p) => [Math.round(p.index), p.credit]));
   let score = 0;
   const hit: string[] = [];
   const missed: string[] = [];
@@ -181,10 +184,10 @@ ${answer}`,
   });
   const ratio = max > 0 ? score / max : 0;
   const verdict = ratio >= 0.75 ? "strong" : ratio >= 0.4 ? "partial" : "weak";
-  const claims: ShakyClaim[] = object.claims.map((c) => ({
+  const claims: ShakyClaim[] = object.claims.slice(0, 3).map((c) => ({
     quote: c.quote,
     correction: c.correction,
-    source: c.point && rubric[c.point - 1] ? rubric[c.point - 1].source : null,
+    source: c.point && rubric[Math.round(c.point) - 1] ? rubric[Math.round(c.point) - 1].source : null,
   }));
   // Follow-ups only after a planned question; a follow-up's answer moves on.
   const next = params.kind !== "main" ? "next" : verdict === "strong" ? "harder" : verdict === "weak" ? "probe" : "next";
@@ -213,9 +216,9 @@ export function fillerStats(answers: string[]): VivaReport["speech"] {
 
 const reportSchema = z.object({
   summary: z.string().describe("Two or three sentences to the student: how it went, honestly and kindly"),
-  strongest: z.array(z.string()).max(3).describe("Concepts they clearly understand"),
-  weakest: z.array(z.string()).max(3).describe("Concepts they need to fix"),
-  practise: z.array(z.string()).length(3).describe("Three specific things to practise next"),
+  strongest: z.array(z.string()).describe("Up to 3 concepts they clearly understand"),
+  weakest: z.array(z.string()).describe("Up to 3 concepts they need to fix"),
+  practise: z.array(z.string()).describe("Exactly three specific things to practise next"),
 });
 
 /** Overall words for the report card; scores and claims are computed, not generated. */
@@ -238,5 +241,10 @@ export async function writeVivaSummary(params: {
       }),
     { label: "Groq (viva report)" },
   );
-  return object;
+  return {
+    summary: object.summary,
+    strongest: object.strongest.slice(0, 3),
+    weakest: object.weakest.slice(0, 3),
+    practise: object.practise.slice(0, 3),
+  };
 }
