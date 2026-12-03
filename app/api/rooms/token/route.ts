@@ -3,7 +3,7 @@ import { AccessToken, RoomConfiguration, TrackSource } from "livekit-server-sdk"
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { liveKitEnv, notConfigured } from "@/lib/voice/start";
-import { resolveCallInvite, roomCourse } from "@/lib/rooms/server";
+import { membersInChannels, resolveCallInvite, roomCourse } from "@/lib/rooms/server";
 import { MAX_PEOPLE_PER_CHANNEL, roomName, type ChannelKind } from "@/lib/rooms/types";
 
 export const runtime = "nodejs";
@@ -46,6 +46,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "You're not in this course." }, { status: 403 });
     }
     if (invite.expired) return NextResponse.json({ error: "This call link has expired. Ask for a new one." }, { status: 410 });
+    // Guests can only join a call that's happening: an empty channel stays closed.
+    const here = await membersInChannels(env, [channel.id]);
+    if (!here[channel.id]) {
+      return NextResponse.json(
+        { error: "Nobody from the course is in this call right now. The link works while someone is in it." },
+        { status: 409 },
+      );
+    }
     guest = true;
   }
 

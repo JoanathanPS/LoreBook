@@ -263,7 +263,8 @@ export function initials(name: string): string {
 
 /** Owner: copy a link that drops people straight into a channel's call. */
 function CallLinkButton({ courseId, channelId }: { courseId: string; channelId: string | null }) {
-  const [inviteId, setInviteId] = useState<string | null>(null);
+  // One link per hour is plenty; links expire after 6 hours.
+  const [invite, setInvite] = useState<{ id: string; at: number } | null>(null);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -273,17 +274,17 @@ function CallLinkButton({ courseId, channelId }: { courseId: string; channelId: 
     setBusy(true);
     setError(null);
     try {
-      let id = inviteId;
+      let id = invite && Date.now() - invite.at < 3600_000 ? invite.id : null;
       if (!id) {
-        const res = await fetch("/api/course-invites", {
+        const res = await fetch(`/api/rooms/${courseId}`, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ courseId }),
+          body: JSON.stringify({ action: "callLink" }),
         });
         const data = (await res.json().catch(() => ({}))) as { id?: string; error?: string };
         if (!res.ok || !data.id) throw new Error(data.error ?? "Couldn't make a link.");
         id = data.id;
-        setInviteId(id);
+        setInvite({ id, at: Date.now() });
       }
       const link = `${window.location.origin}/call/${id}?ch=${channelId}`;
       if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
@@ -306,7 +307,7 @@ function CallLinkButton({ courseId, channelId }: { courseId: string; channelId: 
         {copied ? <Check size={14} /> : busy ? <Link2 size={14} /> : <Copy size={14} />}
         {copied ? "Link copied" : "Copy call link"}
       </button>
-      <span className={styles.fine}>Opens the call. Lasts 7 days.</span>
+      <span className={styles.fine}>Works only while someone is in the call. Expires in 6 hours.</span>
       {error && (
         <span className={styles.fine} role="alert">
           {error}

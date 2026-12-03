@@ -116,3 +116,29 @@ export async function resolveCallInvite(
     expired: new Date(data.expires_at).getTime() <= Date.now(),
   };
 }
+
+/** Call links expire quickly: they're for "come join us now", not standing invites. */
+export const CALL_LINK_HOURS = 6;
+
+/**
+ * Course members (not guests) in each channel right now, counting people in
+ * privacy mode. A call link only works while one of them is in the call, so
+ * an empty channel never hands out tokens.
+ */
+export async function membersInChannels(env: LiveKitEnv, channelIds: string[]): Promise<Record<string, number>> {
+  const out: Record<string, number> = Object.fromEntries(channelIds.map((id) => [id, 0]));
+  if (channelIds.length === 0) return out;
+  const svc = roomService(env);
+  try {
+    const live = (await svc.listRooms(channelIds.map(roomName))).filter((r) => r.numParticipants > 0);
+    await Promise.all(
+      live.map(async (r) => {
+        const people = await svc.listParticipants(r.name);
+        out[r.name.replace(/^room-/, "")] = people.filter((p) => !p.metadata.includes('"guest":true')).length;
+      }),
+    );
+  } catch (err) {
+    console.error("[rooms] member count failed:", err instanceof Error ? err.message : err);
+  }
+  return out;
+}

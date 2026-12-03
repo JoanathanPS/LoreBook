@@ -93,6 +93,27 @@ export function CallInvite(props: {
     );
   }
 
+  if (props.channels.length === 0) {
+    return (
+      <div className={styles.callPage}>
+        <div className={styles.callCard}>
+          <p className={styles.kicker}>Study room · LoreBook</p>
+          <h1 className={styles.title}>{left ? "The call has ended" : "Nobody's in the call right now"}</h1>
+          <p className={styles.muted}>
+            This link works while someone from {props.courseName} is in the call. Ask them to hop in, then check again.
+            Or join the course to get its notes and use the room any time.
+          </p>
+          <button type="button" className={styles.joinBtn} onClick={() => window.location.reload()}>
+            Check again
+          </button>
+          <Link href={joinHref} className={styles.ghost}>
+            Join the course
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.callPage}>
       <form className={styles.callCard} onSubmit={join}>
@@ -122,7 +143,7 @@ export function CallInvite(props: {
               {c.kind === "focus" ? <Headphones size={15} /> : <Volume2 size={15} />}
               <span>{c.name}</span>
               <span className={styles.fine}>
-                {(props.counts[c.id] ?? 0) > 0 ? `${props.counts[c.id]} here` : "empty"}
+                {props.counts[c.id] ?? 0} here
               </span>
             </label>
           ))}

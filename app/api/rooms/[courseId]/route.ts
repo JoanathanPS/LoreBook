@@ -3,7 +3,7 @@ import { TrackSource } from "livekit-server-sdk";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { liveKitEnv, notConfigured } from "@/lib/voice/start";
-import { loadChannels, roomCourse, roomPresence, roomService } from "@/lib/rooms/server";
+import { CALL_LINK_HOURS, loadChannels, roomCourse, roomPresence, roomService } from "@/lib/rooms/server";
 import { MAX_CHANNELS, roomName, type ChannelKind } from "@/lib/rooms/types";
 
 export const runtime = "nodejs";
@@ -34,6 +34,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ courseI
 
 type Body =
   | { action: "addChannel"; name?: string; kind?: string }
+  | { action: "callLink" }
   | { action: "deleteChannel"; channelId?: string }
   | { action: "mute" | "stopPresenting" | "lowerHand" | "remove"; channelId?: string; identity?: string };
 
@@ -48,6 +49,20 @@ export async function POST(request: Request, { params }: { params: Promise<{ cou
 
   const body = (await request.json().catch(() => ({}))) as Body;
   const admin = createAdminClient();
+
+  if (body.action === "callLink") {
+    const { data: invite, error } = await admin
+      .from("course_invites")
+      .insert({
+        course_id: courseId,
+        created_by: ok.user.id,
+        expires_at: new Date(Date.now() + CALL_LINK_HOURS * 3600 * 1000).toISOString(),
+      })
+      .select("id")
+      .single();
+    if (error || !invite) return NextResponse.json({ error: "Couldn't make a link." }, { status: 500 });
+    return NextResponse.json({ id: invite.id, hours: CALL_LINK_HOURS });
+  }
 
   if (body.action === "addChannel") {
     const name = (body.name ?? "").trim().replace(/\s+/g, " ").slice(0, 40);

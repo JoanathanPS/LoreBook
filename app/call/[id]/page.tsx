@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSessionUser } from "@/lib/supabase/session-user";
 import { liveKitEnv } from "@/lib/voice/start";
-import { loadChannels, resolveCallInvite, roomCourse, roomPresence } from "@/lib/rooms/server";
+import { loadChannels, membersInChannels, resolveCallInvite, roomCourse } from "@/lib/rooms/server";
 import { CallInvite } from "@/components/rooms/CallInvite";
 import styles from "@/components/rooms/rooms.module.css";
 
@@ -60,15 +60,16 @@ export default async function CallPage({
 
   const channels = await loadChannels(admin, invite.courseId, invite.ownerId);
   const env = liveKitEnv();
-  const presence = env ? await roomPresence(env, channels) : {};
-  const counts = Object.fromEntries(channels.map((c) => [c.id, presence[c.id]?.length ?? 0]));
-  const picked = channels.find((c) => c.id === ch) ?? channels.find((c) => c.kind === "talk") ?? channels[0];
+  // Only channels with someone from the course in them can be joined.
+  const counts = env ? await membersInChannels(env, channels.map((c) => c.id)) : {};
+  const live = channels.filter((c) => (counts[c.id] ?? 0) > 0);
+  const picked = live.find((c) => c.id === ch) ?? live[0];
 
   return (
     <CallInvite
       inviteId={invite.id}
       courseName={invite.courseName}
-      channels={channels}
+      channels={live}
       counts={counts}
       initialChannelId={picked?.id ?? null}
       signedInName={user.name ?? "you"}
