@@ -13,12 +13,14 @@ import {
   isTrackReference,
 } from "@livekit/components-react";
 import { ConnectionState, Track, type Participant } from "livekit-client";
-import { Hand, Headphones, Mic, MicOff, MonitorUp, MonitorX, PhoneOff, Send, Volume2 } from "lucide-react";
+import { EyeOff, Hand, Headphones, Mic, MicOff, MonitorUp, MonitorX, PhoneOff, Send, Volume2 } from "lucide-react";
 import type { ChannelKind } from "@/lib/rooms/types";
 import { initials } from "./StudyRoom";
 import styles from "./rooms.module.css";
 
 type ModAction = "mute" | "stopPresenting" | "lowerHand" | "remove";
+
+const PRIVATE_KEY = "lb_room_private";
 
 function isGuest(p: Participant): boolean {
   try {
@@ -58,6 +60,7 @@ export function ChannelCall({
   const presenter = screens.find(isTrackReference);
   const someoneElsePresenting = !!presenter && presenter.participant.identity !== localParticipant.identity;
   const [hand, setHand] = useState(false);
+  const [isPrivate, setIsPrivate] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [problem, setProblem] = useState<string | null>(null);
   const canShare =
@@ -73,6 +76,22 @@ export function ChannelCall({
   const myHandAttr = localParticipant.attributes?.hand === "1";
   useEffect(() => setHand(myHandAttr), [myHandAttr]);
 
+  // Privacy mode is remembered per browser and applied as soon as you join.
+  useEffect(() => {
+    if (state !== ConnectionState.Connected) return;
+    if (window.localStorage.getItem(PRIVATE_KEY) === "1") {
+      setIsPrivate(true);
+      void localParticipant.setAttributes({ private: "1" }).catch(() => undefined);
+    }
+  }, [state, localParticipant]);
+
+  async function togglePrivate() {
+    const next = !isPrivate;
+    setIsPrivate(next);
+    window.localStorage.setItem(PRIVATE_KEY, next ? "1" : "0");
+    await localParticipant.setAttributes({ private: next ? "1" : "" }).catch(() => setIsPrivate(!next));
+  }
+
   async function toggleMic() {
     setProblem(null);
     try {
@@ -85,7 +104,26 @@ export function ChannelCall({
   async function togglePresent() {
     setProblem(null);
     try {
-      await localParticipant.setScreenShareEnabled(!isScreenShareEnabled, { audio: true });
+      if (isScreenShareEnabled) {
+        await localParticipant.setScreenShareEnabled(false);
+        return;
+      }
+      await localParticipant.setScreenShareEnabled(true, {
+        audio: !isPrivate,
+        selfBrowserSurface: "exclude",
+        // Private mode nudges the picker towards a window and never shares the whole screen.
+        video: isPrivate ? { displaySurface: "window" } : true,
+        systemAudio: isPrivate ? "exclude" : "include",
+      });
+      if (isPrivate) {
+        const pub = localParticipant.getTrackPublication(Track.Source.ScreenShare);
+        const surface = (pub?.track?.mediaStreamTrack.getSettings() as { displaySurface?: string } | undefined)
+          ?.displaySurface;
+        if (surface === "monitor") {
+          await localParticipant.setScreenShareEnabled(false);
+          setProblem("Private mode: share a window or a tab, not your whole screen.");
+        }
+      }
     } catch (err) {
       const name = err instanceof Error ? err.name : "";
       if (name !== "NotAllowedError" && name !== "AbortError") setProblem("Couldn't share your screen.");
@@ -120,7 +158,7 @@ export function ChannelCall({
 
         {channel.kind === "focus" && (
           <p className={styles.focusNote}>
-            Focus channel: mics start off. Study together quietly. Unmute only if you need to ask something.
+            Focus channel: study together quietly. Unmute only if you need to ask something.
           </p>
         )}
 
@@ -225,6 +263,17 @@ export function ChannelCall({
               {isScreenShareEnabled ? "Stop presenting" : "Present"}
             </button>
           )}
+          <button
+            type="button"
+            className={styles.ctrl}
+            data-on={isPrivate}
+            onClick={togglePrivate}
+            aria-pressed={isPrivate}
+            title="Hide you from the channel list and room counts, and share only a window or tab"
+          >
+            <EyeOff size={18} />
+            {isPrivate ? "Private on" : "Private"}
+          </button>
           <button type="button" className={styles.ctrl} data-on={hand} onClick={toggleHand} aria-pressed={hand}>
             <Hand size={18} />
             {hand ? "Lower hand" : "Raise hand"}

@@ -70,7 +70,7 @@ export function CallInvite(props: {
           serverUrl={conn.serverUrl}
           token={conn.token}
           connect
-          audio={conn.channel.kind === "talk"}
+          audio={false}
           video={false}
           onDisconnected={(reason) => {
             setConn(null);

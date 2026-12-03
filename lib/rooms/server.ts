@@ -56,14 +56,17 @@ export async function roomPresence(env: LiveKitEnv, channels: RoomChannel[]): Pr
         .map(async (r) => {
           const id = r.name.replace(/^room-/, "");
           const people = await svc.listParticipants(r.name);
-          out[id] = people.map((p) => ({
-            identity: p.identity,
-            name: p.name || "Student",
-            presenting: p.tracks.some((t) => t.source === TrackSource.SCREEN_SHARE && !t.muted),
-            hand: p.attributes?.hand === "1",
-            micOn: p.tracks.some((t) => t.source === TrackSource.MICROPHONE && !t.muted),
-            guest: p.metadata.includes('"guest":true'),
-          }));
+          // Privacy mode: people who asked not to be listed stay off the channel list.
+          out[id] = people
+            .filter((p) => p.attributes?.private !== "1")
+            .map((p) => ({
+              identity: p.identity,
+              name: p.name || "Student",
+              presenting: p.tracks.some((t) => t.source === TrackSource.SCREEN_SHARE && !t.muted),
+              hand: p.attributes?.hand === "1",
+              micOn: p.tracks.some((t) => t.source === TrackSource.MICROPHONE && !t.muted),
+              guest: p.metadata.includes('"guest":true'),
+            }));
         }),
     );
   } catch (err) {
@@ -72,12 +75,19 @@ export async function roomPresence(env: LiveKitEnv, channels: RoomChannel[]): Pr
   return out;
 }
 
-/** Head count per channel, for the rooms list. */
+/** Head count per channel for the rooms list, leaving out people in privacy mode. */
 export async function roomCounts(env: LiveKitEnv, channelIds: string[]): Promise<Record<string, number>> {
   if (channelIds.length === 0) return {};
+  const svc = roomService(env);
   try {
-    const live = await roomService(env).listRooms(channelIds.map(roomName));
-    return Object.fromEntries(live.map((r) => [r.name.replace(/^room-/, ""), r.numParticipants]));
+    const live = (await svc.listRooms(channelIds.map(roomName))).filter((r) => r.numParticipants > 0);
+    const counted = await Promise.all(
+      live.map(async (r) => {
+        const people = await svc.listParticipants(r.name);
+        return [r.name.replace(/^room-/, ""), people.filter((p) => p.attributes?.private !== "1").length] as const;
+      }),
+    );
+    return Object.fromEntries(counted);
   } catch {
     return {};
   }
