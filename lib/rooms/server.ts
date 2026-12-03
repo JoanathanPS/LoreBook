@@ -1,0 +1,83 @@
+import { RoomServiceClient, TrackSource } from "livekit-server-sdk";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { LiveKitEnv } from "@/lib/voice/start";
+import { DEFAULT_CHANNELS, roomName, type RoomChannel, type RoomPresence } from "./types";
+
+/**
+ * The course behind a study room, if the user owns it or joined it.
+ * Uses the caller's RLS client, so it only returns courses they can see.
+ */
+export async function roomCourse(
+  supabase: SupabaseClient,
+  courseId: string,
+  userId: string,
+): Promise<{ id: string; name: string; isOwner: boolean } | null> {
+  const { data } = await supabase
+    .from("courses")
+    .select("id, name, user_id")
+    .eq("id", courseId)
+    .maybeSingle<{ id: string; name: string; user_id: string }>();
+  if (!data) return null;
+  return { id: data.id, name: data.name, isOwner: data.user_id === userId };
+}
+
+/** Channels for a course, creating the defaults the first time anyone opens it. */
+export async function loadChannels(admin: SupabaseClient, courseId: string, userId: string): Promise<RoomChannel[]> {
+  const read = () =>
+    admin
+      .from("room_channels")
+      .select("id, name, kind, position")
+      .eq("course_id", courseId)
+      .order("position")
+      .order("created_at")
+      .returns<RoomChannel[]>();
+  const { data } = await read();
+  if (data && data.length > 0) return data;
+  await admin.from("room_channels").insert(
+    DEFAULT_CHANNELS.map((c, i) => ({ course_id: courseId, name: c.name, kind: c.kind, position: i, created_by: userId })),
+  );
+  return (await read()).data ?? [];
+}
+
+export function roomService(env: LiveKitEnv): RoomServiceClient {
+  return new RoomServiceClient(env.url.replace(/^ws/, "http"), env.apiKey, env.apiSecret);
+}
+
+/** Who is in each channel right now, straight from LiveKit. */
+export async function roomPresence(env: LiveKitEnv, channels: RoomChannel[]): Promise<RoomPresence> {
+  const out: RoomPresence = Object.fromEntries(channels.map((c) => [c.id, []]));
+  if (channels.length === 0) return out;
+  const svc = roomService(env);
+  try {
+    const live = await svc.listRooms(channels.map((c) => roomName(c.id)));
+    await Promise.all(
+      live
+        .filter((r) => r.numParticipants > 0)
+        .map(async (r) => {
+          const id = r.name.replace(/^room-/, "");
+          const people = await svc.listParticipants(r.name);
+          out[id] = people.map((p) => ({
+            identity: p.identity,
+            name: p.name || "Student",
+            presenting: p.tracks.some((t) => t.source === TrackSource.SCREEN_SHARE && !t.muted),
+            hand: p.attributes?.hand === "1",
+            micOn: p.tracks.some((t) => t.source === TrackSource.MICROPHONE && !t.muted),
+          }));
+        }),
+    );
+  } catch (err) {
+    console.error("[rooms] presence failed:", err instanceof Error ? err.message : err);
+  }
+  return out;
+}
+
+/** Head count per channel, for the rooms list. */
+export async function roomCounts(env: LiveKitEnv, channelIds: string[]): Promise<Record<string, number>> {
+  if (channelIds.length === 0) return {};
+  try {
+    const live = await roomService(env).listRooms(channelIds.map(roomName));
+    return Object.fromEntries(live.map((r) => [r.name.replace(/^room-/, ""), r.numParticipants]));
+  } catch {
+    return {};
+  }
+}

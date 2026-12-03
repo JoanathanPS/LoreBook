@@ -1,0 +1,76 @@
+import { NextResponse } from "next/server";
+import { AccessToken, RoomConfiguration, TrackSource } from "livekit-server-sdk";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { liveKitEnv, notConfigured } from "@/lib/voice/start";
+import { roomCourse } from "@/lib/rooms/server";
+import { MAX_PEOPLE_PER_CHANNEL, roomName, type ChannelKind } from "@/lib/rooms/types";
+
+export const runtime = "nodejs";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Join a study-room channel: check the user is in the course, return a LiveKit token. */
+export async function POST(request: Request) {
+  const env = liveKitEnv();
+  if (!env) return notConfigured();
+
+  const body = (await request.json().catch(() => ({}))) as { channelId?: string };
+  if (!body.channelId || !UUID.test(body.channelId)) {
+    return NextResponse.json({ error: "Pick a channel." }, { status: 400 });
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+
+  const admin = createAdminClient();
+  const { data: channel } = await admin
+    .from("room_channels")
+    .select("id, course_id, name, kind")
+    .eq("id", body.channelId)
+    .maybeSingle<{ id: string; course_id: string; name: string; kind: ChannelKind }>();
+  if (!channel) return NextResponse.json({ error: "Channel not found" }, { status: 404 });
+
+  const course = await roomCourse(supabase, channel.course_id, user.id);
+  if (!course) return NextResponse.json({ error: "You're not in this course." }, { status: 403 });
+
+  const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+  const { data: profile } = await admin
+    .from("profiles")
+    .select("display_name")
+    .eq("user_id", user.id)
+    .maybeSingle<{ display_name: string | null }>();
+  const name =
+    profile?.display_name?.trim() ||
+    [meta.full_name, meta.name].find((v): v is string => typeof v === "string" && v.trim() !== "") ||
+    "Student";
+
+  const token = new AccessToken(env.apiKey, env.apiSecret, {
+    identity: user.id,
+    name,
+    metadata: JSON.stringify({ owner: course.isOwner }),
+    ttl: 6 * 60 * 60,
+  });
+  token.addGrant({
+    room: roomName(channel.id),
+    roomJoin: true,
+    canPublish: true,
+    canSubscribe: true,
+    canPublishData: true,
+    canUpdateOwnMetadata: true,
+    canPublishSources:
+      channel.kind === "focus"
+        ? [TrackSource.MICROPHONE]
+        : [TrackSource.MICROPHONE, TrackSource.SCREEN_SHARE, TrackSource.SCREEN_SHARE_AUDIO],
+  });
+  token.roomConfig = new RoomConfiguration({ maxParticipants: MAX_PEOPLE_PER_CHANNEL, emptyTimeout: 60 });
+
+  return NextResponse.json({
+    serverUrl: env.url,
+    token: await token.toJwt(),
+    channel: { id: channel.id, name: channel.name, kind: channel.kind },
+  });
+}
