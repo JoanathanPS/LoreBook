@@ -80,6 +80,12 @@ export async function POST(request: Request) {
         );
       }
 
+      if (/\.mov$/i.test(title)) {
+        // .mov goes through the browser's audio splitter (/api/documents/media).
+        await removeOrphan(supabase, user.id, storagePath);
+        return NextResponse.json({ error: "Reload the page and upload the .mov again." }, { status: 400 });
+      }
+
       if (type === "audio" || type === "video") {
         const size = await storedObjectSize(supabase, storagePath);
         if (size !== null && size > MAX_MEDIA_BYTES) {

@@ -4,7 +4,16 @@ const nextConfig: NextConfig = {
   // pdfjs-dist (via pdf-parse) dynamically resolves its worker file at
   // runtime — Turbopack can't trace that, so keep it un-bundled and let
   // Node require it natively instead.
-  serverExternalPackages: ["pdf-parse", "pdfjs-dist"],
+  serverExternalPackages: ["pdf-parse", "pdfjs-dist", "ffmpeg-static"],
+  // The ingest worker runs ffmpeg for direct video links; ship the binary
+  // only with the routes that run the worker.
+  outputFileTracingIncludes: {
+    "/api/ingest/tick": ["./node_modules/ffmpeg-static/ffmpeg*"],
+    "/api/documents": ["./node_modules/ffmpeg-static/ffmpeg*"],
+    "/api/documents/link": ["./node_modules/ffmpeg-static/ffmpeg*"],
+    "/api/documents/media": ["./node_modules/ffmpeg-static/ffmpeg*"],
+    "/api/documents/[id]/process": ["./node_modules/ffmpeg-static/ffmpeg*"],
+  },
   // PostHog goes through our own domain so ad blockers don't drop events.
   skipTrailingSlashRedirect: true,
   async rewrites() {

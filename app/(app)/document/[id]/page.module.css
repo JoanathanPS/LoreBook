@@ -137,3 +137,38 @@
   color: var(--foreground);
   white-space: pre-wrap;
 }
+
+.transcript {
+  margin-top: 1.5rem;
+}
+.transcript h2 {
+  font-size: 1rem;
+  margin: 0 0 0.6rem;
+}
+.transcript ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.transcript li {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+.transcript p {
+  margin: 0;
+  line-height: 1.55;
+  font-size: 0.9375rem;
+}
+.stamp {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--primary);
+  text-decoration: none;
+}
+.stamp:hover {
+  text-decoration: underline;
+}

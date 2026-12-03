@@ -9,7 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  * a value of 0 turns that limit off.
  */
 
-export type QuotaKind = "chat" | "generation" | "upload" | "grade";
+export type QuotaKind = "chat" | "generation" | "upload" | "grade" | "transcribe";
 
 interface QuotaRule {
   env: string;
@@ -40,6 +40,14 @@ const RULES: Record<QuotaKind, QuotaRule> = {
     window: "1 day",
     windowLabel: "day",
     noun: "uploads",
+  },
+  transcribe: {
+    // Counted per 10-minute audio part sent to Whisper (18 = 3 hours a day).
+    env: "QUOTA_TRANSCRIBE_PARTS_PER_DAY",
+    defaultLimit: 18,
+    window: "1 day",
+    windowLabel: "day",
+    noun: "10-minute transcription slots",
   },
   grade: {
     env: "QUOTA_GRADE_PER_HOUR",
@@ -97,7 +105,16 @@ interface ConsumeRow {
 export async function enforceQuota(
   supabase: SupabaseClient,
   kind: QuotaKind,
+  units = 1,
 ): Promise<NextResponse | null> {
+  for (let i = 0; i < Math.max(1, units); i++) {
+    const limited = await consumeOne(supabase, kind);
+    if (limited) return limited;
+  }
+  return null;
+}
+
+async function consumeOne(supabase: SupabaseClient, kind: QuotaKind): Promise<NextResponse | null> {
   const limit = quotaLimit(kind);
   if (limit === 0) return null;
 

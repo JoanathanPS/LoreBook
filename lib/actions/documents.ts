@@ -26,12 +26,15 @@ export async function deleteDocument(formData: FormData) {
 
   const { data: doc } = await supabase
     .from("documents")
-    .select("storage_path")
+    .select("storage_path, media_parts")
     .eq("id", documentId)
-    .single();
+    .single<{ storage_path: string | null; media_parts: Array<{ path: string }> | null }>();
 
-  if (doc?.storage_path) {
-    await supabase.storage.from("documents").remove([doc.storage_path]);
+  const paths = new Set<string>();
+  if (doc?.storage_path) paths.add(doc.storage_path);
+  for (const part of doc?.media_parts ?? []) paths.add(part.path);
+  if (paths.size) {
+    await supabase.storage.from("documents").remove([...paths]);
   }
 
   await supabase.from("documents").delete().eq("id", documentId);

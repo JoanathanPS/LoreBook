@@ -1,6 +1,6 @@
 import Groq from "groq-sdk";
 import { toFile } from "groq-sdk";
-import { withRetry } from "./retry";
+import { isRateLimit, retryAfterMs, withRetry } from "./retry";
 
 let client: Groq | null = null;
 
@@ -20,25 +20,44 @@ interface VerboseTranscription {
   segments?: Array<{ text: string; start: number; end: number }>;
 }
 
+/**
+ * Groq's free Whisper quota (audio seconds per hour/day) is used up. The
+ * ingest worker puts the job back on the queue for later instead of failing it.
+ */
+export class TranscriptionBusyError extends Error {
+  override name = "TranscriptionBusyError";
+  constructor(public retryAfterMs: number | null) {
+    super("Transcription is busy (free Whisper quota). It will continue automatically.");
+  }
+}
+
 /** Transcribes audio/video (as audio) with segment-level timestamps for citations. */
 export async function transcribeAudio(params: {
   buffer: Buffer;
   filename: string;
+  /** Total attempts. Keep low inside the ingest worker's time budget. */
+  maxAttempts?: number;
 }): Promise<TranscriptSegment[]> {
   const groq = getClient();
 
   const file = await toFile(params.buffer, params.filename);
 
-  const result = await withRetry(
-    () =>
-      groq.audio.transcriptions.create({
-        file,
-        model: "whisper-large-v3-turbo",
-        response_format: "verbose_json",
-        timestamp_granularities: ["segment"],
-      }) as unknown as Promise<VerboseTranscription>,
-    { label: "Groq (transcription)" },
-  );
+  let result: VerboseTranscription;
+  try {
+    result = await withRetry(
+      () =>
+        groq.audio.transcriptions.create({
+          file,
+          model: "whisper-large-v3-turbo",
+          response_format: "verbose_json",
+          timestamp_granularities: ["segment"],
+        }) as unknown as Promise<VerboseTranscription>,
+      { label: "Groq (transcription)", maxAttempts: params.maxAttempts },
+    );
+  } catch (err) {
+    if (isRateLimit(err)) throw new TranscriptionBusyError(retryAfterMs(err));
+    throw err;
+  }
 
   if (result.segments?.length) {
     return result.segments.map((s) => ({ text: s.text.trim(), start: s.start, end: s.end }));

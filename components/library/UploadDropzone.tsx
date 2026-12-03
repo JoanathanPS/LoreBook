@@ -5,12 +5,9 @@ import { useRouter } from "next/navigation";
 import { UploadCloud, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { ACCEPT_ATTRIBUTE, detectDocumentType } from "@/lib/ingest/detect-type";
-import {
-  MAX_MEDIA_BYTES,
-  MAX_UPLOAD_BYTES,
-  fileTooLargeMessage,
-  mediaTooLargeMessage,
-} from "@/lib/ingest/limits";
+import { MAX_UPLOAD_BYTES, fileTooLargeMessage } from "@/lib/ingest/limits";
+import { needsSplitting, splitMediaFile } from "@/lib/media/split-audio";
+import { uploadMediaParts } from "@/lib/media/upload-parts";
 import { ProgressBar } from "./ProgressBar";
 import { stageLabel, useLiveDocument, useLiveSeed } from "./DocumentLiveProvider";
 import styles from "./UploadDropzone.module.css";
@@ -19,10 +16,14 @@ interface UploadItem {
   key: string;
   name: string;
   /** Local phase. Once "queued", live state from the worker takes over. */
-  status: "uploading" | "queued" | "error";
+  status: "preparing" | "uploading" | "queued" | "error";
+  /** 0..1 while the browser cuts the audio out of a long video. */
+  prepare?: number;
   documentId?: string;
   message?: string;
 }
+
+const MEDIA_FILE_LIMIT = 4 * 1024 * 1024 * 1024;
 
 /**
  * Checked before anything is sent, so a file the server would reject never
@@ -32,10 +33,12 @@ function rejectReason(file: File): string | null {
   const type = detectDocumentType(file.name);
   if (!type) {
     const ext = file.name.includes(".") ? `.${file.name.split(".").pop()}` : "this file type";
-    return `${ext} isn't supported yet. Try PDF, PPTX, DOCX, an image, audio, .mp4/.webm video, or .txt/.md.`;
+    return `${ext} isn't supported yet. Try PDF, PPTX, DOCX, an image, audio, video (.mp4, .mov, .webm), or .txt/.md.`;
   }
-  if ((type === "audio" || type === "video") && file.size > MAX_MEDIA_BYTES) {
-    return mediaTooLargeMessage(file.size);
+  if (type === "audio" || type === "video") {
+    // Long media is cut into small audio parts in the browser first.
+    if (file.size > MEDIA_FILE_LIMIT) return "This file is over 4 GB. Export a smaller copy (or just the audio) and upload that.";
+    return file.size === 0 ? "This file is empty." : null;
   }
   if (file.size > MAX_UPLOAD_BYTES) return fileTooLargeMessage(file.size);
   if (file.size === 0) return "This file is empty.";
@@ -79,6 +82,37 @@ export function UploadDropzone({
     setItems((prev) => [...prev, { key, name: file.name, status: "uploading" }]);
     const update = (patch: Partial<UploadItem>) =>
       setItems((prev) => prev.map((it) => (it.key === key ? { ...it, ...patch } : it)));
+
+    const mediaType = detectDocumentType(file.name);
+    if ((mediaType === "audio" || mediaType === "video") && needsSplitting(file)) {
+      try {
+        update({ status: "preparing", prepare: 0 });
+        const split = await splitMediaFile(file, (f) => update({ prepare: f }));
+        update({ status: "uploading" });
+        const documentId = await uploadMediaParts({
+          courseId,
+          title: file.name,
+          kind: "upload",
+          type: mediaType,
+          parts: split.parts,
+          offsets: split.offsets,
+          durationS: split.durationS,
+        });
+        seed?.({
+          id: documentId,
+          status: "processing",
+          stage: "queued",
+          progress: 0,
+          error_message: null,
+          processing_started_at: new Date().toISOString(),
+        });
+        update({ status: "queued", documentId });
+        router.refresh();
+      } catch (err) {
+        update({ status: "error", message: err instanceof Error ? err.message : "Something went wrong" });
+      }
+      return;
+    }
 
     try {
       const supabase = createClient();
@@ -189,7 +223,7 @@ export function UploadDropzone({
         <span className={styles.hint}>
           {examPaper
             ? "PDF, photos or scans of old question papers, internals or question banks"
-            : "PDF, PPTX, DOCX, images, audio or .mp4/.webm video (up to 25 MB), or .txt/.md notes"}
+            : "PDF, PPTX, DOCX, images, audio or video (.mp4, .mov, .webm, up to 1 hour), or .txt/.md notes"}
         </span>
         <input
           ref={inputRef}
@@ -231,12 +265,19 @@ function UploadRow({ item, onDismiss }: { item: UploadItem; onDismiss: () => voi
   }, [ready]);
 
   let label: string;
-  if (item.status === "uploading") label = "uploading";
+  if (item.status === "preparing") label = `extracting audio ${Math.round((item.prepare ?? 0) * 100)}%`;
+  else if (item.status === "uploading") label = "uploading";
   else if (failed) label = message ?? "processing failed";
   else if (live) label = stageLabel(live);
   else label = "queued";
 
   const showBar = !failed && !ready && item.status !== "uploading";
+  const barValue =
+    item.status === "preparing"
+      ? Math.round((item.prepare ?? 0) * 100)
+      : live?.stage === "embedding" || live?.stage === "transcribing"
+        ? live.progress
+        : null;
 
   return (
     <li className={styles.uploadItem}>
@@ -244,7 +285,7 @@ function UploadRow({ item, onDismiss }: { item: UploadItem; onDismiss: () => voi
       <span className={styles.uploadName}>{item.name}</span>
       {showBar && (
         <ProgressBar
-          value={live?.stage === "embedding" ? live.progress : null}
+          value={barValue}
           label={`Processing ${item.name}`}
         />
       )}

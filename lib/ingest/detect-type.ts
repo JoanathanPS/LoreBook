@@ -15,6 +15,7 @@ const EXT_MAP: Record<string, DocumentType> = {
   ogg: "audio",
   flac: "audio",
   mp4: "video",
+  mov: "video",
   webm: "video",
   txt: "note",
   md: "note",
@@ -27,7 +28,8 @@ export function detectDocumentType(filename: string): DocumentType | null {
 
 /**
  * Value for an `<input type="file" accept>` covering every supported extension.
- * `.doc`, `.ppt` and `.mov` are left out on purpose until they can be read.
+ * `.doc` and `.ppt` are left out on purpose until they can be read. `.mov`
+ * (and any media over 25 MB) is cut into audio parts in the browser first.
  */
 export const ACCEPT_ATTRIBUTE = Object.keys(EXT_MAP)
   .map((ext) => `.${ext}`)

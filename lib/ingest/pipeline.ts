@@ -16,6 +16,11 @@ import { extractNote } from "./extractors/note";
 import { extractConcepts } from "@/lib/ai/generate";
 import { linkDocumentConcepts } from "@/lib/study/mastery";
 import { looksLikeExamPaper } from "./detect-exam-paper";
+import { transcribeAudio } from "@/lib/ai/groq";
+import { groupTimedSegments } from "@/lib/media/group";
+import { classifyMediaLink, MAX_SOURCE_SECONDS, PART_SECONDS, SOURCE_TOO_LONG_MESSAGE } from "@/lib/media/links";
+import { fetchYouTubeTranscript, NoCaptionsError, CaptionQuotaError } from "@/lib/media/youtube";
+import { extractAudioWindow, LinkNotMediaError, resolveMediaUrl } from "@/lib/media/remote";
 import type { ExtractedSegment, DocumentType } from "./types";
 
 /**
@@ -24,6 +29,7 @@ import type { ExtractedSegment, DocumentType } from "./types";
  * documents.stage drives a small state machine:
  *
  *   queued / extracting ── extract + chunk ──▶ embedding
+ *   queued (parted or linked media) ──▶ transcribing ── ONE 10-min part per step ──▶ … ▶ embedding
  *   embedding ── embed ONE batch of NULL embeddings ──▶ embedding … ▶ enriching (status=ready)
  *   enriching ── concepts (best-effort, never blocks ready) ──▶ done
  *
@@ -34,7 +40,7 @@ import type { ExtractedSegment, DocumentType } from "./types";
  * All steps take a service-role client; the worker owns the writes.
  */
 
-export type IngestStage = "queued" | "extracting" | "embedding" | "enriching" | "done";
+export type IngestStage = "queued" | "extracting" | "transcribing" | "embedding" | "enriching" | "done";
 
 export interface StepResult {
   /** True when the job has nothing left to do. */
@@ -69,17 +75,28 @@ interface DocRow {
   stage: string | null;
   content_sha256: string | null;
   is_exam_paper: boolean;
+  source_kind: "youtube" | "upload" | "url" | "recording" | null;
+  source_url: string | null;
+  duration_s: number | null;
+  media_parts: Array<{ path: string; offset: number }> | null;
+  transcribe_cursor: number;
 }
+
+const DOC_COLUMNS =
+  "id, type, storage_path, title, user_id, course_id, status, stage, content_sha256, is_exam_paper, " +
+  "source_kind, source_url, duration_s, media_parts, transcribe_cursor";
 
 export async function runIngestStep(admin: SupabaseClient, documentId: string): Promise<StepResult> {
   const { data: doc, error } = await admin
     .from("documents")
-    .select("id, type, storage_path, title, user_id, course_id, status, stage, content_sha256, is_exam_paper")
+    .select(DOC_COLUMNS)
     .eq("id", documentId)
     .single<DocRow>();
   if (error || !doc) throw new PermanentIngestError(error?.message ?? "Document not found");
 
   switch (doc.stage) {
+    case "transcribing":
+      return transcribeStep(admin, doc);
     case "embedding":
       return embedStep(admin, doc);
     case "enriching":
@@ -100,6 +117,9 @@ async function setDoc(admin: SupabaseClient, id: string, patch: Record<string, u
 // ---------------------------------------------------------------- extract
 
 async function extractStep(admin: SupabaseClient, doc: DocRow): Promise<StepResult> {
+  if (doc.source_kind === "youtube") return youtubeStep(admin, doc);
+  if (doc.source_kind) return startTranscription(admin, doc);
+
   await setDoc(admin, doc.id, { status: "processing", stage: "extracting", progress: 1 });
 
   if (!doc.storage_path) throw new PermanentIngestError("Document has no storage_path");
@@ -225,6 +245,137 @@ async function tryCopyFromDuplicate(admin: SupabaseClient, doc: DocRow, sha256: 
     is_exam_paper: doc.is_exam_paper || source.is_exam_paper,
   });
   return true;
+}
+
+// ------------------------------------------------------------------ media
+
+/** Chunk indexes of part N live in [N * PART_STRIDE, (N + 1) * PART_STRIDE). */
+const PART_STRIDE = 10_000;
+
+async function replaceChunks(
+  admin: SupabaseClient,
+  doc: DocRow,
+  segments: ExtractedSegment[],
+  firstIndex: number,
+): Promise<number> {
+  const rows = groupTimedSegments(segments).flatMap((segment) =>
+    chunkText(segment.text).map((content) => ({ content, timestamp_ref: segment.timestampRef ?? null })),
+  );
+  const { error: deleteError } = await admin
+    .from("document_chunks")
+    .delete()
+    .eq("document_id", doc.id)
+    .gte("chunk_index", firstIndex)
+    .lt("chunk_index", firstIndex + PART_STRIDE);
+  if (deleteError) throw new Error(`Failed to replace existing chunks: ${deleteError.message}`);
+  const insert = rows.map((r, i) => ({
+    document_id: doc.id,
+    user_id: doc.user_id,
+    chunk_index: firstIndex + i,
+    content: r.content,
+    embedding: null,
+    page_ref: null,
+    timestamp_ref: r.timestamp_ref,
+  }));
+  for (let i = 0; i < insert.length; i += INSERT_BATCH_SIZE) {
+    const { error } = await admin.from("document_chunks").insert(insert.slice(i, i + INSERT_BATCH_SIZE));
+    if (error) throw new Error(`Failed to save chunks: ${error.message}`);
+  }
+  return insert.length;
+}
+
+/** YouTube: captions arrive in one request, so the whole transcript is one step. */
+async function youtubeStep(admin: SupabaseClient, doc: DocRow): Promise<StepResult> {
+  await setDoc(admin, doc.id, { status: "processing", stage: "extracting", progress: 1 });
+  const link = classifyMediaLink(doc.source_url ?? "");
+  if (link.kind !== "youtube") throw new PermanentIngestError("This YouTube link is no longer valid.");
+  let transcript;
+  try {
+    transcript = await fetchYouTubeTranscript(link.videoId);
+  } catch (err) {
+    if (err instanceof NoCaptionsError || err instanceof CaptionQuotaError) {
+      throw new PermanentIngestError(err.message);
+    }
+    throw err;
+  }
+  if ((transcript.durationS ?? 0) > MAX_SOURCE_SECONDS + 60) throw new PermanentIngestError(SOURCE_TOO_LONG_MESSAGE);
+  await admin.from("document_chunks").delete().eq("document_id", doc.id);
+  const count = await replaceChunks(admin, doc, transcript.segments, 0);
+  if (!count) throw new PermanentIngestError("No extractable content found in this video's captions.");
+  await setDoc(admin, doc.id, {
+    stage: "embedding",
+    progress: EXTRACT_DONE_PROGRESS,
+    ...(transcript.durationS ? { duration_s: Math.round(transcript.durationS) } : {}),
+  });
+  return { done: false, stage: "embedding" };
+}
+
+function partCount(doc: DocRow): number {
+  if (doc.source_kind === "url") return Math.max(1, Math.ceil((doc.duration_s ?? 0) / PART_SECONDS));
+  return doc.media_parts?.length ?? 0;
+}
+
+async function startTranscription(admin: SupabaseClient, doc: DocRow): Promise<StepResult> {
+  if (!partCount(doc)) throw new PermanentIngestError("This recording has no audio parts.");
+  const { error } = await admin.from("document_chunks").delete().eq("document_id", doc.id);
+  if (error) throw new Error(`Failed to clear old chunks: ${error.message}`);
+  await setDoc(admin, doc.id, { status: "processing", stage: "transcribing", progress: 0, transcribe_cursor: 0 });
+  return { done: false, stage: "transcribing" };
+}
+
+/** Transcribes one 10-minute part, shifting its timestamps by the part's offset. */
+async function transcribeStep(admin: SupabaseClient, doc: DocRow): Promise<StepResult> {
+  const total = partCount(doc);
+  const cursor = doc.transcribe_cursor;
+
+  if (cursor >= total) {
+    const { count } = await admin
+      .from("document_chunks")
+      .select("id", { count: "exact", head: true })
+      .eq("document_id", doc.id);
+    if (!count) throw new PermanentIngestError("No extractable content found: no speech was heard in this recording.");
+    await setDoc(admin, doc.id, { stage: "embedding", progress: EXTRACT_DONE_PROGRESS });
+    return { done: false, stage: "embedding" };
+  }
+
+  let audio: Buffer;
+  let offset: number;
+  let filename: string;
+  if (doc.source_kind === "url") {
+    offset = cursor * PART_SECONDS;
+    let mediaUrl: string;
+    try {
+      mediaUrl = await resolveMediaUrl(classifyMediaLink(doc.source_url ?? ""));
+    } catch (err) {
+      if (err instanceof LinkNotMediaError) throw new PermanentIngestError(err.message);
+      throw err;
+    }
+    audio = await extractAudioWindow(mediaUrl, offset, PART_SECONDS);
+    filename = `part-${cursor}.mp3`;
+  } else {
+    const part = doc.media_parts![cursor];
+    offset = part.offset;
+    const { data: blob, error } = await admin.storage.from("documents").download(part.path);
+    if (error || !blob) throw new Error(error?.message ?? "Download of audio part failed");
+    audio = Buffer.from(await blob.arrayBuffer());
+    filename = part.path.split("/").pop() ?? `part-${cursor}.webm`;
+  }
+
+  if (audio.byteLength > 1024) {
+    const segments = await transcribeAudio({ buffer: audio, filename, maxAttempts: 2 });
+    await replaceChunks(
+      admin,
+      doc,
+      segments.map((s) => ({ text: s.text, timestampRef: s.start + offset })),
+      cursor * PART_STRIDE,
+    );
+  }
+
+  await setDoc(admin, doc.id, {
+    transcribe_cursor: cursor + 1,
+    progress: Math.min(99, Math.round((100 * (cursor + 1)) / total)),
+  });
+  return { done: false, stage: "transcribing" };
 }
 
 // ------------------------------------------------------------------ embed
@@ -384,6 +535,9 @@ export function isUserInputProcessingError(message: string): boolean {
   return (
     lower.includes("appears corrupted") ||
     lower.includes("unsupported internal structure") ||
-    lower.includes("no extractable content")
+    lower.includes("no extractable content") ||
+    lower.includes("upload the video file") ||
+    lower.includes("upload the file instead") ||
+    lower.includes("up to 1 hour")
   );
 }

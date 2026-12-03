@@ -150,6 +150,8 @@ export function stageLabel(doc: Pick<LiveDocument, "status" | "stage" | "progres
       return "queued";
     case "extracting":
       return "reading file";
+    case "transcribing":
+      return `transcribing ${doc.progress}%`;
     case "embedding":
       return `indexing ${doc.progress}%`;
     default:

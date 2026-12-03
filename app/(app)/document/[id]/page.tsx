@@ -2,7 +2,9 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
-import { MediaPlayer } from "@/components/document/MediaPlayer";
+import { formatClock } from "@/lib/media/links";
+import { SourcePlayer } from "@/components/document/SourcePlayer";
+import { MEDIA_DOC_COLUMNS, playerSourceFor, type MediaDocFields } from "@/lib/media/player-source";
 import { SlideViewer } from "@/components/document/SlideViewer";
 import { DocumentReader } from "@/components/document/DocumentReader";
 import styles from "./page.module.css";
@@ -22,9 +24,9 @@ export default async function DocumentPage({
 
   const { data: doc } = await supabase
     .from("documents")
-    .select("id, title, type, storage_path, course_id, status")
+    .select(`id, title, type, storage_path, course_id, status, ${MEDIA_DOC_COLUMNS}`)
     .eq("id", id)
-    .single();
+    .single<MediaDocFields & { id: string; title: string; type: string; course_id: string; status: string }>();
 
   if (!doc) notFound();
 
@@ -35,8 +37,9 @@ export default async function DocumentPage({
   const isDocxOrNote = doc.type === "docx" || doc.type === "note";
 
   // The signed URL and the chunk preview are independent — fetch together.
-  const [signed, { data: chunks }] = await Promise.all([
-    doc.storage_path
+  const [player, signed, { data: chunks }] = await Promise.all([
+    isMedia ? playerSourceFor(supabase, doc) : Promise.resolve(null),
+    doc.storage_path && !doc.media_parts
       ? supabase.storage.from("documents").createSignedUrl(doc.storage_path, 3600)
       : Promise.resolve({ data: null }),
     supabase
@@ -71,12 +74,16 @@ export default async function DocumentPage({
             <span className={styles.typeBadge}>{doc.type.toUpperCase()}</span>
           </h1>
 
-          {isMedia && signedUrl ? (
-            <MediaPlayer
-              src={signedUrl}
-              kind={doc.type as "audio" | "video"}
-              startAt={t ? Number(t) : undefined}
-            />
+          {isMedia && player ? (
+            <>
+              <SourcePlayer source={player} startAt={t ? Number(t) : undefined} title={doc.title} />
+              {doc.source_url && (
+                <a href={doc.source_url} target="_blank" rel="noreferrer" className={styles.downloadLink}>
+                  Open original ↗
+                </a>
+              )}
+              {chunks && chunks.length > 0 && <Transcript id={doc.id} chunks={chunks} />}
+            </>
           ) : isPdf && signedUrl ? (
             <iframe
               key={page ?? "1"}
@@ -110,5 +117,32 @@ export default async function DocumentPage({
         </div>
       </div>
     </>
+  );
+}
+
+/** Timestamped transcript under a video: each line links to its second. */
+function Transcript({
+  id,
+  chunks,
+}: {
+  id: string;
+  chunks: Array<{ content: string; timestamp_ref: number | null }>;
+}) {
+  return (
+    <section className={styles.transcript} aria-label="Transcript">
+      <h2>Transcript</h2>
+      <ol>
+        {chunks.map((c, i) => (
+          <li key={i}>
+            {c.timestamp_ref !== null ? (
+              <Link href={`/document/${id}?t=${Math.floor(c.timestamp_ref)}`} className={styles.stamp} scroll={false}>
+                {formatClock(c.timestamp_ref)}
+              </Link>
+            ) : null}
+            <p>{c.content}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }

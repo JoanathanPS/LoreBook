@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { EmbeddingConfigError, EmbeddingRateLimitError } from "@/lib/ai/embeddings";
+import { TranscriptionBusyError } from "@/lib/ai/groq";
 import { PermanentIngestError, isUserInputProcessingError, runIngestStep } from "./pipeline";
 
 /**
@@ -85,9 +86,9 @@ async function handleStepError(admin: SupabaseClient, job: IngestJob, err: unkno
   const message = err instanceof Error ? err.message : "Unknown processing error";
   const now = Date.now();
 
-  if (err instanceof EmbeddingRateLimitError) {
+  if (err instanceof EmbeddingRateLimitError || err instanceof TranscriptionBusyError) {
     // Not the document's fault: give back the attempt and try again later.
-    const waitMs = Math.max(60_000, err.retryAfterMs ?? 0);
+    const waitMs = Math.min(60 * 60_000, Math.max(60_000, err.retryAfterMs ?? 0));
     await admin
       .from("ingest_jobs")
       .update({

@@ -9,6 +9,7 @@ import { courseLineVar } from "@/lib/course-color";
 import { DocumentLiveProvider } from "@/components/library/DocumentLiveProvider";
 import { LiveDocumentStatus } from "@/components/library/LiveDocumentStatus";
 import { UploadDropzone } from "@/components/library/UploadDropzone";
+import { MediaSources } from "@/components/library/MediaSources";
 import { ContributorBadge } from "@/components/library/ContributorBadge";
 import { PastPaperChip } from "@/components/library/PastPaperChip";
 import { SyllabusCard } from "@/components/syllabus/SyllabusCard";
@@ -216,11 +217,12 @@ export default async function CourseHubPage({ params }: { params: Promise<{ id: 
             <span className={styles.count}>{sources.length}</span>
           </div>
           <UploadDropzone courseId={course.id} compact={sources.length > 0} />
+          <MediaSources courseId={course.id} />
           {sources.length > 0 ? (
             docList(sources)
           ) : (
             <p className={styles.hint}>
-              Drop in lecture slides, notes or a recording. Answers will cite them page by page.
+              Drop in lecture slides and notes, paste a YouTube lecture, or record one. Answers cite the page, or the second in the video.
             </p>
           )}
         </section>

@@ -31,7 +31,8 @@ import {
 import { artifactHref } from "@/lib/study/artifact-links";
 import { SimpleMarkdown } from "@/components/study/SimpleMarkdown";
 import { GENERAL_KNOWLEDGE_LABEL } from "@/lib/chat/general";
-import { MediaPlayer } from "@/components/document/MediaPlayer";
+import { SourcePlayer } from "@/components/document/SourcePlayer";
+import type { PlayerSource } from "@/lib/media/player-source";
 import { SlideViewer, type SlideChunk } from "@/components/document/SlideViewer";
 import { DocumentReader } from "@/components/document/DocumentReader";
 import { useShell } from "@/components/app/AppShell";
@@ -420,6 +421,7 @@ export function ChatPanel({
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewType, setPreviewType] = useState("pdf");
+  const [previewPlayer, setPreviewPlayer] = useState<PlayerSource | null>(null);
   const [previewChunks, setPreviewChunks] = useState<SlideChunk[]>([]);
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [madeItems, setMadeItems] = useState<MadeItem[]>(made);
@@ -429,11 +431,13 @@ export function ChatPanel({
     setSourcesOpen(false);
     setPreviewLoading(true);
     setPreviewUrl(null);
+    setPreviewPlayer(null);
     try {
       const res = await fetch(`/api/documents/${target.documentId}/preview`);
       if (res.ok) {
         const data = await res.json();
         setPreviewUrl(data.signedUrl ?? null);
+        setPreviewPlayer(data.player ?? null);
         setPreviewType(data.type ?? target.type ?? "pdf");
         setPreviewChunks(data.chunks ?? []);
       }
@@ -914,12 +918,12 @@ export function ChatPanel({
             ) : previewType === "image" && previewUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={previewUrl} alt={preview.documentTitle} className={styles.inspectorImage} />
-            ) : (previewType === "audio" || previewType === "video") && previewUrl ? (
+            ) : (previewType === "audio" || previewType === "video") && previewPlayer ? (
               <div className={styles.inspectorMedia}>
-                <MediaPlayer
-                  src={previewUrl}
-                  kind={previewType as "audio" | "video"}
+                <SourcePlayer
+                  source={previewPlayer}
                   startAt={preview.timestampRef ?? undefined}
+                  title={preview.documentTitle}
                 />
               </div>
             ) : previewType === "pptx" || previewType === "ppt" ? (
