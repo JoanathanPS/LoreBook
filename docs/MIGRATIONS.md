@@ -11,6 +11,6 @@ Migrations apply themselves. Add a file to `supabase/migrations/` (next free num
 ## One-time setup (owner)
 
 1. Supabase → **Connect** (top bar) → **Session pooler** → copy the URI. Use the session pooler, not "Direct connection": GitHub's runners are IPv4-only.
-2. Replace `[YOUR-PASSWORD]` in it with the database password (Supabase → Project Settings → Database → reset it if you don't know it).
+2. Replace `[YOUR-PASSWORD]` **including the square brackets** with the database password (Supabase → Project Settings → Database → reset it if you don't know it). Use letters and numbers only: `# @ / ? %` break the URI unless URL-encoded.
 3. GitHub → repo → Settings → Secrets and variables → Actions → **New repository secret**: name `SUPABASE_DB_URL`, value the URI.
 4. GitHub → Actions → "Apply Supabase migrations" → **Run workflow** once. It should print "Baseline…" then "Done: 0 migration(s) applied."
