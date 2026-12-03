@@ -58,6 +58,9 @@ Transcribe everything useful for a student studying this later:
 
 Output plain text only — no preamble, no "here is the transcription", just the content itself.`;
 
+// gemini-2.5-flash was retired for new keys (404 "no longer available to new users").
+const GEMINI_VISION_MODEL = process.env.GEMINI_VISION_MODEL?.trim() || "gemini-3.5-flash-lite";
+
 const GROQ_VISION_MODEL =
   process.env.GROQ_VISION_MODEL?.trim() || "meta-llama/llama-4-scout-17b-16e-instruct";
 
@@ -78,7 +81,7 @@ export async function describeImage(params: {
         // Key goes in a header, not the query string, so it never lands in
         // URL logs or error messages.
         const response = await fetch(
-          "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+          `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_VISION_MODEL}:generateContent`,
           {
             method: "POST",
             // Key in a header, not the query string, so it stays out of URL logs.

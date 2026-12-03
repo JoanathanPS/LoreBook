@@ -7,6 +7,12 @@ try {
 } catch {
   // No .env.local: only the public tests run.
 }
+// Seeded test accounts (scripts/seed-test-env.ts); the smoke specs skip without it.
+try {
+  process.loadEnvFile(".env.test.local");
+} catch {
+  // Not seeded.
+}
 
 /**
  * E2E tests. By default Playwright starts `npm run dev` on port 3000 (or
