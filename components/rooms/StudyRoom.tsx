@@ -1,12 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { LiveKitRoom, RoomAudioRenderer, StartAudio } from "@livekit/components-react";
 import { DisconnectReason } from "livekit-client";
-import { Hand, Headphones, MicOff, MonitorUp, Plus, Trash2, Volume2 } from "lucide-react";
+import { Check, Copy, Hand, Headphones, Link2, MicOff, MonitorUp, Plus, Trash2, Volume2 } from "lucide-react";
 import type { ChannelKind, RoomChannel, RoomPresence } from "@/lib/rooms/types";
-import { InviteButton } from "@/components/collab/InviteButton";
 import { ChannelCall } from "./ChannelCall";
 import styles from "./rooms.module.css";
 
@@ -14,6 +13,7 @@ interface Connection {
   serverUrl: string;
   token: string;
   channel: { id: string; name: string; kind: ChannelKind };
+  canPresent: boolean;
 }
 
 /** A course's study room: channel list with who's in each, and the call you're in. */
@@ -23,6 +23,8 @@ export function StudyRoom(props: {
   isOwner: boolean;
   initialChannels: RoomChannel[];
   initialPresence: RoomPresence;
+  /** From ?ch=: join this channel straight away (call links land here for members). */
+  autoJoinChannelId?: string | null;
 }) {
   const { courseId, isOwner } = props;
   const [channels, setChannels] = useState(props.initialChannels);
@@ -48,6 +50,16 @@ export function StudyRoom(props: {
     }, 8000);
     return () => clearInterval(t);
   }, [refresh]);
+
+  const autoJoined = useRef(false);
+  useEffect(() => {
+    if (autoJoined.current || !props.autoJoinChannelId) return;
+    autoJoined.current = true;
+    const c = props.initialChannels.find((x) => x.id === props.autoJoinChannelId);
+    if (c) void join(c);
+    // Runs once on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function join(channel: RoomChannel) {
     if (conn?.channel.id === channel.id || joining) return;
@@ -106,7 +118,12 @@ export function StudyRoom(props: {
             ← Study rooms
           </Link>
           <h1 className={styles.courseName}>{props.courseName}</h1>
-          {isOwner && <InviteButton courseId={courseId} />}
+          {isOwner && (
+            <CallLinkButton
+              courseId={courseId}
+              channelId={conn?.channel.id ?? channels.find((c) => c.kind === "talk")?.id ?? channels[0]?.id ?? null}
+            />
+          )}
         </div>
 
         <p className={styles.sectionLabel}>Voice channels</p>
@@ -215,6 +232,7 @@ export function StudyRoom(props: {
             <ChannelCall
               channel={conn.channel}
               isOwner={isOwner}
+              canPresent={conn.canPresent}
               onModerate={(action, identity) => moderate({ action, channelId: conn.channel.id, identity })}
             />
             <RoomAudioRenderer />
@@ -229,7 +247,7 @@ export function StudyRoom(props: {
             </p>
             <p className={styles.fine}>
               Only people in this course can join.
-              {isOwner ? " Invite classmates with the Invite button." : ""}
+              {isOwner ? " Share a call link: classmates can hop in first and join the course from inside the call." : ""}
             </p>
           </div>
         )}
@@ -241,4 +259,59 @@ export function StudyRoom(props: {
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   return ((parts[0]?.[0] ?? "?") + (parts[1]?.[0] ?? "")).toUpperCase();
+}
+
+/** Owner: copy a link that drops people straight into a channel's call. */
+function CallLinkButton({ courseId, channelId }: { courseId: string; channelId: string | null }) {
+  const [inviteId, setInviteId] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function copy() {
+    if (!channelId || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      let id = inviteId;
+      if (!id) {
+        const res = await fetch("/api/course-invites", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ courseId }),
+        });
+        const data = (await res.json().catch(() => ({}))) as { id?: string; error?: string };
+        if (!res.ok || !data.id) throw new Error(data.error ?? "Couldn't make a link.");
+        id = data.id;
+        setInviteId(id);
+      }
+      const link = `${window.location.origin}/call/${id}?ch=${channelId}`;
+      if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
+        await navigator.share({ title: "Join my study call", url: link }).catch(() => undefined);
+      } else {
+        await navigator.clipboard.writeText(link);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't copy the link.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className={styles.callLink}>
+      <button type="button" className={styles.ghostBtn} onClick={copy} disabled={!channelId || busy}>
+        {copied ? <Check size={14} /> : busy ? <Link2 size={14} /> : <Copy size={14} />}
+        {copied ? "Link copied" : "Copy call link"}
+      </button>
+      <span className={styles.fine}>Opens the call. Lasts 7 days.</span>
+      {error && (
+        <span className={styles.fine} role="alert">
+          {error}
+        </span>
+      )}
+    </div>
+  );
 }

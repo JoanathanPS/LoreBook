@@ -1,0 +1,72 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getSessionUser } from "@/lib/supabase/session-user";
+import { liveKitEnv } from "@/lib/voice/start";
+import { loadChannels, resolveCallInvite, roomCourse, roomPresence } from "@/lib/rooms/server";
+import { CallInvite } from "@/components/rooms/CallInvite";
+import styles from "@/components/rooms/rooms.module.css";
+
+export const metadata = { title: "Join the call", robots: { index: false } };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * A study-room call link. Anyone with it can hop into the call first;
+ * joining the course (notes, quizzes) is offered from inside the call.
+ */
+export default async function CallPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ ch?: string }>;
+}) {
+  const { id } = await params;
+  const { ch } = await searchParams;
+  if (!UUID.test(id)) notFound();
+
+  const admin = createAdminClient();
+  const invite = await resolveCallInvite(admin, id);
+  if (!invite) notFound();
+
+  const supabase = await createClient();
+  const user = await getSessionUser(supabase);
+
+  // Already in the course: open the full room instead.
+  if (user && (await roomCourse(supabase, invite.courseId, user.id))) {
+    redirect(`/rooms/${invite.courseId}${ch && UUID.test(ch) ? `?ch=${ch}` : ""}`);
+  }
+
+  if (invite.expired) {
+    return (
+      <div className={styles.callPage}>
+        <div className={styles.callCard}>
+          <h1 className={styles.title}>This call link has expired</h1>
+          <p className={styles.muted}>Ask whoever shared {invite.courseName} for a new link.</p>
+          <Link href="/" className={styles.ghost}>
+            Go to LoreBook
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const channels = await loadChannels(admin, invite.courseId, invite.ownerId);
+  const env = liveKitEnv();
+  const presence = env ? await roomPresence(env, channels) : {};
+  const counts = Object.fromEntries(channels.map((c) => [c.id, presence[c.id]?.length ?? 0]));
+  const picked = channels.find((c) => c.id === ch) ?? channels.find((c) => c.kind === "talk") ?? channels[0];
+
+  return (
+    <CallInvite
+      inviteId={invite.id}
+      courseName={invite.courseName}
+      channels={channels}
+      counts={counts}
+      initialChannelId={picked?.id ?? null}
+      signedInName={user ? (user.name ?? "you") : null}
+    />
+  );
+}

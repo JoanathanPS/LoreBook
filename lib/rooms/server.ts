@@ -62,6 +62,7 @@ export async function roomPresence(env: LiveKitEnv, channels: RoomChannel[]): Pr
             presenting: p.tracks.some((t) => t.source === TrackSource.SCREEN_SHARE && !t.muted),
             hand: p.attributes?.hand === "1",
             micOn: p.tracks.some((t) => t.source === TrackSource.MICROPHONE && !t.muted),
+            guest: p.metadata.includes('"guest":true'),
           }));
         }),
     );
@@ -80,4 +81,28 @@ export async function roomCounts(env: LiveKitEnv, channelIds: string[]): Promise
   } catch {
     return {};
   }
+}
+
+/**
+ * A course invite used as a call link. Anyone holding it can join the
+ * course's channels as a guest; joining the course itself stays a separate
+ * step (/join/<id>).
+ */
+export async function resolveCallInvite(
+  admin: SupabaseClient,
+  inviteId: string,
+): Promise<{ id: string; courseId: string; courseName: string; ownerId: string; expired: boolean } | null> {
+  const { data } = await admin
+    .from("course_invites")
+    .select("id, course_id, expires_at, courses(name, user_id)")
+    .eq("id", inviteId)
+    .maybeSingle<{ id: string; course_id: string; expires_at: string; courses: { name: string; user_id: string } | null }>();
+  if (!data?.courses) return null;
+  return {
+    id: data.id,
+    courseId: data.course_id,
+    courseName: data.courses.name,
+    ownerId: data.courses.user_id,
+    expired: new Date(data.expires_at).getTime() <= Date.now(),
+  };
 }

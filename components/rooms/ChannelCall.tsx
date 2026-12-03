@@ -20,6 +20,14 @@ import styles from "./rooms.module.css";
 
 type ModAction = "mute" | "stopPresenting" | "lowerHand" | "remove";
 
+function isGuest(p: Participant): boolean {
+  try {
+    return JSON.parse(p.metadata || "{}").guest === true;
+  } catch {
+    return false;
+  }
+}
+
 function clock(totalSeconds: number): string {
   const h = Math.floor(totalSeconds / 3600);
   const m = Math.floor((totalSeconds % 3600) / 60);
@@ -32,10 +40,13 @@ function clock(totalSeconds: number): string {
 export function ChannelCall({
   channel,
   isOwner,
+  canPresent = true,
   onModerate,
 }: {
   channel: { id: string; name: string; kind: ChannelKind };
   isOwner: boolean;
+  /** False for anonymous guests: their token has no screen-share grant. */
+  canPresent?: boolean;
   onModerate: (action: ModAction, identity: string) => Promise<boolean>;
 }) {
   const room = useRoomContext();
@@ -50,7 +61,7 @@ export function ChannelCall({
   const [seconds, setSeconds] = useState(0);
   const [problem, setProblem] = useState<string | null>(null);
   const canShare =
-    channel.kind === "talk" && typeof navigator !== "undefined" && !!navigator.mediaDevices?.getDisplayMedia;
+    canPresent && channel.kind === "talk" && typeof navigator !== "undefined" && !!navigator.mediaDevices?.getDisplayMedia;
 
   useEffect(() => {
     if (state !== ConnectionState.Connected) return;
@@ -149,6 +160,7 @@ export function ChannelCall({
                   <span className={styles.avatar}>{initials(p.name || "Student")}</span>
                   <span className={styles.tileName}>
                     {me ? "You" : p.name || "Student"}
+                    {!me && isGuest(p) && <span className={styles.guestTag}>guest</span>}
                     {raised && <Hand size={14} aria-label="hand raised" className={styles.hand} />}
                     {!p.isMicrophoneEnabled && <MicOff size={14} className={styles.dim} aria-label="muted" />}
                   </span>

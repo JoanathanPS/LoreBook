@@ -10,8 +10,15 @@ export const metadata = { title: "Study room" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default async function StudyRoomPage({ params }: { params: Promise<{ courseId: string }> }) {
+export default async function StudyRoomPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ courseId: string }>;
+  searchParams: Promise<{ ch?: string }>;
+}) {
   const { courseId } = await params;
+  const { ch } = await searchParams;
   if (!UUID.test(courseId)) notFound();
   const supabase = await createClient();
   const user = await getSessionUser(supabase);
@@ -31,6 +38,7 @@ export default async function StudyRoomPage({ params }: { params: Promise<{ cour
       isOwner={course.isOwner}
       initialChannels={channels}
       initialPresence={presence}
+      autoJoinChannelId={ch && channels.some((c) => c.id === ch) ? ch : null}
     />
   );
 }

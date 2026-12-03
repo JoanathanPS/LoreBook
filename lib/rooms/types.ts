@@ -15,6 +15,7 @@ export interface RoomPerson {
   presenting: boolean;
   hand: boolean;
   micOn: boolean;
+  guest: boolean;
 }
 
 /** channel id → people in it right now. */
