@@ -33,9 +33,14 @@ export default async function CallPage({
 
   const supabase = await createClient();
   const user = await getSessionUser(supabase);
+  // Guests sign in first: one account per person keeps calls (and LiveKit minutes) accountable.
+  if (!user) {
+    const back = `/call/${id}${ch && UUID.test(ch) ? `?ch=${ch}` : ""}`;
+    redirect(`/login?redirectTo=${encodeURIComponent(back)}`);
+  }
 
   // Already in the course: open the full room instead.
-  if (user && (await roomCourse(supabase, invite.courseId, user.id))) {
+  if (await roomCourse(supabase, invite.courseId, user.id)) {
     redirect(`/rooms/${invite.courseId}${ch && UUID.test(ch) ? `?ch=${ch}` : ""}`);
   }
 
@@ -66,7 +71,7 @@ export default async function CallPage({
       channels={channels}
       counts={counts}
       initialChannelId={picked?.id ?? null}
-      signedInName={user ? (user.name ?? "you") : null}
+      signedInName={user.name ?? "you"}
     />
   );
 }

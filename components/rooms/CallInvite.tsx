@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { LiveKitRoom, RoomAudioRenderer, StartAudio } from "@livekit/components-react";
 import { DisconnectReason } from "livekit-client";
@@ -16,29 +16,21 @@ interface Connection {
   canPresent: boolean;
 }
 
-const NAME_KEY = "lb_guest_name";
-
-/** Call link landing: pick a name and channel, hop in, and get offered the course. */
+/** Call link landing: pick a channel, hop in, and get offered the course. */
 export function CallInvite(props: {
   inviteId: string;
   courseName: string;
   channels: RoomChannel[];
   counts: Record<string, number>;
   initialChannelId: string | null;
-  /** Null when signed out: the guest types a name. */
-  signedInName: string | null;
+  signedInName: string;
 }) {
   const [channelId, setChannelId] = useState(props.initialChannelId ?? "");
-  const [name, setName] = useState("");
   const [conn, setConn] = useState<Connection | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [left, setLeft] = useState(false);
   const joinHref = `/join/${props.inviteId}`;
-
-  useEffect(() => {
-    setName(window.localStorage.getItem(NAME_KEY) ?? "");
-  }, []);
 
   async function join(e?: React.FormEvent) {
     e?.preventDefault();
@@ -46,11 +38,10 @@ export function CallInvite(props: {
     setBusy(true);
     setError(null);
     try {
-      if (!props.signedInName) window.localStorage.setItem(NAME_KEY, name.trim());
       const res = await fetch("/api/rooms/token", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ channelId, invite: props.inviteId, guestName: name }),
+        body: JSON.stringify({ channelId, invite: props.inviteId }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "Couldn't join the call.");
@@ -115,21 +106,7 @@ export function CallInvite(props: {
           <p className={styles.muted}>Voice only. No camera. You can join the course from inside the call.</p>
         )}
 
-        {props.signedInName ? (
-          <p className={styles.fine}>Joining as {props.signedInName}</p>
-        ) : (
-          <label className={styles.field}>
-            <span>Your name</span>
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={30}
-              autoComplete="nickname"
-              placeholder="What classmates will see"
-              required
-            />
-          </label>
-        )}
+        <p className={styles.fine}>Joining as {props.signedInName}</p>
 
         <fieldset className={styles.channelPick}>
           <legend>Channel</legend>
@@ -164,11 +141,6 @@ export function CallInvite(props: {
           <Link href={joinHref} className={styles.ghost}>
             Join the course
           </Link>
-        )}
-        {!props.signedInName && !left && (
-          <p className={styles.fine}>
-            Have an account? <Link href={`/login?redirectTo=${encodeURIComponent(`/call/${props.inviteId}`)}`}>Sign in</Link>
-          </p>
         )}
       </form>
     </div>
