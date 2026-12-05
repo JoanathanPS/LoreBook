@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { signIn, signUp, type AuthState } from "@/lib/actions/auth";
 import { createClient } from "@/lib/supabase/client";
 import { GoogleSignIn } from "./GoogleSignIn";
+import { hasNativeGoogleSignIn, signInWithNativeGoogle } from "@/lib/auth/native-google";
 import { AuthShowcase } from "./AuthShowcase";
 import { Lockup } from "@/components/brand/Logo";
 import styles from "./AuthCard.module.css";
@@ -54,6 +55,9 @@ export function AuthCard({
   // Google Identity Services first (consent screen shows this domain); the
   // Supabase redirect flow is the fallback if GIS is unconfigured or blocked.
   const [gisAvailable, setGisAvailable] = useState(true);
+  // Inside the Android app GIS can't finish (it opens Chrome), so use the native picker.
+  const [nativeGoogle, setNativeGoogle] = useState(false);
+  useEffect(() => setNativeGoogle(hasNativeGoogleSignIn()), []);
 
   const [signInState, signInAction, signInPending] = useActionState(
     signIn,
@@ -67,6 +71,16 @@ export function AuthCard({
   async function handleGoogleSignIn() {
     setGoogleLoading(true);
     setOauthError(null);
+    if (nativeGoogle) {
+      const { signedIn, error } = await signInWithNativeGoogle();
+      if (signedIn) {
+        window.location.assign(redirectTo.startsWith("/") && !redirectTo.startsWith("//") ? redirectTo : "/dashboard");
+        return;
+      }
+      setOauthError(error);
+      setGoogleLoading(false);
+      return;
+    }
     try {
       const supabase = createClient();
       const { error } = await supabase.auth.signInWithOAuth({
@@ -109,7 +123,7 @@ export function AuthCard({
           </p>
         )}
 
-        {gisAvailable ? (
+        {gisAvailable && !nativeGoogle ? (
           <GoogleSignIn
             redirectTo={redirectTo}
             mode={defaultMode}
