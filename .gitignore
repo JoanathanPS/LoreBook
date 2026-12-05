@@ -59,3 +59,4 @@ next-env.d.ts
 .impeccable/questions/
 .impeccable/direction-payload.json
 .impeccable/brief-app.md
+/.codex/

@@ -230,3 +230,11 @@ supabase/migrations/         numbered, idempotent SQL — run in order
 - **Authorization lives in the database.** New tables need row-level security policies; see `0009` and `0010` for the owner-vs-member patterns.
 
 [`PLAN.md`](PLAN.md) has the original architecture brief if you're extending things.
+
+## Android app
+
+`mobile/` is a Capacitor shell that loads the live site, so web deploys reach the app without a rebuild. Rebuild only after native changes (manifest, plugins, `MainActivity`).
+
+- Download: the APK is attached to each [GitHub release](https://github.com/JoanathanPS/LoreBook/releases).
+- Build: `cd mobile && npm install && npm run apk` (needs Android Studio's JDK). Output: `mobile/android/app/build/outputs/apk/debug/app-debug.apk`.
+- Google sign-in uses a native plugin (`GoogleAuthPlugin.java`). Each signing key's SHA-1 must be added to the Android OAuth client in Google Cloud.
