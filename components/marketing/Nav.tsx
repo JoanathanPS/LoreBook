@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import styles from "./Nav.module.css";
 
 const LINKS = [
-  { href: "#chapters", label: "Chapters" },
-  { href: "#how-it-works", label: "How it works" },
+  { href: "/#chapters", label: "Chapters" },
+  { href: "/#how-it-works", label: "How it works" },
 ];
 
 export function Nav() {
@@ -19,9 +19,9 @@ export function Nav() {
 
         <nav className={styles.links}>
           {LINKS.map((link) => (
-            <a key={link.href} href={link.href}>
+            <Link key={link.href} href={link.href}>
               {link.label}
-            </a>
+            </Link>
           ))}
         </nav>
 
