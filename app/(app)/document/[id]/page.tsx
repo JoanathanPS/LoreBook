@@ -7,6 +7,7 @@ import { SourcePlayer } from "@/components/document/SourcePlayer";
 import { MEDIA_DOC_COLUMNS, playerSourceFor, type MediaDocFields } from "@/lib/media/player-source";
 import { SlideViewer } from "@/components/document/SlideViewer";
 import { DocumentReader } from "@/components/document/DocumentReader";
+import { PdfViewer } from "@/components/document/PdfViewer";
 import styles from "./page.module.css";
 
 export default async function DocumentPage({
@@ -85,11 +86,11 @@ export default async function DocumentPage({
               {chunks && chunks.length > 0 && <Transcript id={doc.id} chunks={chunks} />}
             </>
           ) : isPdf && signedUrl ? (
-            <iframe
-              key={page ?? "1"}
-              src={`${signedUrl}#page=${page ?? "1"}`}
-              className={styles.pdfFrame}
+            <PdfViewer
+              url={signedUrl}
               title={doc.title}
+              initialPage={page ? Number(page) || 1 : 1}
+              frameClassName={styles.pdfFrame}
             />
           ) : isImage && signedUrl ? (
             <div className={styles.imageViewerWrap}>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { LiveKitRoom, RoomAudioRenderer } from "@livekit/components-react";
 import { Mic } from "lucide-react";
 import type { VoiceLanguage } from "@/lib/voice/types";
+import { checkMicAccess } from "@/lib/media/mic-access";
 import { VoiceCall } from "./VoiceCall";
 import styles from "./voice.module.css";
 
@@ -42,6 +43,12 @@ export function VoiceTutor({ courses, initialCourseId }: { courses: VoiceCourse[
     setStarting(true);
     setError(null);
     setEnded(false);
+    const micError = await checkMicAccess();
+    if (micError) {
+      setError(micError);
+      setStarting(false);
+      return;
+    }
     try {
       const res = await fetch("/api/voice/token", {
         method: "POST",

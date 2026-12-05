@@ -8,6 +8,7 @@ import { GraduationCap } from "lucide-react";
 import type { VoiceLanguage } from "@/lib/voice/types";
 import { VIVA_LENGTHS, VIVA_STYLES, type VivaStyle } from "@/lib/viva/types";
 import { LANGUAGES, type VoiceCourse } from "./VoiceTutor";
+import { checkMicAccess } from "@/lib/media/mic-access";
 import { VoiceCall } from "./VoiceCall";
 import styles from "./voice.module.css";
 
@@ -58,6 +59,12 @@ export function VivaSetup({
   const start = useCallback(async () => {
     setStarting(true);
     setError(null);
+    const micError = await checkMicAccess();
+    if (micError) {
+      setError(micError);
+      setStarting(false);
+      return;
+    }
     try {
       const res = await fetch("/api/viva/start", {
         method: "POST",

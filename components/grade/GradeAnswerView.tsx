@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { Camera, FileText, RotateCcw } from "lucide-react";
+import { Camera, FileText, Image as ImageIcon, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SimpleMarkdown } from "@/components/study/SimpleMarkdown";
 import {
@@ -149,6 +149,7 @@ export function GradeAnswerView({
 }) {
   const ids = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   const [paperId, setPaperId] = useState(pastPapers[0]?.id ?? "");
   const [sourceDocumentId, setSourceDocumentId] = useState<string | null>(null);
   const [question, setQuestion] = useState("");
@@ -200,6 +201,7 @@ export function GradeAnswerView({
   function clearPhoto() {
     setPhoto(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
+    if (cameraInputRef.current) cameraInputRef.current.value = "";
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -378,16 +380,6 @@ export function GradeAnswerView({
               <span className={styles.label} id={`${ids}-photo-label`}>
                 Photo of your answer
               </span>
-              <input
-                ref={fileInputRef}
-                id={`${ids}-photo`}
-                className={styles.fileInput}
-                type="file"
-                accept="image/*"
-                capture="environment"
-                onChange={onFileChange}
-                aria-labelledby={`${ids}-photo-label`}
-              />
               {previewUrl ? (
                 <div className={styles.preview}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- local object URL preview */}
@@ -397,13 +389,39 @@ export function GradeAnswerView({
                   </Button>
                 </div>
               ) : (
-                <label className={styles.drop} htmlFor={`${ids}-photo`}>
-                  <Camera size={20} aria-hidden="true" />
-                  <span>Take a photo or choose one</span>
-                  <span className={styles.hint}>
-                    JPEG, PNG, WebP or HEIC, up to {GRADE_IMAGE_MAX_BYTES / 1024 / 1024} MB
+                // Two pickers: `capture` makes phones open the camera directly,
+                // which skips the gallery and dead-ends if camera access is denied.
+                <div className={styles.dropRow} role="group" aria-labelledby={`${ids}-photo-label`}>
+                  <input
+                    ref={cameraInputRef}
+                    id={`${ids}-camera`}
+                    className={styles.fileInput}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={onFileChange}
+                  />
+                  <label className={styles.drop} htmlFor={`${ids}-camera`}>
+                    <Camera size={20} aria-hidden="true" />
+                    <span>Take a photo</span>
+                  </label>
+                  <input
+                    ref={fileInputRef}
+                    id={`${ids}-photo`}
+                    className={styles.fileInput}
+                    type="file"
+                    accept="image/*"
+                    onChange={onFileChange}
+                  />
+                  <label className={styles.drop} htmlFor={`${ids}-photo`}>
+                    <ImageIcon size={20} aria-hidden="true" />
+                    <span>Choose from gallery</span>
+                  </label>
+                  <span className={`${styles.hint} ${styles.dropHint}`}>
+                    JPEG, PNG, WebP or HEIC, up to {GRADE_IMAGE_MAX_BYTES / 1024 / 1024} MB. Camera blocked? Choose
+                    a photo from your gallery instead.
                   </span>
-                </label>
+                </div>
               )}
             </div>
 
