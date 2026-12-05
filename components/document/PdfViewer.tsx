@@ -44,8 +44,9 @@ function CanvasPdf({ url, title, initialPage }: { url: string; title: string; in
 
     (async () => {
       try {
-        const pdfjs = await import("pdfjs-dist");
-        pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+        // Legacy build: the standard one needs JS newer than many phones' WebViews (Chrome 133 fails).
+        const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+        pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs", import.meta.url).toString();
         const task = pdfjs.getDocument({ url });
         destroy = () => void task.destroy();
         const pdf = await task.promise;
