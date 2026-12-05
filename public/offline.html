@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f3ecda">
+<title>Offline · LoreBook</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; box-sizing: border-box;
+         background: #f3ecda; color: #2a211c; font-family: Georgia, "Times New Roman", serif; text-align: center; }
+  main { max-width: 340px; }
+  img { width: 72px; height: 72px; border-radius: 16px; }
+  h1 { font-size: 1.5rem; margin: 16px 0 8px; }
+  p { margin: 0 0 24px; line-height: 1.5; font-family: system-ui, sans-serif; font-size: .95rem; opacity: .8; }
+  button { font: 600 1rem system-ui, sans-serif; background: #9b2f2f; color: #fff; border: 0; border-radius: 999px;
+           padding: 12px 32px; min-height: 48px; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #2a211c; outline-offset: 3px; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #160d0c; color: #f3ecda; }
+    button { background: #e0645b; color: #160d0c; }
+    button:focus-visible { outline-color: #f3ecda; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <img src="/icons/icon-192.png" alt="" onerror="this.remove()">
+  <h1>You're offline</h1>
+  <p>LoreBook needs an internet connection to load this page. Check your Wi-Fi or mobile data, then try again.</p>
+  <button type="button" onclick="location.reload()">Try again</button>
+</main>
+<script>window.addEventListener("online", function () { location.reload(); });</script>
+</body>
+</html>

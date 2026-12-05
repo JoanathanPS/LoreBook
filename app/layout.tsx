@@ -5,6 +5,7 @@ import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
 import { PostHogProvider } from "@/components/analytics/PostHogProvider";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
+import { OfflineBanner } from "@/components/pwa/OfflineBanner";
 import "./globals.css";
 
 // Interface face: a signage sans, fitting the transit-map system.
@@ -82,6 +83,7 @@ export default function RootLayout({
       <body className="antialiased">
         {children}
         <ServiceWorkerRegister />
+        <OfflineBanner />
         <Analytics />
         <PostHogProvider />
       </body>

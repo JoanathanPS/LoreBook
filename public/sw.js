@@ -4,10 +4,13 @@
 // webpack plugins, so a build-integrated SW generator wouldn't actually run.
 // A plain static file has no such dependency.
 
-const CACHE_NAME = "lorebook-v3";
+const CACHE_NAME = "lorebook-v4";
+const OFFLINE_URL = "/offline.html";
+const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png"];
 
-self.addEventListener("install", () => {
+self.addEventListener("install", (event) => {
   self.skipWaiting();
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE)));
 });
 
 self.addEventListener("activate", (event) => {
@@ -56,6 +59,7 @@ self.addEventListener("fetch", (event) => {
         caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
         return res;
       })
-      .catch(() => caches.match(request)),
+      // Cached copy of this page, else the offline page (never the raw browser error).
+      .catch(() => caches.match(request).then((cached) => cached || caches.match(OFFLINE_URL))),
   );
 });
