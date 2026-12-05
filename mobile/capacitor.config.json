@@ -1,0 +1,12 @@
+{
+  "appId": "in.joanathan.lorebook",
+  "appName": "LoreBook",
+  "webDir": "www",
+  "server": {
+    "url": "https://lorebook.joanathan.in/library",
+    "allowNavigation": ["lorebook.joanathan.in", "*.supabase.co"]
+  },
+  "android": {
+    "backgroundColor": "#f3ecda"
+  }
+}
