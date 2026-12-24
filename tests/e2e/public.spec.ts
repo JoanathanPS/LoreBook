@@ -107,6 +107,36 @@ test.describe("public pages", () => {
     await expect(page.getByText("12 / 20 marks")).toBeVisible();
   });
 
+  test("demo answers show the page they cite, whichever brackets the model used", async ({ page }) => {
+    for (const cite of ["[1]", "【1】", "【1†L4-L9】"]) {
+      await page.route("**/api/demo/chat", (route) => {
+        const events = [
+          { type: "start" },
+          { type: "text-start", id: "t" },
+          { type: "text-delta", id: "t", delta: `Some heat is always rejected${cite}.` },
+          { type: "text-end", id: "t" },
+          {
+            type: "finish",
+            messageMetadata: { sources: [{ index: 1, documentTitle: "Sample book", pageRef: 9147 }], questionsLeft: 1 },
+          },
+        ];
+        return route.fulfill({
+          headers: { "content-type": "text/event-stream", "x-vercel-ai-ui-message-stream": "v1" },
+          body: `${events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join("")}data: [DONE]\n\n`,
+        });
+      });
+      await page.goto("/try#ask");
+      await page.reload();
+      // A visitor who already used today's questions gets the sign-up wall instead of the box.
+      const box = page.getByLabel("Your question");
+      if (!(await box.isVisible())) test.skip(true, "no demo questions left today");
+      await box.fill("Why?");
+      await page.getByRole("button", { name: "Send" }).click();
+      await expect(page.getByText("p. 9147")).toBeVisible();
+      await page.unroute("**/api/demo/chat");
+    }
+  });
+
   test("protected routes redirect to login when signed out", async ({ page }) => {
     await page.goto("/library");
     await expect(page).toHaveURL(/\/login/);

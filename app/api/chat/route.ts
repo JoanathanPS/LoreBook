@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { embedQuery } from "@/lib/ai/embeddings";
 import { enforceQuota } from "@/lib/quota";
 import { getCourseTemplate, syllabusOutline } from "@/lib/syllabus/templates";
+import { normalizeCitations } from "@/lib/chat/citations";
 import { GENERAL_KNOWLEDGE_LABEL } from "@/lib/chat/general";
 
 export const maxDuration = 60;
@@ -235,7 +236,7 @@ ${contextBlock}${syllabus}`;
       if (text) {
         // Only save citations that were actually referenced in the response text
         const citedNumbers = new Set(
-          [...text.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])),
+          [...normalizeCitations(text).matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])),
         );
         const usedSources = sources.filter((s) => citedNumbers.has(s.index));
 

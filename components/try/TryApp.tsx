@@ -20,6 +20,7 @@ import {
 import type { Station } from "@/lib/study/line-map";
 import { buildForecast } from "@/lib/study/forecast";
 import type { DemoSample } from "@/lib/demo";
+import { normalizeCitations } from "@/lib/chat/citations";
 import { courseLineVar } from "@/lib/course-color";
 import { BrandMark } from "@/components/brand/Logo";
 import { ThemeToggle } from "@/components/app/ThemeToggle";
@@ -379,7 +380,7 @@ function Turn({ question, answer, sources }: DemoSample) {
 }
 
 function SourceChips({ sources, text: body }: { sources: Source[]; text: string }) {
-  const cited = new Set([...body.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])));
+  const cited = new Set([...normalizeCitations(body).matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])));
   const used = sources.filter((s) => cited.has(s.index));
   if (!used.length) return null;
   return (
