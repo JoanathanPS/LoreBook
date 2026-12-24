@@ -10,8 +10,8 @@ import { createClient } from "@/lib/supabase/client";
  * Subscribes once per page to Supabase Realtime changes on `documents` rows
  * where user_id = the user (Realtime applies RLS too). Rows that change land
  * in a map that UploadDropzone and LiveDocumentStatus read, so stage and
- * progress update without a page reload. If Realtime can't connect, it falls
- * back to polling while something is still processing.
+ * progress update without a page reload. It also
+ * polls while something is still processing.
  */
 
 export interface LiveDocument {
@@ -54,7 +54,6 @@ export function DocumentLiveProvider({
 }) {
   const router = useRouter();
   const [docs, setDocs] = useState<Record<string, LiveDocument>>({});
-  const [connected, setConnected] = useState(false);
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Refresh server data (chunk counts, new rows) at most once per second.
@@ -87,7 +86,7 @@ export function DocumentLiveProvider({
           });
         },
       )
-      .subscribe((status) => setConnected(status === "SUBSCRIBED"));
+      .subscribe();
 
     return () => {
       void supabase.removeChannel(channel);
@@ -95,13 +94,15 @@ export function DocumentLiveProvider({
     };
   }, [userId]);
 
-  // Fallback polling: only while Realtime is down and something is in flight.
+  // Backstop polling while something is in flight, even when Realtime says it is
+  // subscribed: it has been seen to miss changes, which left a finished upload
+  // on "queued" until a reload.
   const processingIds = useMemo(
     () => Object.values(docs).filter((d) => d.status === "processing").map((d) => d.id),
     [docs],
   );
   useEffect(() => {
-    if (connected || processingIds.length === 0) return;
+    if (processingIds.length === 0) return;
     const supabase = createClient();
     const timer = setInterval(async () => {
       const { data } = await supabase.from("documents").select(LIVE_COLUMNS).in("id", processingIds);
@@ -117,7 +118,7 @@ export function DocumentLiveProvider({
       });
     }, POLL_MS);
     return () => clearInterval(timer);
-  }, [connected, processingIds]);
+  }, [processingIds]);
 
   const value = useMemo<LiveContextValue>(
     () => ({
