@@ -17,6 +17,22 @@
   background: var(--background-subtle);
 }
 
+.wrap[data-fill] {
+  height: 100%;
+}
+
+.wrap[data-fill] .pages {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.wrap[data-fill] .note {
+  padding: 12px 12px 0;
+}
+
 .page {
   width: 100%;
   flex: none;

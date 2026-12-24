@@ -9,6 +9,8 @@ type Props = {
   initialPage?: number;
   /** Class for the native <iframe> used where the browser has its own PDF viewer. */
   frameClassName?: string;
+  /** Take the parent's height instead of a fixed one (the source panel in chat). */
+  fill?: boolean;
 };
 
 /**
@@ -16,7 +18,7 @@ type Props = {
  * zoom, print). Mobile browsers and the Android app's WebView can't: an iframe
  * there is a blank box. Those get the pages drawn with pdf.js instead.
  */
-export function PdfViewer({ url, title, initialPage = 1, frameClassName }: Props) {
+export function PdfViewer({ url, title, initialPage = 1, frameClassName, fill = false }: Props) {
   const [mode, setMode] = useState<"pending" | "native" | "canvas">("pending");
 
   useEffect(() => {
@@ -27,10 +29,20 @@ export function PdfViewer({ url, title, initialPage = 1, frameClassName }: Props
   if (mode === "native") {
     return <iframe key={initialPage} src={`${url}#page=${initialPage}`} className={frameClassName} title={title} />;
   }
-  return <CanvasPdf url={url} title={title} initialPage={initialPage} />;
+  return <CanvasPdf url={url} title={title} initialPage={initialPage} fill={fill} />;
 }
 
-function CanvasPdf({ url, title, initialPage }: { url: string; title: string; initialPage: number }) {
+function CanvasPdf({
+  url,
+  title,
+  initialPage,
+  fill,
+}: {
+  url: string;
+  title: string;
+  initialPage: number;
+  fill: boolean;
+}) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [pageCount, setPageCount] = useState(0);
@@ -115,15 +127,15 @@ function CanvasPdf({ url, title, initialPage }: { url: string; title: string; in
   }, [url, initialPage]);
 
   return (
-    <div className={styles.wrap}>
+    <div className={styles.wrap} data-fill={fill || undefined}>
       {status === "loading" && <p className={styles.note}>Loading PDF…</p>}
       {status === "error" && (
         <p className={styles.note}>
-          This PDF couldn&apos;t be shown here. Use “Download original” above to open it.
+          This PDF couldn&apos;t be shown here. Use the button above to open the file.
         </p>
       )}
       <div ref={containerRef} className={styles.pages} role="document" aria-label={title} hidden={status === "error"} />
-      {status === "ready" && pageCount > 0 && <p className={styles.count}>{pageCount} pages</p>}
+      {!fill && status === "ready" && pageCount > 0 && <p className={styles.count}>{pageCount} pages</p>}
     </div>
   );
 }

@@ -31,6 +31,7 @@ import {
 import { artifactHref } from "@/lib/study/artifact-links";
 import { SimpleMarkdown } from "@/components/study/SimpleMarkdown";
 import { GENERAL_KNOWLEDGE_LABEL } from "@/lib/chat/general";
+import { PdfViewer } from "@/components/document/PdfViewer";
 import { SourcePlayer } from "@/components/document/SourcePlayer";
 import type { PlayerSource } from "@/lib/media/player-source";
 import { SlideViewer, type SlideChunk } from "@/components/document/SlideViewer";
@@ -909,11 +910,13 @@ export function ChatPanel({
                 Opening at the cited page
               </div>
             ) : previewType === "pdf" && previewUrl ? (
-              <iframe
+              <PdfViewer
                 key={`${previewUrl}#page=${preview.pageRef ?? 1}`}
-                src={`${previewUrl}#page=${preview.pageRef ?? 1}`}
-                className={styles.inspectorFrame}
+                url={previewUrl}
                 title={preview.documentTitle}
+                initialPage={preview.pageRef ?? 1}
+                frameClassName={styles.inspectorFrame}
+                fill
               />
             ) : previewType === "image" && previewUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
