@@ -1,5 +1,7 @@
 # Rebuild plan: map, forecast, plan, library, demo
 
+> **Status:** Shipped 2026-11-30: Line map, Exam Forecast, plan, course hub and /try.
+
 Written 2026-11-30. Everything here fits the "Syllabus Transit Map" world: each course is a colored line, concepts are its stations. Old code is deleted, not patched.
 
 ---

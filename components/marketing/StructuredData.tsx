@@ -28,6 +28,7 @@ const data = {
       image: `${SITE_URL}/opengraph-image`,
       offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
       featureList: [
+        "Study rooms with voice channels and screen share for each course",
         "Answers cited to the exact page of your own course material",
         "Flashcards, quizzes and summaries made from your sources",
         "Line map of a course's topics with an exam forecast",

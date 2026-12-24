@@ -1,5 +1,7 @@
 # Lorebook — AI-Powered Multimodal Research & Study Analysis for Engineering Students
 
+> **Status:** The original capstone brief. Historical; the product has moved on. See ../PRODUCT.md and ../README.md.
+
 *Revision 3 — final. Pushed from "solid capstone" to "the one people
 screenshot," then closed the loop with a concrete design reference, the
 actual build workflow to use with Claude Code, and copy-paste prompts for

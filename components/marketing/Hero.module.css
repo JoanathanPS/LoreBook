@@ -1,144 +1,38 @@
 .section {
-  position: relative;
   margin-inline: auto;
   max-width: var(--container-max);
   padding-inline: var(--container-pad-x);
-  padding-top: clamp(3rem, 8vw, 5rem);
-  padding-bottom: var(--space-section-y);
+  padding-block: clamp(2rem, 4vw, 3rem);
   display: grid;
-  gap: 3.5rem;
+  gap: 2.5rem;
   justify-items: center;
 }
 
-/* ---- title-page composition: centered, like the cover of a book ---- */
-.cover {
-  display: grid;
-  justify-items: center;
-  gap: 1.25rem;
-  max-width: 40rem;
-  text-align: center;
+/* Title-page composition: centered, like the cover of a book. */
+.cover { display: grid; justify-items: center; gap: 1.1rem; max-width: 40rem; text-align: center; }
+.eyebrow { font-size: 0.8125rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gilt); }
+.logo { font-size: clamp(3.5rem, 2rem + 6vw, 6rem); line-height: 1; margin-block: 0.5rem; position: relative; z-index: 60; transform-origin: 0 0; will-change: transform; pointer-events: none; }
+.title { margin: 0; font-weight: 600; font-size: clamp(2rem, 1.4rem + 2vw, 3rem); line-height: 1.1; }
+.subhead { max-width: 35rem; font-size: clamp(1.0625rem, 1.6vw, 1.1875rem); line-height: 1.65; color: var(--muted-foreground); }
+.ctaRow { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.75rem 1rem; margin-top: 0.25rem; }
+
+.magneticWrap { display: inline-block; }
+.magneticInner { display: inline-block; will-change: transform; }
+
+/* Side by side, equal height. Stacked where there isn't room for both. */
+.previews { width: 100%; min-width: 0; max-width: 40rem; display: grid; gap: 1.25rem; }
+@media (min-width: 960px) {
+  .previews { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-.logoWrap {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  margin-block: 0.75rem 1rem;
+/* Entrance in plain CSS, so the text never waits for JavaScript. */
+.section [data-anim="fade-up"] { animation: rise 600ms 150ms var(--ease-out-expo) both; }
+.section .subhead[data-anim="fade-up"] { animation-delay: 230ms; }
+.section .ctaRow[data-anim="fade-up"] { animation-delay: 310ms; }
+.section .previews[data-anim="fade-up"] { animation-delay: 390ms; }
+@keyframes rise {
+  from { opacity: 0; transform: translateY(20px); }
 }
-
-.mainLogo {
-  margin: 0;
-  font-size: clamp(3.5rem, 2rem + 6vw, 6rem);
-  line-height: 1;
-}
-
-.eyebrow {
-  font-size: 0.8125rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--gilt);
-}
-
-.subhead {
-  font-size: clamp(1.0625rem, 1.6vw, 1.1875rem);
-  line-height: 1.7;
-  color: var(--muted-foreground);
-  max-width: 34rem;
-}
-
-.ctaRow {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 1rem;
-  margin-top: 0.5rem;
-}
-
-.magneticWrap {
-  display: inline-block;
-}
-
-.magneticInner {
-  display: inline-block;
-  will-change: transform;
-}
-
-.magneticWrap svg {
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.magneticWrap:hover svg {
-  transform: translateX(3px);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .magneticWrap:hover svg {
-    transform: none;
-  }
-}
-
-/* ---- hero visual: the product, resting below the cover like a page you turn to ---- */
-.panel {
-  position: relative;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border);
-  background: var(--card);
-  box-shadow: var(--shadow-glass);
-  overflow: hidden;
-  max-width: 40rem;
-  width: 100%;
-}
-
-.panelChrome {
-  padding: 0.85rem 1.1rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.chromeLabel {
-  font-family: var(--font-body);
-  font-style: italic;
-  font-size: 0.8125rem;
-  color: var(--muted-foreground);
-}
-
-.panelBody {
-  padding: 1.5rem;
-  display: grid;
-  gap: 1rem;
-  font-size: 0.9375rem;
-  line-height: 1.65;
-}
-
-.bubbleUser {
-  justify-self: end;
-  max-width: 80%;
-  padding: 0.6rem 0.9rem;
-  border-radius: var(--radius-md);
-  background: var(--secondary);
-  color: var(--foreground);
-}
-
-.bubbleAi {
-  max-width: 92%;
-  padding: 0.85rem 1rem;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--background);
-  color: var(--foreground);
-  display: grid;
-  gap: 0.6rem;
-}
-
-.citation {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.15rem 0.55rem;
-  border-radius: var(--radius-4xl);
-  border: 1px solid color-mix(in oklab, var(--primary) 30%, var(--border));
-  color: var(--primary);
-  font-size: 0.75rem;
-  font-style: normal;
-  width: fit-content;
+  .section [data-anim="fade-up"] { animation: none; }
 }

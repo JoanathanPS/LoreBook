@@ -1,5 +1,7 @@
 # Live quiz plan (Kahoot / Wayground style)
 
+> **Status:** Shipped 2026-12-02; it replaced the 1v1 battle. Plan limits are defined but not enforced.
+
 Status: **built 2026-12-02** (code on main; needs migration 0028 + Anonymous sign-ins switched on). Battle math bug moot: battle removed, new game renders maths with `InlineMath`. Decisions below were made by the owner; build them as written.
 Replaces the 1v1 Quiz battle (`/battle`).
 

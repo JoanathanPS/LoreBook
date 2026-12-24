@@ -3,18 +3,18 @@ import styles from "./HowItWorks.module.css";
 const STEPS = [
   {
     numeral: "I",
-    title: "Upload what you study from",
-    desc: "PDFs, slides, lecture video or audio, or a photo of your notes — dropped into a course.",
+    title: "Upload your notes",
+    desc: "Make a course and add your files, or use what your seniors shared.",
   },
   {
     numeral: "II",
-    title: "Ask, or let it generate",
-    desc: "Chat with citations, or generate a summary, quiz, flashcard deck, or Reel for a topic.",
+    title: "Ask and practise",
+    desc: "Ask questions, take quizzes, or open a study room with friends.",
   },
   {
     numeral: "III",
-    title: "Watch mastery build",
-    desc: "Every quiz and recall check feeds the concept graph and the spaced-repetition queue.",
+    title: "See what’s left",
+    desc: "LoreBook shows which topics you know and what to revise next.",
   },
 ];
 
@@ -23,7 +23,7 @@ export function HowItWorks() {
     <section id="how-it-works" className={styles.section}>
       <div className={styles.heading}>
         <span className={styles.eyebrow}>How it works</span>
-        <h2 className={styles.title}>Three chapters, in order.</h2>
+        <h2 className={styles.title}>Three steps.</h2>
       </div>
 
       <div className={styles.steps}>

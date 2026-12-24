@@ -1,0 +1,66 @@
+/* ---- hero visual: the product, resting below the cover like a page you turn to ---- */
+.panel {
+  position: relative;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: var(--shadow-glass);
+  overflow: hidden;
+  width: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+.panelChrome {
+  padding: 0.85rem 1.1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.chromeLabel {
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+
+.panelBody {
+  padding: 1.5rem;
+  display: grid;
+  align-content: center;
+  gap: 1rem;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+}
+
+.bubbleUser {
+  justify-self: end;
+  max-width: 80%;
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--radius-md);
+  background: var(--secondary);
+  color: var(--foreground);
+}
+
+.bubbleAi {
+  max-width: 92%;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  display: grid;
+  gap: 0.6rem;
+}
+
+.citation {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--radius-4xl);
+  border: 1px solid color-mix(in oklab, var(--primary) 30%, var(--border));
+  color: var(--primary);
+  font-size: 0.75rem;
+  font-style: normal;
+  width: fit-content;
+}

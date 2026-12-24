@@ -9,33 +9,78 @@ interface Chapter {
 const CHAPTERS: Chapter[] = [
   {
     numeral: "I",
-    title: "Ingestion",
-    desc: "PDFs, slides, lecture video and audio, and photographed notes — read, transcribed, and chunked for retrieval.",
+    title: "Upload anything",
+    desc: "PDFs, slides, recordings, YouTube links, or a photo of your notes.",
   },
   {
     numeral: "II",
-    title: "Chat with citations",
-    desc: "Ask questions scoped to a document or a whole course. Every answer cites the source page or timestamp.",
+    title: "Ask your notes",
+    desc: "Every answer shows the page or timestamp it came from.",
   },
   {
     numeral: "III",
-    title: "Study artifacts",
-    desc: "One click makes summaries, flashcards, quizzes, and formula sheets, feeding a spaced-repetition schedule.",
+    title: "Flashcards and quizzes",
+    desc: "Made from your files, along with summaries and formula sheets.",
   },
   {
     numeral: "IV",
     title: "Reels",
-    desc: "Any topic, decomposed into a swipeable stack of bite-sized cards with a recall check at the end.",
+    desc: "A topic as short cards you swipe through, with a quick check at the end.",
   },
   {
     numeral: "V",
-    title: "Concept graph",
-    desc: "A map linking concepts across everything you've uploaded, coloured by how well you know each one.",
+    title: "Line map",
+    desc: "Every topic in your course, and how well you know each one.",
   },
   {
     numeral: "VI",
     title: "Dashboard",
-    desc: "Study time, quiz trends, topic mastery, and your review queue, in one place.",
+    desc: "Your study time, quiz scores, and what to revise today.",
+  },
+  {
+    numeral: "VII",
+    title: "Exam forecast",
+    desc: "Topics likely to come up, based on your syllabus and past papers.",
+  },
+  {
+    numeral: "VIII",
+    title: "Answer marking",
+    desc: "Take a photo of your written answer. Get marks and see what you missed.",
+  },
+  {
+    numeral: "IX",
+    title: "Exam plan",
+    desc: "A timetable that fits your free hours and exam dates.",
+  },
+  {
+    numeral: "X",
+    title: "Study rooms",
+    desc: "Voice calls for each course. Share your screen, or study quietly together.",
+  },
+  {
+    numeral: "XI",
+    title: "Voice tutor",
+    desc: "Talk through a topic, or practise a viva and get a report.",
+  },
+  {
+    numeral: "XII",
+    title: "Live quiz",
+    desc: "Friends join from their phones with a PIN. They don’t need an account.",
+  },
+  {
+    numeral: "XIII",
+    title: "The Lore",
+    desc: "Notes and past papers from seniors who took the same course.",
+  },
+  {
+    numeral: "XIV",
+    title: "Friends",
+    desc: "Add your batch, keep a streak, and see who’s top of the college.",
+  },
+  {
+    numeral: "XV",
+    title: "For teachers",
+    desc: "Set assignments, export marks, and see what the class finds hard.",
   },
 ];
 
@@ -44,7 +89,7 @@ export function FeaturesBento() {
     <section id="chapters" className={styles.section}>
       <div className={styles.heading}>
         <span className={styles.eyebrow}>What&rsquo;s inside</span>
-        <h2 className={styles.title}>Six chapters, one pipeline.</h2>
+        <h2 className={styles.title}>Everything in LoreBook.</h2>
       </div>
 
       <div className={styles.grid}>

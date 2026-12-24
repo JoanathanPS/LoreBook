@@ -3,7 +3,7 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://lorebook.j
 
 export const SITE_NAME = "LoreBook";
 export const SITE_DESCRIPTION =
-  "Turn PDFs, lecture recordings, and handwritten notes into a chat-able, quizzable, mastery-tracked study workspace.";
+  "Ask your own PDFs, lectures and notes with page citations, practise them, and study together in live course rooms.";
 
 /** Signed-in pages and APIs: never worth indexing (they redirect to login anyway). */
 export const PRIVATE_PATHS = [

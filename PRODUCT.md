@@ -29,10 +29,11 @@ General chatbots answer from the internet and cannot show their work. LoreBook a
 ## Capabilities and Constraints
 
 - Next.js 15 on Vercel (sin1), Supabase Postgres + pgvector (ap-southeast-1), Free/Hobby plans; must stay free to run at small scale.
-- Gemini embeddings (768 dims), Groq for chat generation, Gemini vision for grading.
+- Gemini embeddings (768 dims), Groq for chat generation, Gemini vision for grading, LiveKit for calls.
 - Ingestion is an async Postgres job queue; documents show progress while processing.
 - Per-user quotas guard AI spend.
-- Undecided: teacher-specific dashboards (class weakness view) are not built yet.
+- Teacher view: class join code, roster, assignments and weak topics.
+- Study rooms (LiveKit): talk and focus channels per course, screen share, call links. Voice tutor and viva run on Gemini Live.
 
 ## Brand Commitments
 

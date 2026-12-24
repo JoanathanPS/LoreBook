@@ -1,5 +1,7 @@
 # LoreBook revival plan
 
+> **Status:** Phases 0–6 shipped by 2026-11-30. Kept as the record of what was wrong and why.
+
 Written 2026-11-27 from a code audit plus production logs. Every claim below has a file reference so it can be checked.
 
 ## Where it actually stands

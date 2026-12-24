@@ -3,25 +3,19 @@ import styles from "./Footer.module.css";
 
 const COLUMNS = [
   {
-    title: "Read",
+    title: "Product",
     links: [
       { label: "Chapters", href: "/#chapters" },
       { label: "How it works", href: "/#how-it-works" },
-    ],
-  },
-  {
-    title: "Chapters",
-    links: [
-      { label: "Chat & citations", href: "/#chapters" },
-      { label: "Reels", href: "/#chapters" },
-      { label: "Concept graph", href: "/#chapters" },
+      { label: "Try without signing up", href: "/try" },
+      { label: "Android app", href: "https://github.com/JoanathanPS/LoreBook/releases/latest" },
     ],
   },
   {
     title: "Account",
     links: [
       { label: "Sign in", href: "/login" },
-      { label: "Start your first chapter", href: "/login?mode=signup" },
+      { label: "Create an account", href: "/login?mode=signup" },
     ],
   },
   {

@@ -3,6 +3,7 @@ import { Nav } from "@/components/marketing/Nav";
 import { Hero } from "@/components/marketing/Hero";
 import { FeaturesBento } from "@/components/marketing/FeaturesBento";
 import { HowItWorks } from "@/components/marketing/HowItWorks";
+import { TransitLine } from "@/components/marketing/TransitLine";
 import { AuthorNote } from "@/components/marketing/AuthorNote";
 import { Footer } from "@/components/marketing/Footer";
 import { LandingMotion } from "@/components/marketing/LandingMotion";
@@ -16,6 +17,7 @@ export default function LandingPage() {
       <Nav />
       <main>
         <Hero />
+        <TransitLine />
         <FeaturesBento />
         <HowItWorks />
         <AuthorNote />

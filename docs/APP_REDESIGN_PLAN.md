@@ -1,5 +1,7 @@
 # LoreBook app redesign: "Syllabus Transit Map"
 
+> **Status:** Shipped 2026-11-30. The landing and sign-in pages were brought into the same design afterwards; see ../DESIGN.md.
+
 Written 2026-11-30. Goal: make the signed-in app feel as simple and fast as Gemini, but with its own identity built around the course as the unit of learning.
 
 ## The idea

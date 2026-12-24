@@ -1,8 +1,9 @@
 .section {
+  scroll-margin-top: 3rem;
   margin-inline: auto;
   max-width: var(--container-max);
   padding-inline: var(--container-pad-x);
-  padding-block: var(--space-section-y);
+  padding-block: clamp(2.5rem, 4vw, 3.5rem);
   display: grid;
   gap: 2.5rem;
 }
@@ -52,10 +53,9 @@
   position: relative;
   background: var(--background);
   padding: 1.75rem;
-  min-height: 13rem;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
   overflow: hidden;
 }
 
@@ -78,7 +78,7 @@
   font-weight: 600;
   font-size: 1.0625rem;
   color: var(--foreground);
-  margin-top: 1.25rem;
+  margin-top: 0.6rem;
 }
 
 .cardDesc {
@@ -86,4 +86,11 @@
   line-height: 1.6;
   color: var(--muted-foreground);
   margin-top: 0.4rem;
+}
+
+/* Fifteen cards leave a gap in the two-column grid, so the last one fills the row. */
+@media (min-width: 561px) and (max-width: 900px) {
+  .card:last-child {
+    grid-column: 1 / -1;
+  }
 }

@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { WritingLockup } from "@/components/brand/WritingLockup";
-import { ArrowRight, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CitedChat } from "./CitedChat";
+import { StudyRoomDemo } from "./StudyRoomDemo";
 import styles from "./Hero.module.css";
 
 export function Hero() {
@@ -12,12 +14,13 @@ export function Hero() {
           A study workspace, not another app to manage
         </span>
 
-        <div className={styles.logoWrap}>
-          <h1 className={styles.mainLogo}>
-            <WritingLockup />
-          </h1>
+        <div className={styles.logo} data-cover-logo>
+          <WritingLockup />
         </div>
 
+        <h1 className={styles.title} data-anim="fade-up">
+          Find the lore.
+        </h1>
         <p className={styles.subhead} data-anim="fade-up">
           Upload the PDF, the lecture recording, or the photo of your notes.
           LoreBook reads it, cites the exact page or timestamp when it
@@ -28,49 +31,22 @@ export function Hero() {
         <div className={styles.ctaRow} data-anim="fade-up">
           <span data-magnetic className={styles.magneticWrap}>
             <span className={styles.magneticInner}>
-              <Button
-                render={<Link href="/login?mode=signup" />}
-                nativeButton={false}
-                size="lg"
-              >
+              <Button render={<Link href="/login?mode=signup" />} nativeButton={false} size="lg">
                 Start your first chapter
                 <ArrowRight />
               </Button>
             </span>
           </span>
-          <Button
-            render={<Link href="/try" />}
-            nativeButton={false}
-            variant="outline"
-            size="lg"
-          >
+          <Button render={<Link href="/try" />} nativeButton={false} variant="outline" size="lg">
             Try it, no sign-up
           </Button>
         </div>
       </div>
 
-      <div className={styles.panel} data-anim="fade-up">
-        <div className={styles.panelChrome}>
-          <span className={styles.chromeLabel}>
-            thermodynamics-week6.pdf — chat
-          </span>
-        </div>
-        <div className={styles.panelBody}>
-          <div className={styles.bubbleUser}>
-            why does entropy increase in an irreversible process?
-          </div>
-          <div className={styles.bubbleAi}>
-            <span>
-              Because irreversible processes generate entropy internally —
-              the Clausius inequality gives dS &gt; δQ/T, so total entropy
-              (system + surroundings) always rises.
-            </span>
-            <span className={styles.citation}>
-              <FileText size={12} />
-              p. 14, eq. 6.2
-            </span>
-          </div>
-        </div>
+      {/* The product: ask your notes on the left, study with your batch on the right. */}
+      <div className={styles.previews} data-anim="fade-up">
+        <CitedChat />
+        <StudyRoomDemo />
       </div>
     </section>
   );

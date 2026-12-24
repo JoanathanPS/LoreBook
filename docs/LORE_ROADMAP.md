@@ -1,6 +1,8 @@
 # LoreBook roadmap: from study tool to study network
 
-Written 2026-12-02. Not started. Live quiz is separate (`docs/LIVE_QUIZ_PLAN.md`, in progress in another session).
+> **Status:** Mostly shipped: the Lore, friends, referrals and leaderboards, video sources and recording, viva, voice tutor, study rooms, professor model, answer coach, hour plan, decay map, syllabus-first courses, teacher view. The 'own model' phase has not started.
+
+Written 2026-12-02. Live quiz is separate (`docs/LIVE_QUIZ_PLAN.md`).
 
 ## What the big players do (checked their sites 2026-12-02)
 

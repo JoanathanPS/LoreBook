@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Lockup } from "@/components/brand/Logo";
 import { ThemeToggle } from "@/components/app/ThemeToggle";
 import { Button } from "@/components/ui/button";
+import { NavBrand } from "./NavBrand";
 import styles from "./Nav.module.css";
 
 const LINKS = [
@@ -13,9 +13,7 @@ export function Nav() {
   return (
     <header className={styles.nav}>
       <div className={styles.inner}>
-        <Link href="/" className={styles.brand}>
-          <Lockup className={styles.logoImg} />
-        </Link>
+        <NavBrand />
 
         <nav className={styles.links}>
           {LINKS.map((link) => (

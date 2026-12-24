@@ -1,0 +1,79 @@
+.section {
+  margin-inline: auto;
+  max-width: var(--container-max);
+  padding-inline: var(--container-pad-x);
+  padding-block: clamp(2.5rem, 4vw, 3.5rem);
+  scroll-margin-top: 4rem;
+}
+.title {
+  font-weight: 600;
+  font-size: clamp(2rem, 1.3rem + 2.6vw, 3.25rem);
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+  text-wrap: balance;
+  margin: 0 0 2rem;
+}
+.line { position: relative; list-style: none; margin: 0; padding: 0; }
+.track { position: absolute; left: 0.55rem; top: 0.5rem; bottom: 0.5rem; width: 0.5rem; border-radius: 1rem; background: var(--border); overflow: hidden; }
+.track span {
+  display: block;
+  height: 100%;
+  transform-origin: top;
+  background: linear-gradient(var(--line-red), var(--line-blue), var(--line-green), var(--line-violet), var(--line-amber), var(--line-teal));
+}
+.station { position: relative; display: grid; gap: 1.25rem; padding: 0 0 2.5rem 3rem; }
+.station:last-child { padding-bottom: 0; }
+@media (min-width: 800px) {
+  .station { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3rem; align-items: start; }
+}
+.dot {
+  position: absolute;
+  left: 0;
+  top: 0.15rem;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: var(--background);
+  border: 0.35rem solid var(--c);
+}
+.station h3 { margin: 0; font-weight: 600; font-size: 1.375rem; letter-spacing: -0.01em; }
+.station p { margin: 0.5rem 0 0; line-height: 1.6; color: var(--muted-foreground); max-width: 30rem; }
+
+.visual {
+  min-width: 0;
+  padding: 1.1rem 1.2rem;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border);
+  border-left: 0.3rem solid var(--c);
+  background: var(--card);
+  font-size: 0.9375rem;
+}
+.visual p { margin: 0; color: var(--foreground); }
+.visual ul, .visual ol { list-style: none; margin: 0; padding: 0; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.chips li { padding: 0.3rem 0.7rem; border-radius: 999px; background: var(--secondary); font-size: 0.8125rem; }
+.cite {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-left: 0.5rem;
+  padding: 0.05rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--c) 45%, transparent);
+  color: var(--c);
+  font-size: 0.75rem;
+}
+.map { display: flex; align-items: center; justify-content: space-between; height: 2.5rem; position: relative; }
+.map::before { content: ""; position: absolute; inset-inline: 0; top: calc(50% - 0.175rem); height: 0.35rem; background: var(--c); border-radius: 1rem; }
+.map i { position: relative; width: 1.25rem; height: 1.25rem; border-radius: 50%; border: 0.25rem solid var(--c); background: var(--card); }
+.map i[data-done="1"] { background: var(--c); }
+.viva { display: flex; gap: 0.6rem; align-items: center; }
+.viva svg { flex: none; color: var(--c); }
+.bars { display: grid; gap: 0.55rem; }
+.bars li { display: grid; grid-template-columns: 6.5rem 1fr; align-items: center; gap: 0.75rem; font-size: 0.8125rem; }
+.bars i { height: 0.6rem; border-radius: 1rem; background: var(--c); }
+.board { counter-reset: rank; display: grid; gap: 0.4rem; }
+.board li { counter-increment: rank; display: flex; align-items: center; gap: 0.6rem; }
+.board li::before { content: counter(rank); width: 1.25rem; font-weight: 800; color: var(--c); }
+.board svg { margin-left: auto; color: var(--c); }
