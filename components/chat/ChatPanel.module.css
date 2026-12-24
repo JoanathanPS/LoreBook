@@ -49,6 +49,9 @@
 }
 
 .headCourse {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-weight: 650;
   white-space: nowrap;
 }
@@ -65,11 +68,14 @@
   white-space: nowrap;
 }
 .headThread {
+  /* The chat title gives way before the course name does. */
+  flex-shrink: 100;
   color: var(--muted-foreground);
 }
 
 .headActions {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 0.25rem;
 }
@@ -86,6 +92,7 @@
   color: var(--foreground);
   font: inherit;
   font-size: 0.875rem;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color var(--duration-fast) var(--ease-ui);
 }
