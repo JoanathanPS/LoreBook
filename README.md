@@ -39,7 +39,7 @@ LoreBook is built for that week. It ingests all of it, and then tells you where 
 | **Teachers** | Turn a course into a class: join code, roster, assignments, weak topics, marks export |
 | **Android** | App shell with native Google sign-in ([releases](https://github.com/JoanathanPS/LoreBook/releases)) |
 
-Try it without an account at [/try](https://lorebook.joanathan.in/try).
+Try it without an account at [/try](https://lorebook.joanathan.in/try). It opens a sample Thermodynamics course with chat, flashcards, a quiz, a reel, the exam forecast, a marked answer, a viva report and a study room preview.
 
 ## How it works
 

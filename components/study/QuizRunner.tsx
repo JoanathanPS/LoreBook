@@ -24,12 +24,15 @@ export function QuizRunner({
   status,
   errorMessage,
   questions,
+  demo,
 }: {
   quizId: string;
   title: string;
   status: string;
   errorMessage: string | null;
   questions: QuizQuestion[];
+  /** Signed-out demo: marked in the browser, nothing is saved. */
+  demo?: { onDone: (correct: boolean[]) => void };
 }) {
   const router = useRouter();
   const [answers, setAnswers] = useState<(number | null)[]>(
@@ -65,6 +68,20 @@ export function QuizRunner({
   }
 
   async function submit() {
+    if (demo) {
+      const correct = questions.map((q, i) => answers[i] === q.correctIndex);
+      const correctCount = correct.filter(Boolean).length;
+      setResult({
+        score: correctCount / questions.length,
+        correctCount,
+        total: questions.length,
+        correctIndices: questions.map((q) => q.correctIndex),
+      });
+      if (correctCount / questions.length >= 0.5) playCorrect();
+      else playIncorrect();
+      demo.onDone(correct);
+      return;
+    }
     setSubmitting(true);
     setSubmitError(null);
     try {
@@ -100,13 +117,15 @@ export function QuizRunner({
   }
 
   return (
-    <div className={styles.wrap}>
+    <div className={styles.wrap} data-demo={!!demo}>
       <div className={styles.header}>
-        <Link href="/library" className={styles.backLink}>
-          ← Back to library
-        </Link>
+        {!demo && (
+          <Link href="/library" className={styles.backLink}>
+            ← Back to library
+          </Link>
+        )}
         <h1 className={styles.title}>{title}</h1>
-        {status === "ready" && !result && (
+        {status === "ready" && !result && !demo && (
           <Button variant="outline" size="sm" disabled={startingBattle} onClick={startBattle}>
             <Radio size={14} />
             {startingBattle ? "Starting…" : "Play it live"}

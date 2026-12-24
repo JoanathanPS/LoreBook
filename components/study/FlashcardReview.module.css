@@ -7,6 +7,12 @@
   gap: 2rem;
 }
 
+/* Inside the demo's own layout, which already fills the screen. */
+.wrap[data-demo="true"] {
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .header {
   width: 100%;
   max-width: 64rem;
@@ -48,6 +54,21 @@
   max-width: 64rem;
   display: grid;
   gap: 2.5rem;
+}
+
+/* One card per topic in the demo: lay topics side by side instead of a tall column. */
+.wrap[data-demo="true"] .topics {
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  gap: 2rem 1.75rem;
+}
+.wrap[data-demo="true"] .topicSection {
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  align-items: start;
+}
+.wrap[data-demo="true"] .topicTitle {
+  align-self: end;
+  font-size: 1.0625rem;
 }
 
 .topicSection {

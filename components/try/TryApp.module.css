@@ -116,12 +116,19 @@
   cursor: pointer;
 }
 .tabs button:hover,
-.tabs button[data-active="true"] {
+.tabs button[aria-current="page"] {
   background: var(--accent);
   color: var(--foreground);
 }
-.tabs button[data-active="true"] {
+.tabs button[aria-current="page"] {
   font-weight: 650;
+}
+
+.tabs svg {
+  flex-shrink: 0;
+}
+.short {
+  display: none;
 }
 
 .sources {
@@ -145,6 +152,7 @@
 }
 
 .main {
+  position: relative;
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
@@ -369,15 +377,20 @@
 
 @media (max-width: 820px) {
   .body {
-    grid-template-columns: minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
   }
+  .main {
+    flex: 1;
+  }
+  /* The sections become a bar along the bottom, like the app. */
   .rail {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    padding: 0.5rem 0.75rem;
+    order: 2;
+    flex-shrink: 0;
+    padding: 0;
     border-right: 0;
-    border-bottom: 1px solid var(--border);
+    border-top: 1px solid var(--border);
+    overflow: visible;
   }
   .rail .label,
   .rail .sources,
@@ -386,8 +399,33 @@
     display: none;
   }
   .tabs {
+    position: relative;
     display: flex;
+    gap: 0;
     margin: 0;
+    padding: 0.25rem 0.25rem calc(0.25rem + env(safe-area-inset-bottom));
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs button {
+    flex: 1 0 4.25rem;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.1875rem;
+    height: 3.25rem;
+    padding: 0 0.25rem;
+    font-size: 0.75rem;
+  }
+  .tabs svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .long {
+    display: none;
+  }
+  .short {
+    display: inline;
+    white-space: nowrap;
   }
   .badge {
     display: none;

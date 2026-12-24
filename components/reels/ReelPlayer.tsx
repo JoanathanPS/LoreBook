@@ -26,17 +26,20 @@ export function ReelPlayer({
   errorMessage,
   cards,
   recallQuestions,
+  demo,
 }: {
   reelId: string;
   status: string;
   errorMessage: string | null;
   cards: Card[];
   recallQuestions: RecallQuestion[];
+  /** Signed-out demo: starts muted, nothing is saved, and leaving goes back to the demo. */
+  demo?: { onExit: () => void; onDone: () => void };
 }) {
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(1);
   const [paused, setPaused] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(!!demo);
   const [phase, setPhase] = useState<"cards" | "recall">("cards");
   const reducedMotion = useReducedMotion();
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -141,7 +144,7 @@ export function ReelPlayer({
   }
 
   if (phase === "recall") {
-    return <RecallDeck reelId={reelId} questions={recallQuestions} />;
+    return <RecallDeck reelId={reelId} questions={recallQuestions} demo={demo} />;
   }
 
   return (
@@ -166,9 +169,15 @@ export function ReelPlayer({
           ))}
         </div>
         <div className={styles.topRow}>
-          <Link href="/library" className={styles.backLink}>
-            ← Library
-          </Link>
+          {demo ? (
+            <button type="button" onClick={demo.onExit} className={styles.backLink}>
+              ← Back to the demo
+            </button>
+          ) : (
+            <Link href="/library" className={styles.backLink}>
+              ← Library
+            </Link>
+          )}
           <button
             type="button"
             className={styles.muteButton}

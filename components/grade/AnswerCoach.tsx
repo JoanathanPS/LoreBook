@@ -46,12 +46,27 @@ interface ModelAnswerData {
 }
 
 /** On demand: a cited full-marks answer to the same question, in the right shape. */
-export function ModelAnswer({ courseId, question, marks }: { courseId: string; question: string; marks: number | null }) {
+export function ModelAnswer({
+  courseId,
+  question,
+  marks,
+  ready,
+}: {
+  courseId: string;
+  question: string;
+  marks: number | null;
+  /** Already written (signed-out demo): shown on request without a server call. */
+  ready?: string;
+}) {
   const [data, setData] = useState<ModelAnswerData | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function load() {
+    if (ready) {
+      setData({ answer: ready, sources: [] });
+      return;
+    }
     setBusy(true);
     setError(null);
     try {

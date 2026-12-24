@@ -1,12 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { ArrowUp, Map as MapIcon, MessageSquare, Square } from "lucide-react";
+import {
+  ArrowUp,
+  Clapperboard,
+  Headphones,
+  House,
+  Layers,
+  Map as MapIcon,
+  MessageSquare,
+  Mic,
+  PenLine,
+  Square,
+  type LucideIcon,
+} from "lucide-react";
 import type { Station } from "@/lib/study/line-map";
-import type { Forecast } from "@/lib/study/forecast";
+import { buildForecast } from "@/lib/study/forecast";
 import type { DemoSample } from "@/lib/demo";
 import { courseLineVar } from "@/lib/course-color";
 import { BrandMark } from "@/components/brand/Logo";
@@ -14,9 +26,29 @@ import { ThemeToggle } from "@/components/app/ThemeToggle";
 import { SimpleMarkdown } from "@/components/study/SimpleMarkdown";
 import { LineMap } from "@/components/map/LineMap";
 import { loadingLines } from "@/components/chat/loading-lines";
+import { DemoHome, DemoMarking, DemoPractise, DemoReels, DemoRoom, DemoViva, type Task } from "./DemoSections";
 import styles from "./TryApp.module.css";
 
-type Tab = "ask" | "map";
+export type Section = "home" | "ask" | "practise" | "reels" | "map" | "marking" | "viva" | "room";
+
+const SECTIONS: Array<{ id: Section; label: string; short: string; icon: LucideIcon }> = [
+  { id: "home", label: "Home", short: "Home", icon: House },
+  { id: "ask", label: "Ask", short: "Ask", icon: MessageSquare },
+  { id: "practise", label: "Flashcards and quiz", short: "Practise", icon: Layers },
+  { id: "reels", label: "Reels", short: "Reels", icon: Clapperboard },
+  { id: "map", label: "Line map and exam", short: "Line map", icon: MapIcon },
+  { id: "marking", label: "Answer marking", short: "Marking", icon: PenLine },
+  { id: "viva", label: "Viva", short: "Viva", icon: Mic },
+  { id: "room", label: "Study room", short: "Room", icon: Headphones },
+];
+
+/** Looking at these is the whole task; the others are ticked when finished. */
+const DONE_ON_OPEN: Partial<Record<Section, Task>> = { map: "map", viva: "viva", room: "room" };
+
+function sectionFromHash(): Section {
+  const id = window.location.hash.slice(1);
+  return SECTIONS.find((s) => s.id === id)?.id ?? "home";
+}
 
 interface Source {
   index: number;
@@ -35,8 +67,9 @@ export function TryApp({
   courseName,
   sourceTitles,
   samples,
-  stations,
-  forecast,
+  stations: initialStations,
+  teachingDocs,
+  examPapers,
   questionsLeft: initialLeft,
 }: {
   courseId: string;
@@ -44,10 +77,60 @@ export function TryApp({
   sourceTitles: string[];
   samples: DemoSample[];
   stations: Station[];
-  forecast: Forecast;
+  teachingDocs: number;
+  examPapers: number;
   questionsLeft: number;
 }) {
-  const [tab, setTab] = useState<Tab>("ask");
+  const [section, setSection] = useState<Section>("home");
+  const [practise, setPractise] = useState<"cards" | "quiz">("cards");
+  const [practiseOpened, setPractiseOpened] = useState(false);
+  const [done, setDone] = useState<ReadonlySet<Task>>(new Set());
+  /** Station name → answered right, from this visit's quiz. */
+  const [quizzed, setQuizzed] = useState<Record<string, boolean>>({});
+  const mainRef = useRef<HTMLElement>(null);
+  const tabsRef = useRef<HTMLElement>(null);
+
+  // The section lives in the URL hash, so Back moves between sections and a
+  // link can open one directly.
+  useEffect(() => {
+    const read = () => setSection(sectionFromHash());
+    read();
+    window.addEventListener("popstate", read);
+    return () => window.removeEventListener("popstate", read);
+  }, []);
+
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0 });
+    if (section === "practise") setPractiseOpened(true);
+    const task = DONE_ON_OPEN[section];
+    if (task) finish(task);
+    // On phones the section bar scrolls sideways: keep the current one in view.
+    const bar = tabsRef.current;
+    const active = bar?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (bar && active) bar.scrollTo({ left: active.offsetLeft - (bar.clientWidth - active.offsetWidth) / 2 });
+  }, [section]);
+
+  function go(next: Section) {
+    if (next === section) return;
+    window.history.pushState(null, "", next === "home" ? window.location.pathname : `#${next}`);
+    setSection(next);
+  }
+
+  function finish(task: Task) {
+    setDone((d) => (d.has(task) ? d : new Set(d).add(task)));
+  }
+
+  const stations = useMemo(
+    () =>
+      initialStations.map((s) =>
+        s.name in quizzed ? { ...s, mastery: quizzed[s.name] ? 1 : Math.min(s.mastery ?? 0.3, 0.3) } : s,
+      ),
+    [initialStations, quizzed],
+  );
+  const forecast = useMemo(
+    () => buildForecast(stations, teachingDocs, examPapers),
+    [stations, teachingDocs, examPapers],
+  );
   const [input, setInput] = useState("");
   const [left, setLeft] = useState(initialLeft);
   const [blocked, setBlocked] = useState<string | null>(initialLeft <= 0 ? "That's your 2 free questions for today." : null);
@@ -87,6 +170,7 @@ export function TryApp({
     const clean = q.trim();
     if (!clean || pending || left <= 0) return;
     sendMessage({ text: clean });
+    finish("ask");
     setInput("");
   }
 
@@ -115,13 +199,14 @@ export function TryApp({
             <span className={styles.swatch} />
             {courseName}
           </p>
-          <nav className={styles.tabs} aria-label="Demo sections">
-            <button type="button" data-active={tab === "ask"} onClick={() => setTab("ask")}>
-              <MessageSquare size={16} /> Ask
-            </button>
-            <button type="button" data-active={tab === "map"} onClick={() => setTab("map")}>
-              <MapIcon size={16} /> Line map
-            </button>
+          <nav ref={tabsRef} className={styles.tabs} aria-label="Demo sections">
+            {SECTIONS.map(({ id, label, short, icon: Icon }) => (
+              <button key={id} type="button" aria-current={section === id ? "page" : undefined} onClick={() => go(id)}>
+                <Icon size={16} aria-hidden />
+                <span className={styles.long}>{label}</span>
+                <span className={styles.short}>{short}</span>
+              </button>
+            ))}
           </nav>
           <p className={styles.label}>Sources</p>
           <ul className={styles.sources}>
@@ -134,8 +219,41 @@ export function TryApp({
           </p>
         </aside>
 
-        <main className={styles.main}>
-          {tab === "ask" && (
+        <main ref={mainRef} className={styles.main}>
+          {section === "home" && (
+            <DemoHome
+              courseName={courseName}
+              stations={stations}
+              forecast={forecast}
+              done={done}
+              onOpen={(next, task) => {
+                if (task === "cards" || task === "quiz") setPractise(task);
+                go(next);
+              }}
+            />
+          )}
+
+          {/* Stays mounted once opened, so a half-finished quiz survives a look around. */}
+          {practiseOpened && (
+            <div hidden={section !== "practise"}>
+              <DemoPractise
+                mode={practise}
+                onMode={setPractise}
+                onCardsDone={() => finish("cards")}
+                onQuizDone={(right) => {
+                  setQuizzed(right);
+                  finish("quiz");
+                }}
+                onSeeMap={() => go("map")}
+              />
+            </div>
+          )}
+          {section === "reels" && <DemoReels onDone={() => finish("reels")} />}
+          {section === "marking" && <DemoMarking courseId={courseId} onDone={() => finish("marking")} />}
+          {section === "viva" && <DemoViva courseId={courseId} courseName={courseName} />}
+          {section === "room" && <DemoRoom />}
+
+          {section === "ask" && (
             <div className={styles.chat}>
               <div className={styles.scroll}>
                 <ol className={styles.thread}>
@@ -223,7 +341,7 @@ export function TryApp({
             </div>
           )}
 
-          {tab === "map" && (
+          {section === "map" && (
             <LineMap
               courseId={courseId}
               courseName={courseName}
@@ -231,6 +349,10 @@ export function TryApp({
               readyDocs={sourceTitles.length}
               forecast={forecast}
               demo
+              onDemoAsk={(q) => {
+                setInput(q);
+                go("ask");
+              }}
             />
           )}
         </main>

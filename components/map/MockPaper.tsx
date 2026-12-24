@@ -5,7 +5,8 @@ import Link from "next/link";
 import { PenLine, ScrollText } from "lucide-react";
 import type { MockQuestion } from "@/lib/study/mock-paper";
 import { loadingLines } from "@/components/chat/loading-lines";
-import { SimpleMarkdown } from "@/components/study/SimpleMarkdown";
+import { InlineMath, SimpleMarkdown } from "@/components/study/SimpleMarkdown";
+import { DEMO_MOCK } from "@/lib/demo/content";
 import styles from "./MockPaper.module.css";
 
 interface Marked {
@@ -23,24 +24,7 @@ export function MockPaper({ courseId, courseName, demo = false }: { courseId: st
   const [marked, setMarked] = useState<Record<string, Marked>>({});
   const [marking, setMarking] = useState<string | null>(null);
 
-  if (demo) {
-    return (
-      <section className={styles.mock}>
-        <div className={styles.mockHead}>
-          <div>
-            <h2>Mock paper</h2>
-            <p className={styles.sub}>
-              Signed-in students get a 5-question mock exam on the most likely stations, written from their own sources and
-              marked against a mark scheme.
-            </p>
-          </div>
-          <Link href="/login?mode=signup" className={styles.primary}>
-            <ScrollText size={16} /> Sign up free
-          </Link>
-        </div>
-      </section>
-    );
-  }
+  if (demo) return <DemoPaper />;
 
   async function writePaper() {
     setWriting(true);
@@ -184,6 +168,73 @@ export function MockPaper({ courseId, courseName, demo = false }: { courseId: st
           })}
         </ol>
       )}
+    </section>
+  );
+}
+
+/** Signed-out demo: a ready-made paper with its mark scheme. Nothing is sent or saved. */
+function DemoPaper() {
+  const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [open, setOpen] = useState<Record<number, boolean>>({});
+  const total = DEMO_MOCK.reduce((s, q) => s + q.marks, 0);
+  return (
+    <section className={styles.mock} aria-labelledby="mock">
+      <div className={styles.mockHead}>
+        <div>
+          <h2 id="mock">Mock paper</h2>
+          <p className={styles.sub}>
+            {DEMO_MOCK.length} questions, {total} marks. Try one, then check it against the mark scheme. With an account,
+            LoreBook writes the paper from your own files and marks your answers.
+          </p>
+        </div>
+      </div>
+      <ol className={styles.questions}>
+        {DEMO_MOCK.map((q, i) => (
+          <li key={q.question} className={styles.question}>
+            <div className={styles.qHead}>
+              <span className={styles.qNum}>Q{i + 1}</span>
+              <span className={styles.qTopic}>{q.topic}</span>
+              <span className={styles.qMarks}>{q.marks} marks</span>
+            </div>
+            <div className={styles.qText}>
+              <SimpleMarkdown text={q.question} />
+            </div>
+            <label className="sr-only" htmlFor={`demo-a-${i}`}>
+              Your answer to question {i + 1}
+            </label>
+            <textarea
+              id={`demo-a-${i}`}
+              className={styles.answer}
+              rows={3}
+              placeholder="Your answer"
+              value={answers[i] ?? ""}
+              onChange={(e) => setAnswers((a) => ({ ...a, [i]: e.target.value }))}
+            />
+            <div className={styles.qActions}>
+              <button
+                type="button"
+                className={styles.ghost}
+                aria-expanded={!!open[i]}
+                onClick={() => setOpen((o) => ({ ...o, [i]: !o[i] }))}
+              >
+                {open[i] ? "Hide mark scheme" : "Show mark scheme"}
+              </button>
+            </div>
+            {open[i] && (
+              <div className={styles.result}>
+                <ul className={styles.scheme}>
+                  {q.markScheme.map((line) => (
+                    <li key={line} data-hit="true">
+                      <InlineMath text={line} />
+                    </li>
+                  ))}
+                </ul>
+                <p className={styles.qSources}>From OpenStax University Physics Vol. 2, p. {q.page}</p>
+              </div>
+            )}
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }

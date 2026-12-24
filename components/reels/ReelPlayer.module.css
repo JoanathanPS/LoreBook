@@ -66,6 +66,14 @@
 }
 
 .backLink {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
   color: rgba(255, 255, 255, 0.85);
   font-size: 0.8125rem;
 }

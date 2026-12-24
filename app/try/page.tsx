@@ -3,17 +3,17 @@ import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DEMO_QUESTIONS, demoVisitor, loadDemoSettings } from "@/lib/demo";
 import { loadLineMap } from "@/lib/study/line-map";
-import { buildForecast } from "@/lib/study/forecast";
 import { TryApp } from "@/components/try/TryApp";
 
 export const metadata: Metadata = {
   title: "Try LoreBook · no sign-up",
-  description: "Explore a sample course: cited answers and a line map of its topics with an exam forecast.",
+  description:
+    "Use a sample course without signing up: cited answers, flashcards, a quiz, reels, an exam forecast, answer marking and a viva report.",
 };
 
 export const dynamic = "force-dynamic";
 
-/** Signed-out tour of a real sample course, with 2 live questions. */
+/** Signed-out version of the app on a sample course: 2 live questions, everything else ready-made. */
 export default async function TryPage() {
   const demo = await loadDemoSettings().catch(() => null);
   if (!demo) {
@@ -38,7 +38,6 @@ export default async function TryPage() {
     p_per_visitor: DEMO_QUESTIONS,
   });
   const papers = (docs ?? []).filter((d) => d.is_exam_paper).length;
-  const forecast = buildForecast(stations, (docs ?? []).length - papers, papers);
 
   return (
     <TryApp
@@ -47,7 +46,8 @@ export default async function TryPage() {
       sourceTitles={(docs ?? []).map((d) => d.title as string)}
       samples={demo.samples}
       stations={stations}
-      forecast={forecast}
+      teachingDocs={(docs ?? []).length - papers}
+      examPapers={papers}
       questionsLeft={typeof left === "number" ? left : DEMO_QUESTIONS}
     />
   );

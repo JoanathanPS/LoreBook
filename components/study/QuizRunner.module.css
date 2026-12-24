@@ -7,6 +7,11 @@
   gap: 1.5rem;
 }
 
+/* Inside the demo's own layout, which already fills the screen. */
+.wrap[data-demo="true"] {
+  min-height: 0;
+}
+
 .header {
   width: 100%;
   max-width: 36rem;

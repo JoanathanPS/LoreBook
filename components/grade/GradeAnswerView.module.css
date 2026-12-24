@@ -372,6 +372,10 @@
   text-underline-offset: 3px;
 }
 
+span.cite {
+  text-decoration: none;
+}
+
 .noCite {
   font-size: 0.8125rem;
   font-style: italic;

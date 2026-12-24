@@ -74,6 +74,17 @@ function Citation({ item }: { item: GradeFeedbackItem }) {
   const c = item.citation;
   if (!c) return <span className={styles.noCite}>Not covered in your uploaded material</span>;
   const loc = formatLocation(c.pageRef, c.timestampRef);
+  if (!c.documentId) {
+    return (
+      <span className={styles.cite}>
+        <FileText size={12} aria-hidden="true" />
+        <span>
+          {c.documentTitle}
+          {loc ? `, ${loc}` : ""}
+        </span>
+      </span>
+    );
+  }
   const query = c.pageRef ? `?page=${c.pageRef}` : c.timestampRef ? `?t=${Math.floor(c.timestampRef)}` : "";
   return (
     <Link href={`/document/${c.documentId}${query}`} className={styles.cite}>
@@ -86,7 +97,16 @@ function Citation({ item }: { item: GradeFeedbackItem }) {
   );
 }
 
-function AttemptResult({ attempt, courseId }: { attempt: GradingAttempt; courseId: string }) {
+export function AttemptResult({
+  attempt,
+  courseId,
+  demoAnswer,
+}: {
+  attempt: GradingAttempt;
+  courseId: string;
+  /** Signed-out demo: a ready-written full-marks answer instead of asking the server. */
+  demoAnswer?: string;
+}) {
   return (
     <div className={styles.result}>
       <div className={styles.scoreRow}>
@@ -124,7 +144,12 @@ function AttemptResult({ attempt, courseId }: { attempt: GradingAttempt; courseI
       </ol>
 
       {attempt.structure && <StructureCheck structure={attempt.structure} />}
-      <ModelAnswer courseId={courseId} question={attempt.question} marks={attempt.maxMarks || null} />
+      <ModelAnswer
+        courseId={courseId}
+        question={attempt.question}
+        marks={attempt.maxMarks || null}
+        ready={demoAnswer}
+      />
 
       <details className={styles.transcript}>
         <summary>What we read from your photo</summary>

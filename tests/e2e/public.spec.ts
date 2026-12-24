@@ -44,11 +44,67 @@ test.describe("public pages", () => {
 
   test("the try-it demo shows the line map with its exam forecast", async ({ page }) => {
     await page.goto("/try");
-    await page.getByRole("button", { name: "Line map" }).click();
+    await page.getByRole("button", { name: "Line map and exam" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Line map" })).toBeVisible();
     await expect(page.getByText(/study first/i)).toBeVisible();
     await expect(page.getByText(/% likely/).first()).toBeVisible();
     await expect(page.getByRole("heading", { name: "Mock paper" })).toBeVisible();
+  });
+
+  test("demo home lists every section and Back returns to it", async ({ page }) => {
+    await page.goto("/try");
+    await expect(page.getByRole("heading", { name: "Try these" })).toBeVisible();
+    await page.getByRole("button", { name: /Look inside a study room/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Study room" })).toBeVisible();
+    await expect(page).toHaveURL(/#room$/);
+    await page.goBack();
+    await expect(page.getByText("1 of 8 done")).toBeVisible();
+  });
+
+  test("a right quiz answer in the demo fills its station on the line map", async ({ page }) => {
+    await page.goto("/try");
+    await page.getByRole("button", { name: /Take a 5-question quiz/ }).click();
+    for (const choice of ["+300 J", "It stays at 0 °C", "40%", "It doubles", "It stops all radiation"]) {
+      await page.getByRole("button", { name: choice, exact: true }).click();
+    }
+    await page.getByRole("button", { name: /submit|check/i }).click();
+    await expect(page.getByText(/4 \/ 5 correct/)).toBeVisible();
+    await expect(page.getByText("4 stations filled on your line map.")).toBeVisible();
+    await page.getByRole("button", { name: "Home", exact: true }).click();
+    await expect(page.getByText("4 of 7 stations mastered")).toBeVisible();
+  });
+
+  test("demo flashcards can be graded to the end without saving", async ({ page }) => {
+    const writes: string[] = [];
+    page.on("request", (r) => r.method() !== "GET" && r.url().includes("/api/") && writes.push(r.url()));
+    await page.goto("/try#practise");
+    await expect(page.getByText("0 / 6 reviewed")).toBeVisible();
+    for (let i = 0; i < 6; i++) {
+      await page.getByRole("button", { name: /Showing question/ }).first().click();
+      await page.getByRole("button", { name: /^good$/i }).first().click();
+    }
+    await expect(page.getByText(/That.s the deck/)).toBeVisible();
+    expect(writes).toEqual([]);
+  });
+
+  test("the demo reel plays and closes", async ({ page }) => {
+    await page.goto("/try#reels");
+    await page.getByRole("button", { name: /Play the reel/ }).click();
+    const reel = page.getByRole("dialog");
+    await expect(reel.getByText("This lawn mower wastes 75% of its heat")).toBeVisible();
+    await reel.getByRole("button", { name: /Back to the demo/ }).click();
+    await expect(reel).toBeHidden();
+  });
+
+  test("the demo marks a handwritten answer and shows a viva report", async ({ page }) => {
+    await page.goto("/try#marking");
+    await page.getByRole("button", { name: "Show the marking" }).click();
+    await expect(page.getByText("Why real engines can't do better", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: /full-marks answer/ }).click();
+    await expect(page.getByText(/no engine between two reservoirs/)).toBeVisible();
+    await page.getByRole("button", { name: "Viva", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Viva report" })).toBeVisible();
+    await expect(page.getByText("12 / 20 marks")).toBeVisible();
   });
 
   test("protected routes redirect to login when signed out", async ({ page }) => {

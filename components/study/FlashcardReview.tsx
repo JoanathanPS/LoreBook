@@ -41,12 +41,15 @@ export function FlashcardReview({
   status,
   errorMessage,
   cards,
+  demo,
 }: {
   deckId?: string;
   title: string;
   status: string;
   errorMessage: string | null;
   cards: Card[];
+  /** Signed-out demo: nothing is saved, and links stay in the demo. */
+  demo?: { onDone: () => void };
 }) {
   const router = useRouter();
   const reducedMotion = useReducedMotion();
@@ -79,6 +82,12 @@ export function FlashcardReview({
 
   async function grade(id: string, g: Grade) {
     if (submitting) return;
+    if (demo) {
+      const next = new Set(graded).add(id);
+      setGraded(next);
+      if (next.size === cards.length) demo.onDone();
+      return;
+    }
     setSubmitting(id);
     try {
       await fetch(`/api/flashcards/${id}/review`, {
@@ -114,11 +123,13 @@ export function FlashcardReview({
   const allGraded = cards.length > 0 && graded.size === cards.length;
 
   return (
-    <div className={styles.wrap}>
+    <div className={styles.wrap} data-demo={!!demo}>
       <div className={styles.header}>
-        <Link href="/library" className={styles.backLink}>
-          ← Back to library
-        </Link>
+        {!demo && (
+          <Link href="/library" className={styles.backLink}>
+            ← Back to library
+          </Link>
+        )}
         <h1 className={styles.title}>{title}</h1>
         {status === "ready" && cards.length > 0 && (
           <>
@@ -248,7 +259,17 @@ export function FlashcardReview({
         </div>
       )}
 
-      {status === "ready" && allGraded && (
+      {status === "ready" && allGraded && demo && (
+        <div className={styles.doneWrap}>
+          <p className={styles.done}>
+            That&rsquo;s the deck. With an account, the cards you found hard come back sooner and the easy ones later.
+          </p>
+          <Button variant="outline" onClick={() => { setGraded(new Set()); setFlipped(new Set()); }}>
+            Go again
+          </Button>
+        </div>
+      )}
+      {status === "ready" && allGraded && !demo && (
         <div className={styles.doneWrap}>
           <p className={styles.done}>
             Every card in this deck is graded. The ones you marked &ldquo;Again&rdquo; or

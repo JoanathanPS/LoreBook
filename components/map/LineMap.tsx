@@ -41,6 +41,7 @@ export function LineMap({
   memory = {},
   examiner,
   demo = false,
+  onDemoAsk,
 }: {
   courseId: string;
   courseName: string;
@@ -56,6 +57,8 @@ export function LineMap({
   examiner?: ExaminerState;
   /** Signed-out demo: read-only, actions point to sign-up. */
   demo?: boolean;
+  /** Demo only: puts a question in the demo chat instead of opening a real one. */
+  onDemoAsk?: (question: string) => void;
 }) {
   const router = useRouter();
   const [stations, setStations] = useState(initial);
@@ -98,6 +101,12 @@ export function LineMap({
 
   const ask = (q: string, tutor = false) =>
     demo ? "/login?mode=signup" : `/chat/${courseId}?q=${encodeURIComponent(q)}${tutor ? "&tutor=1" : ""}`;
+  const askInDemo = (q: string) =>
+    onDemoAsk &&
+    ((e: React.MouseEvent) => {
+      e.preventDefault();
+      onDemoAsk(q);
+    });
 
   return (
     <div className={styles.page} style={{ "--line": courseLineVar(courseId) } as React.CSSProperties}>
@@ -307,12 +316,18 @@ export function LineMap({
               )}
 
               <div className={styles.actions}>
-                <Link href={ask(`Explain ${active.name} using my course material.`)} className={styles.primary}>
+                <Link
+                  href={ask(`Explain ${active.name} using my course material.`)}
+                  onClick={askInDemo(`Explain ${active.name}.`)}
+                  className={styles.primary}
+                >
                   <MessageSquare size={15} /> Ask about this
                 </Link>
-                <Link href={ask(`Quiz me on ${active.name}.`, true)} className={styles.ghost}>
-                  <GraduationCap size={15} /> Quiz me
-                </Link>
+                {!demo && (
+                  <Link href={ask(`Quiz me on ${active.name}.`, true)} className={styles.ghost}>
+                    <GraduationCap size={15} /> Quiz me
+                  </Link>
+                )}
                 {!demo && (active.mastery ?? 0) < 0.8 && (
                   <button type="button" className={styles.ghost} onClick={() => markKnown(active.id)}>
                     <Check size={15} /> I know this
@@ -365,7 +380,9 @@ export function LineMap({
                   <ul className={styles.questions}>
                     {active.keyQuestions.map((q) => (
                       <li key={q}>
-                        <Link href={ask(q, true)}>{q}</Link>
+                        <Link href={ask(q, true)} onClick={askInDemo(q)}>
+                          {q}
+                        </Link>
                       </li>
                     ))}
                   </ul>

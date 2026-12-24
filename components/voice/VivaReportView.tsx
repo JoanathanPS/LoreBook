@@ -23,7 +23,7 @@ export interface ReportTurn {
 const fmt = (n: number) => String(Number(n.toFixed(1)));
 
 function sourceHref(s: VoiceSource | undefined): string | null {
-  if (!s) return null;
+  if (!s?.documentId) return null;
   return `/document/${s.documentId}${s.pageRef ? `?page=${s.pageRef}` : ""}`;
 }
 
@@ -45,6 +45,8 @@ export function VivaReportView(props: {
   sources: VoiceSource[];
   consent: boolean;
   turns: ReportTurn[];
+  /** Signed-out demo: read-only. */
+  demo?: boolean;
 }) {
   const router = useRouter();
   const { report, sources } = props;
@@ -73,9 +75,11 @@ export function VivaReportView(props: {
 
   return (
     <div className={styles.page}>
-      <Link href="/viva" className={styles.back}>
-        ← Viva
-      </Link>
+      {!props.demo && (
+        <Link href="/viva" className={styles.back}>
+          ← Viva
+        </Link>
+      )}
       <header className={styles.head}>
         <p className={styles.kicker}>
           {props.courseName} · {styleLabel} · {props.minutes} min
@@ -159,6 +163,7 @@ export function VivaReportView(props: {
                           {sourceLabel(src)}
                         </Link>
                       )}
+                      {!href && src && <span className={styles.cite}>{sourceLabel(src)}</span>}
                     </li>
                   );
                 })}
@@ -174,10 +179,12 @@ export function VivaReportView(props: {
                   <li key={s}>{s}</li>
                 ))}
               </ol>
-              <p className={styles.actions}>
-                <Link href={`/chat/${props.courseId}?tutor=1`}>Practise with the tutor</Link>
-                <Link href={`/viva?course=${props.courseId}`}>Take another viva</Link>
-              </p>
+              {!props.demo && (
+                <p className={styles.actions}>
+                  <Link href={`/chat/${props.courseId}?tutor=1`}>Practise with the tutor</Link>
+                  <Link href={`/viva?course=${props.courseId}`}>Take another viva</Link>
+                </p>
+              )}
             </section>
           )}
 
@@ -204,18 +211,28 @@ export function VivaReportView(props: {
           <h2>Every answer</h2>
           <ol className={styles.turns}>
             {props.turns.map((t) => (
-              <TurnItem key={t.id} vivaId={props.id} turn={t} sources={sources} />
+              <TurnItem key={t.id} vivaId={props.id} turn={t} sources={sources} demo={props.demo} />
             ))}
           </ol>
         </section>
       )}
 
-      <ConsentToggle vivaId={props.id} initial={props.consent} />
+      {!props.demo && <ConsentToggle vivaId={props.id} initial={props.consent} />}
     </div>
   );
 }
 
-function TurnItem({ vivaId, turn, sources }: { vivaId: string; turn: ReportTurn; sources: VoiceSource[] }) {
+function TurnItem({
+  vivaId,
+  turn,
+  sources,
+  demo = false,
+}: {
+  vivaId: string;
+  turn: ReportTurn;
+  sources: VoiceSource[];
+  demo?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [score, setScore] = useState<string>(turn.userScore !== null ? String(turn.userScore) : "");
   const [reason, setReason] = useState(turn.userFeedback ?? "");
@@ -269,44 +286,46 @@ function TurnItem({ vivaId, turn, sources }: { vivaId: string; turn: ReportTurn;
           </Link>
         ) : null;
       })}
-      <div className={styles.feedback}>
-        {saved && !open ? (
-          <p className={styles.muted}>
-            You marked this {score}/{fmt(turn.max)}. Thanks, that helps the examiner get fairer.{" "}
+      {!demo && (
+        <div className={styles.feedback}>
+          {saved && !open ? (
+            <p className={styles.muted}>
+              You marked this {score}/{fmt(turn.max)}. Thanks, that helps the examiner get fairer.{" "}
+              <button type="button" className={styles.link} onClick={() => setOpen(true)}>
+                Change
+              </button>
+            </p>
+          ) : !open ? (
             <button type="button" className={styles.link} onClick={() => setOpen(true)}>
-              Change
+              This grade was unfair
             </button>
-          </p>
-        ) : !open ? (
-          <button type="button" className={styles.link} onClick={() => setOpen(true)}>
-            This grade was unfair
-          </button>
-        ) : (
-          <form onSubmit={save} className={styles.fbForm}>
-            <label>
-              <span>Fair score (out of {fmt(turn.max)})</span>
-              <input
-                type="number"
-                min={0}
-                max={turn.max}
-                step={0.5}
-                value={score}
-                onChange={(e) => setScore(e.target.value)}
-                required
-              />
-            </label>
-            <label>
-              <span>Why (optional)</span>
-              <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={1000} />
-            </label>
-            <button type="submit">Save</button>
-            <button type="button" className={styles.link} onClick={() => setOpen(false)}>
-              Cancel
-            </button>
-            {error && <p role="alert">{error}</p>}
-          </form>
-        )}
-      </div>
+          ) : (
+            <form onSubmit={save} className={styles.fbForm}>
+              <label>
+                <span>Fair score (out of {fmt(turn.max)})</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={turn.max}
+                  step={0.5}
+                  value={score}
+                  onChange={(e) => setScore(e.target.value)}
+                  required
+                />
+              </label>
+              <label>
+                <span>Why (optional)</span>
+                <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={1000} />
+              </label>
+              <button type="submit">Save</button>
+              <button type="button" className={styles.link} onClick={() => setOpen(false)}>
+                Cancel
+              </button>
+              {error && <p role="alert">{error}</p>}
+            </form>
+          )}
+        </div>
+      )}
     </li>
   );
 }

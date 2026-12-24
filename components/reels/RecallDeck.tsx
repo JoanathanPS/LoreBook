@@ -12,9 +12,11 @@ import styles from "./RecallDeck.module.css";
 export function RecallDeck({
   reelId,
   questions,
+  demo,
 }: {
   reelId: string;
   questions: RecallQuestion[];
+  demo?: { onExit: () => void; onDone: () => void };
 }) {
   const [index, setIndex] = useState(0);
   const [correct, setCorrect] = useState(0);
@@ -32,6 +34,10 @@ export function RecallDeck({
 
     if (index + 1 >= questions.length) {
       setFinished(true);
+      if (demo) {
+        demo.onDone();
+        return;
+      }
       await fetch(`/api/reels/${reelId}/complete`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -55,9 +61,15 @@ export function RecallDeck({
             {correct} / {questions.length}
           </span>
           <span className={styles.doneSub}>recalled correctly</span>
-          <Link href="/library" className={styles.backLink}>
-            Back to library
-          </Link>
+          {demo ? (
+            <button type="button" onClick={demo.onExit} className={styles.backLink}>
+              Back to the demo
+            </button>
+          ) : (
+            <Link href="/library" className={styles.backLink}>
+              Back to library
+            </Link>
+          )}
         </div>
       </div>
     );

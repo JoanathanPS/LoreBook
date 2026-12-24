@@ -101,6 +101,9 @@
 }
 
 .backLink {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
   background: var(--primary);
   color: var(--primary-foreground);
   padding: 0.6rem 1.25rem;

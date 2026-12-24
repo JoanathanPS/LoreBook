@@ -149,6 +149,11 @@ ol.list {
   text-underline-offset: 2px;
 }
 
+span.cite {
+  color: var(--muted-foreground);
+  text-decoration: none;
+}
+
 .actions {
   display: flex;
   gap: 1rem;
