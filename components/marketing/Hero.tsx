@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Download } from "lucide-react";
 import { WritingLockup } from "@/components/brand/WritingLockup";
 import { Button } from "@/components/ui/button";
 import { CitedChat } from "./CitedChat";
@@ -39,6 +39,11 @@ export function Hero() {
           </span>
           <Button render={<Link href="/try" />} nativeButton={false} variant="outline" size="lg">
             Try it, no sign-up
+          </Button>
+          {/* A plain link: it downloads a file, so there is no page to prefetch. */}
+          <Button render={<a href="/download" />} nativeButton={false} variant="outline" size="lg">
+            <Download />
+            Get the Android app
           </Button>
         </div>
       </div>

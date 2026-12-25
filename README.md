@@ -204,6 +204,6 @@ docs/                  plans, testing, migrations
 
 `mobile/` is a Capacitor shell that loads the live site, so web deploys reach the app without a rebuild. Rebuild only after native changes (manifest, plugins, `MainActivity`).
 
-- Download: the APK is attached to each [GitHub release](https://github.com/JoanathanPS/LoreBook/releases).
+- Download: [lorebook.joanathan.in/download](https://lorebook.joanathan.in/download). After a new [GitHub release](https://github.com/JoanathanPS/LoreBook/releases), update `ANDROID_APK` in `next.config.ts`.
 - Build: `cd mobile && npm install && npm run apk` (needs Android Studio's JDK). Output: `mobile/android/app/build/outputs/apk/debug/app-debug.apk`.
 - Google sign-in uses a native plugin (`GoogleAuthPlugin.java`). Each signing key's SHA-1 must be added to the Android OAuth client in Google Cloud.

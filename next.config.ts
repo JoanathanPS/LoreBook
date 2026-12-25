@@ -1,5 +1,8 @@
 import type { NextConfig } from "next";
 
+// The Android app file that /download hands out. Update it with each release.
+const ANDROID_APK = "https://github.com/JoanathanPS/LoreBook/releases/download/v1.0.0/LoreBook-v1.0.apk";
+
 const nextConfig: NextConfig = {
   // pdfjs-dist (via pdf-parse) dynamically resolves its worker file at
   // runtime — Turbopack can't trace that, so keep it un-bundled and let
@@ -23,9 +26,10 @@ const nextConfig: NextConfig = {
       { source: "/ingest/:path*", destination: "https://us.i.posthog.com/:path*" },
     ];
   },
-  // The 1v1 Quiz battle was replaced by the Live quiz.
   async redirects() {
     return [
+      { source: "/download", destination: ANDROID_APK, permanent: false },
+      // The 1v1 Quiz battle was replaced by the Live quiz.
       { source: "/battle", destination: "/live", permanent: true },
       { source: "/battle/:path*", destination: "/live", permanent: true },
     ];

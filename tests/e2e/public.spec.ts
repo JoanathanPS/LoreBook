@@ -36,6 +36,16 @@ test.describe("public pages", () => {
     await expect(page.getByRole("heading", { level: 1, name: /terms/i })).toBeVisible();
   });
 
+  test("the Android app downloads from the hero and the footer", async ({ page, request }) => {
+    await page.goto("/");
+    await expect(page.locator('main a[href="/download"]')).toBeVisible();
+    await expect(page.locator('footer a[href="/download"]')).toBeVisible();
+
+    const res = await request.get("/download", { maxRedirects: 0 });
+    expect(res.status()).toBe(307);
+    expect(res.headers()["location"]).toMatch(/\/releases\/download\/.+\.apk$/);
+  });
+
   test("unknown routes show the not-found page", async ({ page }) => {
     const response = await page.goto("/this-page-does-not-exist");
     expect(response?.status()).toBe(404);

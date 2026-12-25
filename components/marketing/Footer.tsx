@@ -8,7 +8,7 @@ const COLUMNS = [
       { label: "Chapters", href: "/#chapters" },
       { label: "How it works", href: "/#how-it-works" },
       { label: "Try without signing up", href: "/try" },
-      { label: "Android app", href: "https://github.com/JoanathanPS/LoreBook/releases/latest" },
+      { label: "Download for Android", href: "/download" },
     ],
   },
   {
