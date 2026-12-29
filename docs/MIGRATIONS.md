@@ -14,3 +14,7 @@ Migrations apply themselves. Add a file to `supabase/migrations/` (next free num
 2. Replace `[YOUR-PASSWORD]` **including the square brackets** with the database password (Supabase → Project Settings → Database → reset it if you don't know it). Use letters and numbers only: `# @ / ? %` break the URI unless URL-encoded.
 3. GitHub → repo → Settings → Secrets and variables → Actions → **New repository secret**: name `SUPABASE_DB_URL`, value the URI.
 4. GitHub → Actions → "Apply Supabase migrations" → **Run workflow** once. It should print "Baseline…" then "Done: 0 migration(s) applied."
+
+## Rebuilding from scratch
+
+The numbered files can't rebuild an empty database (`0012` and `0014` fail there). To rebuild, run `supabase/baseline/2026-12-29_schema.sql`, then every migration from `0061` on. The baseline is the live schema just before `0061`, without data. It sits outside `supabase/migrations/` on purpose, so the GitHub Action never runs it on the live database.
