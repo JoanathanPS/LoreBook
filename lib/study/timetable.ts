@@ -64,10 +64,11 @@ export function buildTimetable(today: ISODate, courses: TimetableCourse[], horiz
   // Courses without an exam date still get their overdue cards today.
   for (const course of courses.filter((c) => !c.examDate)) {
     const overdue = course.dueCards.filter((c) => daysBetween(today, c.dueDate) <= 0);
-    const byDeck = new Map<string, { title: string; count: number }>();
+    const byDeck = new Map<string, { title: string; count: number; overdue: boolean }>();
     for (const c of overdue) {
-      const e = byDeck.get(c.deckId) ?? { title: c.deckTitle, count: 0 };
+      const e = byDeck.get(c.deckId) ?? { title: c.deckTitle, count: 0, overdue: false };
       e.count += 1;
+      e.overdue = e.overdue || daysBetween(today, c.dueDate) < 0;
       byDeck.set(c.deckId, e);
     }
     for (const [deckId, e] of byDeck) {
@@ -76,7 +77,7 @@ export function buildTimetable(today: ISODate, courses: TimetableCourse[], horiz
         deckId,
         deckTitle: e.title,
         count: e.count,
-        overdue: true,
+        overdue: e.overdue,
         courseId: course.id,
         courseName: course.name,
       });
