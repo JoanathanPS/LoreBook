@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import Link from "next/link";
 import { AtSign, ExternalLink } from "lucide-react";
 import { saveProfile, suggestColleges, type ActionResult } from "@/lib/actions/social";
@@ -29,7 +29,8 @@ export function ProfileCard({
   cardClass: string;
   titleClass: string;
 }) {
-  const [state, action, pending] = useActionState<ActionResult, FormData>(saveProfile, { ok: false, message: null });
+  const [state, setState] = useState<ActionResult>({ ok: false, message: null });
+  const [pending, setPending] = useState(false);
   const [visibility, setVisibility] = useState<MyProfile["visibility"]>(profile.visibility);
   const [college, setCollege] = useState(profile.college ?? suggestedCollege);
   const [options, setOptions] = useState<string[]>([]);
@@ -37,11 +38,23 @@ export function ProfileCard({
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const firstSave = !profile.username;
 
-  useEffect(() => {
-    if (state.ok) track(firstSave ? "profile_created" : "profile_updated", { visibility });
-    // Only when a save finishes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
+  async function save(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setPending(true);
+    const res = await saveProfile(new FormData(e.currentTarget)).catch(() => ({
+      ok: false,
+      message: "Couldn't reach LoreBook. Try again.",
+      username: undefined,
+      college: undefined,
+    }));
+    setPending(false);
+    setState(res);
+    if (!res.ok) return;
+    track(firstSave ? "profile_created" : "profile_updated", { visibility });
+    if (res.college !== undefined) setCollege(res.college);
+    // The friend link, profile link and leaderboard on this page all carry the username.
+    if (res.username !== profile.username) window.location.reload();
+  }
 
   function onCollege(v: string) {
     setCollege(v);
@@ -60,7 +73,7 @@ export function ProfileCard({
       {firstSave && (
         <p className={styles.desc}>Pick a username so friends can find you. Your email stays private.</p>
       )}
-      <form action={action} className={styles.form}>
+      <form onSubmit={save} className={styles.form}>
         <div className={styles.row}>
           <label className={styles.field}>
             Username

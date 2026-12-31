@@ -38,7 +38,7 @@ export async function setTeacherRole(isTeacher: boolean): Promise<ActionResult> 
   if (!user) return { ok: false, error: "Sign in again." };
   const { error } = await supabase.auth.updateUser({ data: { role: isTeacher ? "teacher" : "student" } });
   if (error) return { ok: false, error: error.message };
-  revalidatePath("/settings");
+  // No revalidatePath: see lib/actions/social.ts.
   return { ok: true };
 }
 

@@ -68,6 +68,7 @@ College for owner/classmate/senior/teacher: `Lorebook Test Institute of Technolo
 | `video-sources` | Reels message; YouTube link → timestamped transcript, transcript link opens the embed at `start=`; `.mov` cut into audio in the browser; direct mp3 link read by ffmpeg on the server; sign-in page link refused; recorder (fake mic plays `tests/fixtures/lecture.wav`) pause/resume/save | Whisper on ~1.5 min of audio; deletes the sources it adds. The YouTube test needs `SUPADATA_API_KEY` on Vercel: YouTube bot-checks Vercel's IPs |
 | `syllabus` | the Depot asks stranger for a syllabus once: pasted vstudy page → course; "Not now" is remembered | deletes its `ZZA…` courses and drafts, clears the "asked" flag |
 | `chat-upload` | chat recognises a course list, a pasted list and notes for another course, and asks first; the card survives mid-chat | one chat answer; deletes its `ZZA…` courses and drafts |
+| `settings` | Save profile finishes on repeated tries; senior sends and cancels a friend request to stranger | removes the senior/stranger friendship |
 | `devices` | sign one device out from another; account menu links | ends stranger's sessions |
 
 Regenerate fixtures: `scripts/make-grade-fixture.ts` (handwriting PNG),

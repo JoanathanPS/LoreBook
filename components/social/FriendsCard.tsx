@@ -14,7 +14,7 @@ function label(f: FriendRow) {
 }
 
 export function FriendsCard({
-  friends,
+  friends: savedFriends,
   username,
   siteUrl,
   cardClass,
@@ -26,6 +26,7 @@ export function FriendsCard({
   cardClass: string;
   titleClass: string;
 }) {
+  const [friends, setFriends] = useState(savedFriends);
   const [query, setQuery] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [showQr, setShowQr] = useState(false);
@@ -42,6 +43,7 @@ export function FriendsCard({
     if (!name) return;
     start(async () => {
       const res = await sendFriendRequest(name);
+      if (res.friends) setFriends(res.friends);
       setMsg(res.message ? { ok: res.ok, text: res.message } : null);
       if (res.ok) {
         setQuery("");
@@ -53,6 +55,7 @@ export function FriendsCard({
   function respond(id: string, accept: boolean) {
     start(async () => {
       const res = await respondToFriend(id, accept);
+      if (res.friends) setFriends(res.friends);
       if (res.ok) track(accept ? "friend_accepted" : "friend_declined");
       else if (res.message) setMsg({ ok: false, text: res.message });
     });
@@ -61,6 +64,7 @@ export function FriendsCard({
   function remove(id: string) {
     start(async () => {
       const res = await removeFriend(id);
+      if (res.friends) setFriends(res.friends);
       if (!res.ok && res.message) setMsg({ ok: false, text: res.message });
     });
   }

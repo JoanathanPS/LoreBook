@@ -1,8 +1,16 @@
 "use server";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { canonicalCollege } from "@/lib/colleges";
-import { revalidatePath } from "next/cache";
+import type { FriendRow } from "@/lib/social/load";
 import { createClient } from "@/lib/supabase/server";
+
+/*
+ * None of these call revalidatePath("/settings"): React can leave the button
+ * that called it pending forever while it swaps in a page that large
+ * (vercel/next.js discussions 82289, 88767). The cards update themselves from
+ * what the action returns.
+ */
 
 export type ActionResult = { ok: boolean; message: string | null };
 
@@ -15,7 +23,8 @@ function clean(v: FormDataEntryValue | null, max: number): string | null {
   return s === "" ? null : s;
 }
 
-export async function saveProfile(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+/** `college` comes back in its one agreed spelling. */
+export async function saveProfile(formData: FormData): Promise<ActionResult & { username?: string; college?: string }> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -42,8 +51,7 @@ export async function saveProfile(_prev: ActionResult, formData: FormData): Prom
     if (error.code === "23505") return { ok: false, message: "That username is taken." };
     return { ok: false, message: "Couldn't save. Try again." };
   }
-  revalidatePath("/settings");
-  return { ok: true, message: "Saved." };
+  return { ok: true, message: "Saved.", username, college: college ?? "" };
 }
 
 export async function suggestColleges(query: string): Promise<string[]> {
@@ -61,28 +69,33 @@ const REQUEST_MESSAGES: Record<string, string> = {
   already_requested: "Already asked. Waiting on them.",
 };
 
-export async function sendFriendRequest(username: string): Promise<ActionResult> {
+type FriendsResult = ActionResult & { friends?: FriendRow[] };
+
+/** The list after a change; undefined when it couldn't be read, so the card keeps what it has. */
+async function friendsNow(supabase: SupabaseClient): Promise<FriendRow[] | undefined> {
+  const { data, error } = await supabase.rpc("friends_overview");
+  return error ? undefined : ((data ?? []) as FriendRow[]);
+}
+
+export async function sendFriendRequest(username: string): Promise<FriendsResult> {
   const name = username.trim().replace(/^@/, "").toLowerCase();
   if (!USERNAME_RE.test(name)) return { ok: false, message: "That's not a valid username." };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("friend_request", { p_username: name });
   if (error) return { ok: false, message: error.message.includes("authenticated") ? "Sign in first." : error.message };
-  revalidatePath("/settings");
-  return { ok: true, message: REQUEST_MESSAGES[String(data)] ?? "Done." };
+  return { ok: true, message: REQUEST_MESSAGES[String(data)] ?? "Done.", friends: await friendsNow(supabase) };
 }
 
-export async function respondToFriend(id: string, accept: boolean): Promise<ActionResult> {
+export async function respondToFriend(id: string, accept: boolean): Promise<FriendsResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("friend_respond", { p_id: id, p_accept: accept });
   if (error) return { ok: false, message: "Couldn't update. Try again." };
-  revalidatePath("/settings");
-  return { ok: true, message: null };
+  return { ok: true, message: null, friends: await friendsNow(supabase) };
 }
 
-export async function removeFriend(id: string): Promise<ActionResult> {
+export async function removeFriend(id: string): Promise<FriendsResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("friend_remove", { p_id: id });
   if (error) return { ok: false, message: "Couldn't remove. Try again." };
-  revalidatePath("/settings");
-  return { ok: true, message: null };
+  return { ok: true, message: null, friends: await friendsNow(supabase) };
 }

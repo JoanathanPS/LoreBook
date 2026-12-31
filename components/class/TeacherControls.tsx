@@ -126,6 +126,7 @@ export function TeacherToggle({ initial }: { initial: boolean }) {
         />
         I teach
       </label>
+      {on && !initial && !pending && <p className={styles.muted}>Open a course you own and press “Make this a class”.</p>}
       <Feedback result={result} />
     </div>
   );
