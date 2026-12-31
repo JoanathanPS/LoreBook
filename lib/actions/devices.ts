@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
 type Result = { error?: string };
@@ -13,7 +12,6 @@ export async function endDevice(id: string): Promise<Result> {
     console.error("[devices] end failed:", error.message);
     return { error: "Couldn't sign that device out. Try again." };
   }
-  revalidatePath("/settings");
   return {};
 }
 
@@ -24,6 +22,5 @@ export async function endOtherDevices(): Promise<Result> {
     console.error("[devices] end others failed:", error.message);
     return { error: "Couldn't sign the others out. Try again." };
   }
-  revalidatePath("/settings");
   return {};
 }

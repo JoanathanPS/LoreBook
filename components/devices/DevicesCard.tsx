@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { Laptop, MonitorSmartphone, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { signOut } from "@/lib/actions/auth";
@@ -24,21 +24,23 @@ export function DevicesCard({
   cardClass: string;
   titleClass: string;
 }) {
-  const [pending, start] = useTransition();
+  const [ended, setEnded] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  function run(id: string, action: () => Promise<{ error?: string }>) {
+  /** Signs devices out and drops them from the list, without waiting on a page refresh. */
+  async function run(id: string, ids: string[], action: () => Promise<{ error?: string }>) {
     setBusy(id);
     setError(null);
-    start(async () => {
-      const res = await action();
-      if (res.error) setError(res.error);
-      setBusy(null);
-    });
+    const res = await action().catch(() => ({ error: "Couldn't reach LoreBook. Try again." }));
+    if (res.error) setError(res.error);
+    else setEnded((prev) => new Set([...prev, ...ids]));
+    setBusy(null);
   }
 
-  const others = devices?.filter((d) => !d.current).length ?? 0;
+  const pending = busy !== null;
+  const shown = devices?.filter((d) => !ended.has(d.id)) ?? [];
+  const others = shown.filter((d) => !d.current).map((d) => d.id);
 
   return (
     <div className={cardClass} id="devices">
@@ -51,7 +53,7 @@ export function DevicesCard({
       ) : (
         <>
           <ul className={styles.list}>
-            {devices.map((d) => (
+            {shown.map((d) => (
               <li key={d.id} className={styles.device}>
                 {d.phone ? <Smartphone size={18} aria-hidden /> : <Laptop size={18} aria-hidden />}
                 <div className={styles.about}>
@@ -71,7 +73,7 @@ export function DevicesCard({
                     size="sm"
                     disabled={pending}
                     aria-label={`Sign out ${d.name}`}
-                    onClick={() => run(d.id, () => endDevice(d.id))}
+                    onClick={() => void run(d.id, [d.id], () => endDevice(d.id))}
                   >
                     {busy === d.id ? "Signing out" : "Sign out"}
                   </Button>
@@ -84,10 +86,10 @@ export function DevicesCard({
               {error}
             </p>
           )}
-          {others > 0 && (
+          {others.length > 0 && (
             <div className={styles.foot}>
               <p className={styles.note}>A signed-out device is sent to the login page the next time it opens LoreBook.</p>
-              <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => run("others", endOtherDevices)}>
+              <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => void run("others", others, endOtherDevices)}>
                 {busy === "others" ? "Signing out" : "Sign out all other devices"}
               </Button>
             </div>
