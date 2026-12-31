@@ -81,20 +81,12 @@ The code is in place (`supabase/migrations/0018_ingest_jobs.sql`, `lib/ingest/pi
    - `CRON_SECRET`: any long random string (`openssl rand -hex 32`).
 3. **Cron.** `vercel.json` registers `/api/ingest/tick` as a **daily** Vercel Cron, a safety net that is valid on the Hobby plan (Hobby rejects more frequent crons). Day-to-day work does not depend on it: every upload or retry starts processing at once, and a tick that runs out of time chains the next tick itself. For a frequent sweep that picks up rate-limited or crashed jobs within a minute, pick **one** of these:
    - On Vercel Pro, change the schedule in `vercel.json` to `* * * * *`.
-   - On any plan, ping the tick every minute from Supabase (Database > Extensions: enable `pg_cron` and `pg_net`). Replace the domain and the secret:
+   - On any plan, ping the tick from Supabase (Database > Extensions: enable `pg_cron` and `pg_net`). **This is what LoreBook uses.** Migration `0066_ingest_tick_when_due.sql` sets the job up: it checks every minute but calls Vercel only when a job is due. Store the secret once, before that migration runs:
 
      ```sql
      select vault.create_secret('<CRON_SECRET>', 'ingest_cron_secret');
-     select cron.schedule('ingest-tick', '* * * * *', $$
-       select net.http_post(
-         url := 'https://<your-production-domain>/api/ingest/tick?background=1',
-         headers := jsonb_build_object(
-           'Authorization',
-           'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'ingest_cron_secret')
-         )
-       );
-     $$);
      ```
+   The migration has LoreBook's domain in it; on another domain, change it in a new migration. Its `where exists` condition must stay the same as `claim_ingest_job`'s.
 4. **Old stuck rows.** Documents left in `processing` by the old pipeline show a Retry button in the library. Retrying puts them on the queue.
 5. `MAX_CHUNKS_PER_DOC` is no longer read and can be removed from the environment.
 
