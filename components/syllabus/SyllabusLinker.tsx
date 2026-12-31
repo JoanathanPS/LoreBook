@@ -3,9 +3,10 @@
 import { useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { FileUp, Loader2 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 import { linkCourseTemplate } from "@/lib/actions/syllabus";
 import type { TemplateHit } from "@/lib/syllabus/templates";
+import { CODE_IN_TEXT, normaliseCode } from "@/lib/syllabus/codes";
+import { uploadSyllabusPdf } from "./uploadSyllabus";
 import { useTemplateSearch } from "./useTemplateSearch";
 import { TemplateOptions } from "./TemplateOptions";
 import styles from "./Syllabus.module.css";
@@ -15,20 +16,33 @@ import styles from "./Syllabus.module.css";
  * code or title, or upload the university syllabus PDF; the course with
  * that code is read out of it and saved as a draft for review.
  */
-export function SyllabusLinker({ courseId, suggestion }: { courseId: string; suggestion: string }) {
+export function SyllabusLinker({
+  courseId,
+  suggestion,
+  defaults,
+  listed = false,
+}: {
+  courseId: string;
+  suggestion: string;
+  defaults: { university: string; regulation: string };
+  /** The course is already on its college's list and only needs its topics. */
+  listed?: boolean;
+}) {
   const router = useRouter();
   const listId = useId();
   const fileRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState(suggestion);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const [code, setCode] = useState(suggestion.match(/\b[A-Z]{2,4}\s?\d{3,4}\b/i)?.[0].replace(/\s/g, "").toUpperCase() ?? "");
-  const [university, setUniversity] = useState("Anna University");
-  const [regulation, setRegulation] = useState("R2021");
+  const [code, setCode] = useState(normaliseCode(suggestion.match(CODE_IN_TEXT)?.[0] ?? ""));
+  const [university, setUniversity] = useState(defaults.university);
+  const [regulation, setRegulation] = useState(defaults.regulation);
+  const [pasting, setPasting] = useState(false);
+  const [text, setText] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [linking, startLink] = useTransition();
-  const { hits, loading } = useTemplateSearch(query);
+  const { hits, loading } = useTemplateSearch(query, !listed);
   const showList = open && hits.length > 0;
 
   function pick(hit: TemplateHit) {
@@ -41,27 +55,17 @@ export function SyllabusLinker({ courseId, suggestion }: { courseId: string; sug
     });
   }
 
-  async function upload(file: File) {
+  async function send(source: { file: File } | { text: string }) {
     setError(null);
-    if (!/\.pdf$/i.test(file.name)) return setError("Upload the syllabus as a PDF.");
     if (!/^[A-Z0-9]{4,12}$/.test(code)) return setError("Type your course code first, e.g. CS3491.");
     setBusy("Uploading…");
     try {
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) throw new Error("Sign in again.");
-      const storagePath = `${user.id}/syllabus/${crypto.randomUUID()}.pdf`;
-      const { error: upErr } = await supabase.storage
-        .from("documents")
-        .upload(storagePath, file, { contentType: "application/pdf" });
-      if (upErr) throw new Error(upErr.message);
+      const payload = "file" in source ? { storagePath: await uploadSyllabusPdf(source.file) } : { text: source.text };
       setBusy(`Reading ${code} from the syllabus…`);
       const res = await fetch("/api/syllabus/import", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ courseId, storagePath, code, university, regulation }),
+        body: JSON.stringify({ courseId, ...payload, code, university, regulation }),
       });
       const json = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(json.error ?? "Couldn't read that syllabus.");
@@ -76,6 +80,13 @@ export function SyllabusLinker({ courseId, suggestion }: { courseId: string; sug
 
   return (
     <div className={`${styles.card} ${styles.linker}`}>
+      {listed ? (
+        <p className={styles.note}>
+          Nobody has added the topics for this course yet. Upload its syllabus once. After a check, everyone taking {code}{" "}
+          gets it.
+        </p>
+      ) : (
+      <>
       <p className={styles.note}>
         Pick your university syllabus and this course works before you add any notes: its units become Line map
         stations, and chat can answer from general knowledge (labelled) until your notes are in.
@@ -121,6 +132,8 @@ export function SyllabusLinker({ courseId, suggestion }: { courseId: string; sug
       {!loading && query.trim().length >= 2 && hits.length === 0 && (
         <p className={styles.note}>No syllabus for that yet. Upload yours below and it&rsquo;s added for your course.</p>
       )}
+      </>
+      )}
 
       <div className={styles.row}>
         <input
@@ -146,6 +159,9 @@ export function SyllabusLinker({ courseId, suggestion }: { courseId: string; sug
           {busy ? <Loader2 size={15} className="animate-spin" /> : <FileUp size={15} />}
           {busy ?? "Upload syllabus PDF"}
         </button>
+        <button type="button" className={styles.btn} disabled={!!busy} onClick={() => setPasting((p) => !p)}>
+          {pasting ? "Close" : "Paste text instead"}
+        </button>
         <input
           ref={fileRef}
           type="file"
@@ -153,10 +169,32 @@ export function SyllabusLinker({ courseId, suggestion }: { courseId: string; sug
           hidden
           onChange={(e) => {
             const f = e.target.files?.[0];
-            if (f) void upload(f);
+            if (f) void send({ file: f });
           }}
         />
       </div>
+      {pasting && (
+        <>
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            rows={6}
+            placeholder="Open the course on your college portal, copy its syllabus page, and paste it here."
+            aria-label="Syllabus text"
+            className={styles.paste}
+          />
+          <div className={styles.row}>
+            <button
+              type="button"
+              className={`${styles.btn} ${styles.solid}`}
+              disabled={!!busy || text.trim().length < 40}
+              onClick={() => void send({ text })}
+            >
+              Read this
+            </button>
+          </div>
+        </>
+      )}
       {error && (
         <p className={styles.error} role="alert">
           {error}

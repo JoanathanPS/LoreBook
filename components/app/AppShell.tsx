@@ -13,6 +13,7 @@ import {
   ChevronRight,
   LibraryBig,
   LogOut,
+  MonitorSmartphone,
   Menu,
   MoreHorizontal,
   Network,
@@ -33,6 +34,7 @@ import { signOut } from "@/lib/actions/auth";
 import { OPEN_COMMAND_PALETTE_EVENT } from "@/components/command/CommandPalette";
 import { BrandMark } from "@/components/brand/Logo";
 import { ThemeToggle } from "./ThemeToggle";
+import { InstallMenuItem } from "@/components/devices/InstallApp";
 import styles from "./AppShell.module.css";
 
 /* ------------------------------------------------------------------ */
@@ -340,9 +342,13 @@ export function AppShell({
             <span className={styles.email}>{email ?? "Account"}</span>
           </summary>
           <div className={styles.accountMenu}>
+            <Link href="/settings#devices" className={styles.menuItem}>
+              <MonitorSmartphone size={14} /> Manage devices
+            </Link>
+            <InstallMenuItem className={styles.menuItem} />
             <form action={signOut}>
               <button type="submit" className={styles.menuItem}>
-                <LogOut size={14} /> Sign out on this device
+                <LogOut size={14} /> Sign out
               </button>
             </form>
           </div>

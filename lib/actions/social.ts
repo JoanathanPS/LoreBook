@@ -1,5 +1,6 @@
 "use server";
 
+import { canonicalCollege } from "@/lib/colleges";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
@@ -25,7 +26,8 @@ export async function saveProfile(_prev: ActionResult, formData: FormData): Prom
   if (!USERNAME_RE.test(username)) {
     return { ok: false, message: "Username: 3–20 letters, numbers or _." };
   }
-  const college = clean(formData.get("college"), 80);
+  const rawCollege = clean(formData.get("college"), 80);
+  const college = rawCollege && canonicalCollege(rawCollege);
   if (college && college.length < 2) return { ok: false, message: "College name is too short." };
   const visibilityRaw = String(formData.get("visibility") ?? "friends");
   const visibility = (VISIBILITIES as readonly string[]).includes(visibilityRaw) ? visibilityRaw : "friends";

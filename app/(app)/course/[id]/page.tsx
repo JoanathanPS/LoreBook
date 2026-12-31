@@ -14,6 +14,7 @@ import { ContributorBadge } from "@/components/library/ContributorBadge";
 import { PastPaperChip } from "@/components/library/PastPaperChip";
 import { SyllabusCard } from "@/components/syllabus/SyllabusCard";
 import { SyllabusLinker } from "@/components/syllabus/SyllabusLinker";
+import { syllabusDefaults } from "@/lib/colleges";
 import { getTemplate } from "@/lib/syllabus/templates";
 import { createAdminClient, hasAdminConfig } from "@/lib/supabase/admin";
 import { ShareToLoreButton } from "@/components/lore/ShareToLoreButton";
@@ -91,6 +92,11 @@ export default async function CourseHubPage({ params }: { params: Promise<{ id: 
   const { data: claims } = isOwner && !isClass ? await supabase.auth.getClaims() : { data: null };
   const isTeacher = (claims?.claims?.user_metadata as Record<string, unknown> | undefined)?.role === "teacher";
   const template = course.template_id ? await getTemplate(supabase, course.template_id) : null;
+  const needsTopics = !!template && template.units.length === 0;
+  const { data: profile } =
+    isOwner && !template
+      ? await supabase.from("profiles").select("college").eq("user_id", user.id).maybeSingle<{ college: string | null }>()
+      : { data: null };
   // Which of my sources are shared with this course's lore (server-only table).
   const myReadyIds = (course.documents ?? []).filter((d) => d.user_id === user.id && d.status === "ready").map((d) => d.id);
   const sharedIds = new Set<string>();
@@ -107,16 +113,20 @@ export default async function CourseHubPage({ params }: { params: Promise<{ id: 
         <section className={styles.section} aria-labelledby="syllabus">
           <div className={styles.sectionHead}>
             <h2 id="syllabus">Syllabus</h2>
-            {template && (
+            {template && !needsTopics && (
               <span className={styles.count}>
                 {template.units.length} {template.units.length === 1 ? "unit" : "units"}
               </span>
             )}
           </div>
-          {template ? (
-            <SyllabusCard template={template} courseId={course.id} canEdit={isOwner} />
-          ) : (
-            <SyllabusLinker courseId={course.id} suggestion={course.name} />
+          {template && <SyllabusCard template={template} courseId={course.id} canEdit={isOwner} />}
+          {isOwner && (!template || needsTopics) && (
+            <SyllabusLinker
+              courseId={course.id}
+              suggestion={template?.code ?? course.name}
+              defaults={template ?? syllabusDefaults(profile?.college)}
+              listed={needsTopics}
+            />
           )}
         </section>
   );

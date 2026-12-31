@@ -29,7 +29,7 @@ const MEDIA_FILE_LIMIT = 4 * 1024 * 1024 * 1024;
  * Checked before anything is sent, so a file the server would reject never
  * becomes an orphan in Storage. Returns the reason, or null if it's fine.
  */
-function rejectReason(file: File): string | null {
+export function rejectReason(file: File): string | null {
   const type = detectDocumentType(file.name);
   if (!type) {
     const ext = file.name.includes(".") ? `.${file.name.split(".").pop()}` : "this file type";

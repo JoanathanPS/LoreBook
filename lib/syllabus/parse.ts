@@ -2,6 +2,7 @@ import { z } from "zod";
 import { groq } from "@ai-sdk/groq";
 import { generateObject } from "ai";
 import { withRetry } from "@/lib/ai/retry";
+import { normaliseCode } from "./codes";
 import { defaultPattern, type ExamPattern, type SyllabusUnit } from "./types";
 
 /**
@@ -19,14 +20,14 @@ import { defaultPattern, type ExamPattern, type SyllabusUnit } from "./types";
 const CODE = String.raw`(?:[A-Z]{2,4}\s?\d{3,4}[A-Z]?|\d{2}[A-Z]{2,4}\d{2,3}[A-Z]?)`;
 const HEADING = new RegExp(String.raw`(?:^|\n)[ \t]*(${CODE})[ \t]+([A-Z][A-Z0-9 ,&/()'.:\-]{6,}?)(?=[ \t]*(?:L[ \t]*T[ \t]*P[ \t]*C|\n|\d[ \t]+\d[ \t]+\d))`, "g");
 
+// SIMATS: a two-digit code, a title in any case, then the L T P C numbers on
+// the same line ("UBA 53  Probabilistic Methods and Linear Algebra  3 1 0 4").
+const HEADING_SHORT = /(?:^|\n)[ \t]*([A-Z]{2,3}[ \t]?\d{2})[ \t]+([A-Za-z][^\n]{4,90}?)[ \t]+\d[ \t]+\d[ \t]+\d[ \t]*\d[ \t]*(?=\n)/g;
+
 export interface CourseBlock {
   code: string;
   heading: string;
   text: string;
-}
-
-export function normaliseCode(code: string): string {
-  return code.replace(/\s+/g, "").toUpperCase();
 }
 
 /**
@@ -49,11 +50,13 @@ export function repairSplitWords(text: string): string {
 /** Splits syllabus text into one block per course heading. Later duplicates of a code are merged in. */
 export function splitCourses(rawText: string): CourseBlock[] {
   const text = repairSplitWords(rawText);
-  const hits = [...text.matchAll(HEADING)].map((m) => ({
-    index: (m.index ?? 0) + (m[0].startsWith("\n") ? 1 : 0),
-    code: normaliseCode(m[1]),
-    heading: m[2].trim(),
-  }));
+  const hits = [...text.matchAll(HEADING), ...text.matchAll(HEADING_SHORT)]
+    .map((m) => ({
+      index: (m.index ?? 0) + (m[0].startsWith("\n") ? 1 : 0),
+      code: normaliseCode(m[1]),
+      heading: m[2].trim(),
+    }))
+    .sort((a, b) => a.index - b.index);
   // A heading line followed soon by "UNIT I" is a real course start; a code
   // that is only mentioned (curriculum tables, prerequisites) is not.
   const blocks: CourseBlock[] = [];
@@ -192,6 +195,8 @@ export function parseCourseRules(block: CourseBlock): Omit<ParsedCourse, "examPa
   // Page numbers on their own line interrupt unit bodies.
   const text = block.text.replace(/\n[ \t]*\d{1,3}[ \t]*\n/g, "\n");
   const units: SyllabusUnit[] = [];
+  // Nested bullet outlines run together here; the model reads those properly.
+  if ((text.match(/[○◦▪]/g) ?? []).length > 5) return null;
   for (const m of text.matchAll(UNIT_RE)) {
     const no = ROMAN[m[1].toUpperCase()] ?? Number(m[1]);
     if (!no || units.some((u) => u.no === no)) continue;
@@ -221,12 +226,53 @@ export function parseCourseRules(block: CourseBlock): Omit<ParsedCourse, "examPa
   };
 }
 
+/**
+ * Reads a syllabus page copied out of vstudy (the SIMATS portal). Each topic
+ * comes as its number, its text, its course outcome ("CO2") and a sub-topic
+ * count, one per line. Topics with the same outcome make one unit.
+ */
+export function parseOutcomeTopics(block: CourseBlock): Omit<ParsedCourse, "examPattern"> | null {
+  const lines = block.text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const byOutcome = new Map<number, string[]>();
+  let current: string[] | null = null;
+  for (const line of lines) {
+    const co = line.match(/^CO\s?(\d{1,2})$/i);
+    if (/^\d{1,3}$/.test(line)) current = [];
+    else if (co && current?.some((l) => /[a-z]{4}/i.test(l))) {
+      const no = Number(co[1]);
+      byOutcome.set(no, [...(byOutcome.get(no) ?? []), current.join(" ")]);
+      current = null;
+    } else if (current && !/^\d+ sub-?topics?$/i.test(line)) current.push(line);
+  }
+  const units = [...byOutcome.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([no, rows]) => {
+      const topics = rows.flatMap(splitTopics).slice(0, 30);
+      const title = (rows[0].split(/[,;:–]|\. /)[0] ?? "").trim();
+      return { no, title: titleCase(title).slice(0, 80) || `Unit ${no}`, hours: null, topics };
+    })
+    .filter((u) => u.topics.length);
+  if (!units.length || units.reduce((n, u) => n + u.topics.length, 0) < 3) return null;
+  return { code: block.code, title: titleCase(tidy(block.heading)).slice(0, 160), credits: null, units, textbooks: [] };
+}
+
+/** "CSA0710 - COMPUTER NETWORKS" at the top of a vstudy page. */
+export function pageHeading(text: string): { code: string; title: string } | null {
+  const m = text.match(/(?:^|\n)[ \t]*([A-Z]{2,4}\s?\d{2,4})[ \t]*[-–][ \t]*([^\n]{3,120})/);
+  return m ? { code: normaliseCode(m[1]), title: m[2].trim() } : null;
+}
+
+/** Unit headings first: a syllabus PDF's CO-PO marks table can look like a vstudy topic list. */
+export function parseWithoutModel(block: CourseBlock): Omit<ParsedCourse, "examPattern"> | null {
+  return parseCourseRules(block) ?? parseOutcomeTopics(block);
+}
+
 /** Rules first (free, instant); the model only for layouts the rules can't read. */
 export async function parseCourse(
   block: CourseBlock,
   meta: { university: string; regulation: string },
 ): Promise<ParsedCourse & { via: "rules" | "model" }> {
-  const ruled = parseCourseRules(block);
+  const ruled = parseWithoutModel(block);
   if (ruled) return { ...ruled, examPattern: defaultPattern(meta.university, meta.regulation), via: "rules" };
   return { ...(await parseCourseWithModel(block, meta)), via: "model" };
 }

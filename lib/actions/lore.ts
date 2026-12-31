@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { embedQuery } from "@/lib/ai/embeddings";
 import { withRetry } from "@/lib/ai/retry";
+import { canonicalCollege } from "@/lib/colleges";
 import { enforceQuota } from "@/lib/quota";
 import { enqueueDocument } from "@/lib/ingest/enqueue";
 import { getTemplate, syllabusOutline } from "@/lib/syllabus/templates";
@@ -28,7 +29,7 @@ async function session() {
 export async function setLoreCollege(raw: string): Promise<Result> {
   const { supabase, user } = await session();
   if (!user) return { error: "Sign in again." };
-  const college = raw.trim().replace(/\s+/g, " ").slice(0, 80);
+  const college = canonicalCollege(raw).slice(0, 80);
   if (college.length < 2) return { error: "Type your college name." };
   await supabase.rpc("ensure_profile");
   const { error } = await supabase.from("profiles").update({ college }).eq("user_id", user.id);

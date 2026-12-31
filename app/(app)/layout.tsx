@@ -10,14 +10,22 @@ import { ReferralClaimer } from "@/components/social/ReferralClaimer";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
   const user = await getSessionUser(supabase);
+  const request = await headers();
   // First visit: ask who they are before anything else.
   if (user && !user.onboarded) {
-    const here = (await headers()).get("x-pathname") ?? "/dashboard";
+    const here = request.get("x-pathname") ?? "/dashboard";
     redirect(`/welcome?next=${encodeURIComponent(here)}`);
   }
   // Middleware already redirects signed-out visitors on protected routes;
   // anything left here (e.g. /join preview) renders without the rail data.
-  const shell = user ? await loadShell(supabase, user.id) : { courses: [], threads: [] };
+  const [shell, device] = user
+    ? await Promise.all([
+        loadShell(supabase, user.id),
+        supabase.rpc("touch_device", { p_user_agent: request.get("user-agent") ?? "" }),
+      ])
+    : [{ courses: [], threads: [] }, null];
+  // Signed out from another device (Settings → Devices).
+  if (device?.data === false) redirect("/auth/ended");
 
   return (
     <AppShell courses={shell.courses} threads={shell.threads} email={user?.email ?? null}>

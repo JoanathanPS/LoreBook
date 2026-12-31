@@ -14,6 +14,7 @@ import {
   FileText,
   GraduationCap,
   Mic,
+  Paperclip,
   Pause,
   Play,
   RefreshCw,
@@ -47,6 +48,9 @@ import {
 } from "./suggestions";
 import { loadingLines } from "./loading-lines";
 import { MadeMenu } from "./MadeMenu";
+import { ChatUploadCard, useChatUploads } from "./ChatUploadCard";
+import { ACCEPT_ATTRIBUTE } from "@/lib/ingest/detect-type";
+import { pastedSyllabusKind } from "@/lib/syllabus/classify";
 import { normalizeCitations } from "@/lib/chat/citations";
 import type { MadeItem, PickUp } from "@/lib/chat/made";
 import styles from "./ChatPanel.module.css";
@@ -119,7 +123,7 @@ const MAKE_LABEL = Object.fromEntries(MAKE_KINDS.map((k) => [k.kind, k.label])) 
 export function ChatPanel({
   courseId,
   courseName,
-  documents,
+  documents: savedDocuments,
   concepts = [],
   threadId: initialThreadId,
   threadTitle,
@@ -204,6 +208,21 @@ export function ChatPanel({
       }
     }
   }
+  /* ---- files and syllabuses handed to the chat ---- */
+  const [uploads, setUploads] = useChatUploads(threadId);
+  const [newDocs, setNewDocs] = useState<SourceDoc[]>([]);
+  const [dropping, setDropping] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const documents = [...savedDocuments, ...newDocs.filter((n) => !savedDocuments.some((d) => d.id === n.id))];
+
+  function takeFiles(list: FileList | null) {
+    const files = Array.from(list ?? []);
+    if (!files.length) return;
+    stickToBottom.current = true;
+    setUploads((prev) => [...prev, ...files.map((file) => ({ key: crypto.randomUUID(), file }))]);
+  }
+  const closeUpload = (key: string) => setUploads((prev) => prev.filter((u) => u.key !== key));
+
   const readyDocs = documents.filter((d) => d.status === "ready");
   const suggestions = generatePromptSuggestions(courseName, documents, concepts, tutorMode, promptSeed);
 
@@ -222,7 +241,7 @@ export function ChatPanel({
   }, []);
   useEffect(() => {
     if (stickToBottom.current) endRef.current?.scrollIntoView({ block: "end" });
-  }, [messages, status]);
+  }, [messages, status, uploads.length]);
 
   // Auto-grow the composer up to ~8 lines.
   useLayoutEffect(() => {
@@ -316,17 +335,26 @@ export function ChatPanel({
     }
   }
 
+  /** A pasted syllabus or course list gets a card that offers to set it up; anything else is a question. */
+  function submitInput() {
+    if (pending) return;
+    const text = input;
+    if (pastedSyllabusKind(text)) {
+      stickToBottom.current = true;
+      setUploads((prev) => [...prev, { key: crypto.randomUUID(), text }]);
+    } else send(text);
+    setInput("");
+  }
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    send(input);
-    setInput("");
+    submitInput();
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
-      send(input);
-      setInput("");
+      submitInput();
     }
   }
 
@@ -460,7 +488,7 @@ export function ChatPanel({
     return () => window.removeEventListener("keydown", onKey);
   }, [preview, sourcesOpen]);
 
-  const empty = messages.length === 0 && !making;
+  const empty = messages.length === 0 && !making && uploads.length === 0;
   const lastAssistantId = [...messages].reverse().find((m) => m.role === "assistant")?.id;
 
   const composer = (
@@ -480,6 +508,27 @@ export function ChatPanel({
         autoFocus
       />
       <div className={styles.composerBar}>
+        <button
+          type="button"
+          className={styles.roundBtn}
+          onClick={() => fileRef.current?.click()}
+          aria-label="Add a file"
+          title="Add notes, a past paper, a syllabus or a course list"
+        >
+          <Paperclip size={17} />
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          multiple
+          hidden
+          accept={ACCEPT_ATTRIBUTE}
+          data-testid="chat-file"
+          onChange={(e) => {
+            takeFiles(e.target.files);
+            e.target.value = "";
+          }}
+        />
         <button
           type="button"
           className={styles.modeChip}
@@ -562,6 +611,21 @@ export function ChatPanel({
       className={styles.wrap}
       style={{ "--line": courseLineVar(courseId) } as React.CSSProperties}
       data-preview={!!preview}
+      data-dropping={dropping}
+      onDragOver={(e) => {
+        if (!Array.from(e.dataTransfer.types).includes("Files")) return;
+        e.preventDefault();
+        setDropping(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false);
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.files.length) return;
+        e.preventDefault();
+        setDropping(false);
+        takeFiles(e.dataTransfer.files);
+      }}
     >
       <div className={styles.chatCol}>
         <header className={styles.header}>
@@ -675,9 +739,9 @@ export function ChatPanel({
                   </button>
                 </div>
               ) : (
-                <Link href="/library" className={styles.uploadCta}>
-                  <Upload size={16} /> Upload course material
-                </Link>
+                <button type="button" className={styles.uploadCta} onClick={() => fileRef.current?.click()}>
+                  <Upload size={16} /> Upload notes, a past paper or your syllabus
+                </button>
               )}
             </div>
           ) : (
@@ -841,6 +905,21 @@ export function ChatPanel({
                   </li>
                 );
               })}
+              {uploads.map((u) => (
+                <li key={u.key} className={styles.botTurn}>
+                  <span className={styles.station} aria-hidden />
+                  <ChatUploadCard
+                    upload={u}
+                    course={{ id: courseId, name: courseName }}
+                    onSource={(d) => setNewDocs((prev) => [...prev, { ...d, status: "ready" }])}
+                    onSendAsMessage={(text) => {
+                      closeUpload(u.key);
+                      send(text);
+                    }}
+                    onDismiss={() => closeUpload(u.key)}
+                  />
+                </li>
+              ))}
               {making && (
                 <li className={styles.botTurn} aria-live="polite">
                   <span className={styles.station} data-live="true" aria-hidden />

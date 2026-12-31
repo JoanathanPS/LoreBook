@@ -4,7 +4,7 @@ import { getSessionUser } from "@/lib/supabase/session-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isAdminEmail } from "@/lib/admin";
 import { TEMPLATE_COLUMNS, patternLabel, templateLabel, type CourseTemplate } from "@/lib/syllabus/types";
-import { ApproveAllButton, ReviewButtons } from "@/components/syllabus/ReviewButtons";
+import { ApproveAllButton, ApproveListButton, ReviewButtons } from "@/components/syllabus/ReviewButtons";
 import styles from "@/components/syllabus/Syllabus.module.css";
 
 export const metadata = { title: "Syllabus review" };
@@ -29,7 +29,13 @@ export default async function TemplatesAdminPage() {
   ]);
   const list = drafts ?? [];
   const official = list.filter((t) => t.origin === "official");
-  const student = list.filter((t) => t.origin === "student");
+  const student = list.filter((t) => t.origin === "student" && t.units.length);
+  // Program course lists: courses without topics, grouped by who sent them.
+  const lists = new Map<string, CourseTemplate[]>();
+  for (const t of list.filter((x) => x.origin === "student" && !x.units.length && x.created_by)) {
+    const key = `${t.university}|${t.regulation}|${t.created_by}`;
+    lists.set(key, [...(lists.get(key) ?? []), t]);
+  }
   const groups = new Map<string, { university: string; regulation: string; count: number }>();
   for (const t of official) {
     const key = `${t.university}|${t.regulation}`;
@@ -84,6 +90,28 @@ export default async function TemplatesAdminPage() {
         ) : (
           <p className={styles.note}>Nothing waiting.</p>
         )}
+      </section>
+
+      <section style={{ display: "grid", gap: "0.75rem" }}>
+        <h2 style={{ margin: 0, fontSize: "1.2rem" }}>Course lists</h2>
+        {[...lists.entries()].map(([key, rows]) => (
+          <div key={key} className={styles.card}>
+            <div className={styles.metaRow}>
+              <strong style={{ color: "var(--foreground)" }}>{templateLabel(rows[0])}</strong>
+              <ApproveListButton
+                university={rows[0].university}
+                regulation={rows[0].regulation}
+                createdBy={rows[0].created_by ?? ""}
+                count={rows.length}
+              />
+            </div>
+            <details>
+              <summary>Show the courses</summary>
+              <p className={styles.topics}>{rows.map((t) => `${t.code} ${t.title}`).join(" · ")}</p>
+            </details>
+          </div>
+        ))}
+        {!lists.size && <p className={styles.note}>Nothing waiting.</p>}
       </section>
 
       <section style={{ display: "grid", gap: "0.75rem" }}>

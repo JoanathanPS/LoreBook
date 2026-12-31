@@ -8,6 +8,7 @@ export default async function LoginPage({
     mode?: string;
     confirmEmail?: string;
     redirectTo?: string;
+    ended?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -19,6 +20,7 @@ export default async function LoginPage({
       <AuthCard
         defaultMode={defaultMode}
         confirmEmail={params.confirmEmail === "1"}
+        ended={params.ended === "1"}
         redirectTo={params.redirectTo ?? "/library"}
       />
     </>

@@ -227,3 +227,76 @@
   color: var(--destructive);
   font-size: 0.875rem;
 }
+
+/* ------------------------------------------- upload once, on the Depot */
+
+.prompt {
+  margin-bottom: 1.75rem;
+}
+
+.promptTitle {
+  margin: 0 0 0.25rem;
+  font-size: 1.2rem;
+  font-weight: 650;
+}
+
+.solid {
+  border-color: var(--foreground);
+  background: var(--foreground);
+  color: var(--background);
+  font-weight: 600;
+}
+
+.paste {
+  width: 100%;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--input);
+  border-radius: 1rem;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+.paste:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.picks {
+  display: grid;
+  max-height: 22rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.picks li + li {
+  border-top: 1px solid var(--border);
+}
+
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.25rem;
+  cursor: pointer;
+}
+.pick input {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
+  accent-color: var(--primary);
+}
+.pick .optionCode {
+  min-width: 4rem;
+  padding: 0;
+}
+
+.pickTitle {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.9375rem;
+}

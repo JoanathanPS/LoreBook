@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { ChevronRight, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
+import { SyllabusPrompt } from "@/components/syllabus/SyllabusPrompt";
+import { syllabusDefaults } from "@/lib/colleges";
 import { NewCourseForm } from "@/components/syllabus/NewCourseForm";
 import { loadCourseContributors } from "@/lib/collab/contributors";
 import { averageMasteryByCourse, type CourseMasteryRow } from "@/lib/study/course-mastery";
@@ -14,6 +16,7 @@ interface CourseRow {
   id: string;
   name: string;
   user_id: string;
+  template_id: string | null;
   created_at: string | null;
   documents: { id: string; status: string; created_at: string | null }[] | null;
 }
@@ -38,7 +41,7 @@ export default async function LibraryPage() {
   const [{ data: courses, error }, { data: masteryRows }, { data: threads }, contributors] = await Promise.all([
     supabase
       .from("courses")
-      .select("id, name, user_id, created_at, documents(id, status, created_at)")
+      .select("id, name, user_id, template_id, created_at, documents(id, status, created_at)")
       .order("created_at", { ascending: true })
       .returns<CourseRow[]>(),
     supabase
@@ -51,6 +54,11 @@ export default async function LibraryPage() {
   ]);
 
   const list = courses ?? [];
+  // Asked once: gone after an upload, "Not now", or any course with a syllabus.
+  const askSyllabus = !error && !user.syllabusAsked && !list.some((c) => c.user_id === user.id && c.template_id);
+  const { data: profile } = askSyllabus
+    ? await supabase.from("profiles").select("college").eq("user_id", user.id).maybeSingle<{ college: string | null }>()
+    : { data: null };
   const mastery = averageMasteryByCourse(masteryRows);
   const lastChat = new Map<string, number>();
   for (const th of threads ?? []) {
@@ -83,6 +91,8 @@ export default async function LibraryPage() {
         </div>
         <NewCourseForm formClass={styles.newCourse} inputClass={styles.input} buttonClass={styles.primary} />
       </header>
+
+      {askSyllabus && <SyllabusPrompt defaults={syllabusDefaults(profile?.college)} teacher={user.teacher} />}
 
       {error ? (
         <p className={styles.error} role="alert">

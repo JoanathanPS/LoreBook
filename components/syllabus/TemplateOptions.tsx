@@ -38,7 +38,7 @@ export function TemplateOptions({
           <span className={styles.optionTitle}>{h.title}</span>
           <span className={styles.optionMeta}>
             {h.university} · {h.regulation}
-            {h.status === "draft" ? " · your draft" : ""}
+            {h.status === "draft" ? " · your upload" : h.first_unit == null ? " · topics not added yet" : ""}
           </span>
         </li>
       ))}

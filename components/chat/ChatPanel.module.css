@@ -345,12 +345,14 @@
   align-self: flex-start;
   margin-top: 1rem;
   padding: 0.625rem 1rem;
+  border: 0;
   border-radius: 999px;
   background: var(--foreground);
   color: var(--background);
+  font: inherit;
   font-weight: 600;
   font-size: 0.9375rem;
-  text-decoration: none;
+  cursor: pointer;
 }
 
 /* ---- conversation ---- */
@@ -710,6 +712,7 @@
 
 .roundBtn {
   display: inline-grid;
+  flex: none;
   place-items: center;
   width: 2.25rem;
   height: 2.25rem;
@@ -731,6 +734,7 @@
 
 .sendBtn {
   display: inline-grid;
+  flex: none;
   place-items: center;
   width: 2.25rem;
   height: 2.25rem;
@@ -1053,6 +1057,13 @@
 /* Phone: give the answer the width. Thinner margins, the station ring
    in a narrow gutter instead of a full column. */
 @media (max-width: 599px) {
+  .composerBar {
+    gap: 0.25rem;
+  }
+  .composerBar .modeChip {
+    gap: 0.25rem;
+    padding: 0 0.5rem;
+  }
   .thread {
     width: calc(100% - 1.5rem);
   }
@@ -1076,4 +1087,11 @@
 }
 .generalLabel:first-child {
   margin-top: 0;
+}
+
+/* ---- a file dragged over the chat ---- */
+
+.wrap[data-dropping="true"] .composer {
+  outline: 2px dashed var(--line);
+  outline-offset: 3px;
 }

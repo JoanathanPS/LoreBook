@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { BrandMark } from "@/components/brand/Logo";
+import { canonicalCollege, collegeFromEmail } from "@/lib/colleges";
 import { track } from "@/lib/analytics/track";
 import styles from "./WelcomeForm.module.css";
 
@@ -22,7 +23,7 @@ const SOURCES = ["A friend or classmate", "My teacher", "Instagram", "LinkedIn",
 export function WelcomeForm({ defaultName, email, next }: { defaultName: string; email: string | null; next: string }) {
   const [name, setName] = useState(defaultName);
   const [role, setRole] = useState<"student" | "teacher">("student");
-  const [institution, setInstitution] = useState("");
+  const [institution, setInstitution] = useState(collegeFromEmail(email) ?? "");
   const [subject, setSubject] = useState("");
   const [year, setYear] = useState("");
   const [source, setSource] = useState("");
@@ -56,7 +57,7 @@ export function WelcomeForm({ defaultName, email, next }: { defaultName: string;
       const { data: me } = await supabase.auth.getUser();
       await supabase.rpc("ensure_profile");
       if (me.user) {
-        const inst = institution.trim().slice(0, 80);
+        const inst = canonicalCollege(institution).slice(0, 80);
         await supabase
           .from("profiles")
           .update({ display_name: name.trim().slice(0, 40), college: inst.length >= 2 ? inst : null })

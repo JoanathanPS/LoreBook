@@ -7,6 +7,10 @@ export interface SessionUser {
   name: string | null;
   /** True once the student finished the welcome step. */
   onboarded: boolean;
+  /** Chose "Teacher" in the welcome step or in settings. */
+  teacher: boolean;
+  /** True once they uploaded a syllabus or said not now. */
+  syllabusAsked: boolean;
 }
 
 /**
@@ -29,6 +33,8 @@ export async function getSessionUser(supabase: SupabaseClient): Promise<SessionU
     email: typeof claims.email === "string" ? claims.email : null,
     name,
     onboarded: meta.onboarded === true,
+    teacher: meta.role === "teacher",
+    syllabusAsked: meta.syllabus_asked === true,
   };
 }
 

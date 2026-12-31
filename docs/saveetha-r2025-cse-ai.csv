@@ -1,0 +1,100 @@
+category,code,title,credits
+University Core,BTA01,Biology and Environmental Science for Engineers,4
+University Core,UBA01,Engineering Mathematics - I,4
+University Core,UBA04,Discrete Mathematics,4
+University Core,UBA06,Applied Mathematics,4
+University Core,UBA10,Numerical Methods,4
+University Core,UBA28,Professional Ethics and Legal Practices,4
+University Core,UBA29,Technical English,4
+University Core,UBA48,Engineering Physics,4
+University Core,UBA49,Engineering Chemistry,4
+University Core,UBA53,Probabilistic Methods and Linear Algebra,4
+University Elective,CSA41,Internet of Things,4
+University Elective,UBA30,Aptitude and Competency Skills,4
+University Elective,UBA31,Foreign Language,4
+University Elective,UBA32,Aptitude and Competency Skills,4
+University Elective,UBA33,Principles of Management,4
+University Elective,UBA34,Total Quality Management,4
+University Elective,UBA35,Cyber Law,4
+University Elective,UBA36,Organisational Behaviour,4
+University Elective,UBA37,Multi Cuisine Cooking,4
+University Elective,UBA38,Indian Music System,4
+University Elective,UBA39,Short Film Making,4
+University Elective,UBA40,Introduction to Art and Aesthetics,4
+University Elective,UBA41,Classical and Western Dance,4
+University Elective,UBA42,Art and Creativity,4
+University Elective,UBA43,Economic Policies of India,4
+University Elective,UBA44,ICT for Development,4
+University Elective,UBA45,Life Science,4
+Program Core,CSA02,C Programming,4
+Program Core,CSA03,Data Structures,4
+Program Core,CSA04,Operating Systems,4
+Program Core,CSA05,Database Management Systems,4
+Program Core,CSA06,Design and Analysis of Algorithms,4
+Program Core,CSA07,Computer Networks,4
+Program Core,CSA08,Python Programming,4
+Program Core,CSA09,Programming in Java,4
+Program Core,CSA10,Software Engineering,4
+Program Core,CSA12,Computer Architecture,4
+Program Core,CSA15,Cloud Computing and Big Data Analytics,4
+Program Core,CSA16,Data Warehousing and Data Mining,4
+Program Core,CSA17,Artificial Intelligence,4
+Program Core,CSA65,Generative AI and Large-Scale Models,4
+Program Core,DSA01,Object Oriented Programming with C++,4
+Program Core,DSA03,Natural Language Processing,4
+Program Core,DSA04,Fundamentals of Data Science,4
+Program Core,ECA14,Embedded Systems,4
+Program Core,ECA47,Principles of Digital System Design,4
+Program Core,EEA01,Basic Electrical and Electronics Engineering,4
+Program Core,ITA05,Computer Vision,4
+Program Core,MLA03,Reinforcement Learning,4
+Program Core,SPIC4,Core Project,12
+Program Core,SPIC5,Industrial Internship I,4
+Program Core,SPIC6,Industrial Internship II,4
+Program Core,SPIC7,Product Design and Development,8
+Program Core,SPIC9,Professional Certification,4
+Program Elective,CSA11,Object Oriented Analysis and Design,4
+Program Elective,CSA13,Theory of Computation,4
+Program Elective,CSA14,Compiler Design,4
+Program Elective,CSA18,Human Computer Interaction,4
+Program Elective,CSA27,Healthcare Analytics,4
+Program Elective,CSA31,Cloud Storage and Security,4
+Program Elective,CSA33,C# and .NET Framework,4
+Program Elective,CSA38,Software Quality Assurance and Management,4
+Program Elective,CSA39,Mobile Commerce,4
+Program Elective,CSA40,Management Information Systems,4
+Program Elective,CSA42,Parallel Computing,4
+Program Elective,CSA44,Distributed Systems,4
+Program Elective,CSA45,Neural Networks and Fuzzy Logic,4
+Program Elective,CSA46,Soft Computing,4
+Program Elective,CSA48,Exploratory Data Analysis,4
+Program Elective,CSA52,Cyber Forensics,4
+Program Elective,CSA53,Mobile and Wireless Security,4
+Program Elective,CSA54,Computer and Internet Security,4
+Program Elective,CSA55,Business Analytics and Intelligence,4
+Program Elective,CSA88,Prompt Engineering,4
+Program Elective,CSA89,Medical Image Processing,4
+Program Elective,CSA90,Bio-Inspired Artificial Intelligence,4
+Program Elective,CSA91,Edge Intelligence,4
+Program Elective,CSA92,Augmented Reality and Virtual Reality,4
+Program Elective,DSA07,Sentiment Analysis,4
+Program Elective,DSA08,Social Media Marketing Analytics,4
+Program Elective,DSA09,Digital Media Analytics,4
+Program Elective,DSA10,Social Network Analysis,4
+Program Elective,DSA11,Time Series Analysis and Forecasting,4
+Program Elective,DSA12,Python Programming for Data Analytics,4
+Program Elective,DSA13,Intelligent Agents,4
+Program Elective,DSA14,Intelligent Control and Cognitive Systems,4
+Program Elective,DSA15,Intelligent Social Media Monitoring Systems,4
+Program Elective,DSA17,Computational Neuroscience,4
+Program Elective,DSA18,Brain Inspired Computing,4
+Program Elective,DSA19,Data Science in Medical Imaging,4
+Program Elective,DSA20,Data Science for Genomics,4
+Program Elective,DSA21,Precision Medicine & Preventive Healthcare,4
+Program Elective,DSA22,Statistical Inference for Data Science,4
+Program Elective,DSA23,Software Project Management,4
+Program Elective,DSA25,Information Retrieval,4
+Program Elective,DSA26,Information Security and Privacy,4
+Program Elective,ITA03,Mobile Computing,4
+Program Elective,ITA14,Ethical Hacking,4
+Program Elective,ITA15,Blockchain Technology,4

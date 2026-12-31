@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { CODE_IN_TEXT, normaliseCode, simatsCourseCode } from "./codes";
 import { TEMPLATE_COLUMNS, type CourseTemplate } from "./types";
 
 export interface TemplateHit {
@@ -9,9 +10,11 @@ export interface TemplateHit {
   title: string;
   department: string | null;
   status: CourseTemplate["status"];
+  /** Null when the course is listed but nobody has added its topics yet. */
+  first_unit: number | null;
 }
 
-const HIT_COLUMNS = "id, university, regulation, code, title, department, status";
+const HIT_COLUMNS = "id, university, regulation, code, title, department, status, first_unit:units->0->no";
 
 /**
  * Finds templates by course code ("CS3491", "cs 3491") or title words
@@ -21,23 +24,22 @@ const HIT_COLUMNS = "id, university, regulation, code, title, department, status
 export async function searchTemplates(supabase: SupabaseClient, raw: string, limit = 8): Promise<TemplateHit[]> {
   const q = raw.trim().replace(/[%_,()]/g, " ").replace(/\s+/g, " ");
   if (q.length < 2) return [];
-  const code = q.replace(/\s+/g, "").toUpperCase();
-  const looksLikeCode = /\d/.test(code) && code.length <= 10;
+  // "CSA0710 Computer Networks" carries a code and a title; use both.
+  const found = q.match(CODE_IN_TEXT)?.[0];
+  const code = found ? normaliseCode(found) : /\d/.test(q) && q.length <= 10 ? normaliseCode(q) : null;
+  const words = (found ? q.replace(found, " ") : q).replace(/[^\p{L}\p{N}+#& ]/gu, " ").trim().split(/\s+/).filter(Boolean);
+  const none = Promise.resolve({ data: [] as unknown[] });
+  const base = () => supabase.from("course_templates").select(HIT_COLUMNS).neq("status", "rejected").limit(limit);
+  const course = code ? simatsCourseCode(code) : null;
 
-  const [byCode, byTitle] = await Promise.all([
-    looksLikeCode
-      ? supabase.from("course_templates").select(HIT_COLUMNS).ilike("code", `${code}%`).neq("status", "rejected").limit(limit)
-      : Promise.resolve({ data: [] as TemplateHit[] }),
-    supabase
-      .from("course_templates")
-      .select(HIT_COLUMNS)
-      .ilike("title", `%${q.split(" ").join("%")}%`)
-      .neq("status", "rejected")
-      .limit(limit),
+  const [byCode, byCourse, byTitle] = await Promise.all([
+    code ? base().ilike("code", `${code}%`) : none,
+    course ? base().eq("code", course) : none,
+    words.join("").length >= 2 ? base().ilike("title", `%${words.join("%")}%`) : none,
   ]);
   const seen = new Set<string>();
   const out: TemplateHit[] = [];
-  for (const row of [...((byCode.data ?? []) as TemplateHit[]), ...((byTitle.data ?? []) as TemplateHit[])]) {
+  for (const row of [byCode, byCourse, byTitle].flatMap((r) => (r.data ?? []) as unknown as TemplateHit[])) {
     if (seen.has(row.id)) continue;
     seen.add(row.id);
     out.push(row);

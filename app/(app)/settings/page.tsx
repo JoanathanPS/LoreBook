@@ -11,6 +11,9 @@ import { LeaderboardCard } from "@/components/social/LeaderboardCard";
 import { loadBoards, loadSocial, suggestUsername } from "@/lib/social/load";
 import { SITE_URL } from "@/lib/site";
 import { TeacherToggle } from "@/components/class/TeacherControls";
+import { DevicesCard } from "@/components/devices/DevicesCard";
+import { InstallCard } from "@/components/devices/InstallApp";
+import { describeDevice, lastSeen, type Device } from "@/lib/devices";
 import styles from "./page.module.css";
 
 export default async function SettingsPage() {
@@ -21,12 +24,20 @@ export default async function SettingsPage() {
 
   if (!user) redirect("/login");
 
-  const [social, boards, { data: courseRows }, { data: classRows }] = await Promise.all([
+  const [social, boards, { data: courseRows }, { data: classRows }, { data: deviceRows }] = await Promise.all([
     loadSocial(supabase, user.id),
     loadBoards(supabase),
     supabase.from("courses").select("id, name").eq("user_id", user.id).order("created_at", { ascending: false }),
     supabase.from("classes").select("course_id").eq("teacher_id", user.id),
+    supabase.rpc("list_devices"),
   ]);
+  const devices =
+    (deviceRows as Device[] | null)?.map((d) => ({
+      id: d.id,
+      ...describeDevice(d.user_agent),
+      seen: lastSeen(d.last_seen),
+      current: d.is_current,
+    })) ?? null;
   const classIds = new Set((classRows ?? []).map((c) => c.course_id as string));
   const myClasses = ((courseRows ?? []) as { id: string; name: string }[]).filter((c) => classIds.has(c.id));
   const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
@@ -166,6 +177,9 @@ export default async function SettingsPage() {
               <SoundToggle />
             </div>
           </div>
+
+          <DevicesCard devices={devices} cardClass={styles.card} titleClass={styles.cardTitle} />
+          <InstallCard cardClass={styles.card} titleClass={styles.cardTitle} />
 
           <DeleteAccountModal userEmail={user.email ?? "your account"} />
         </main>

@@ -44,10 +44,13 @@ const initialState: AuthState = { error: null };
 export function AuthCard({
   defaultMode,
   confirmEmail,
+  ended = false,
   redirectTo,
 }: {
   defaultMode: "signin" | "signup";
   confirmEmail: boolean;
+  /** Signed out from another device. */
+  ended?: boolean;
   redirectTo: string;
 }) {
   const [googleLoading, setGoogleLoading] = useState(false);
@@ -122,6 +125,8 @@ export function AuthCard({
             Check your email to confirm your account before signing in.
           </p>
         )}
+
+        {ended && <p className={styles.notice}>This device was signed out from another device. Sign in again to continue.</p>}
 
         {gisAvailable && !nativeGoogle ? (
           <GoogleSignIn

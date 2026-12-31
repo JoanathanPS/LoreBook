@@ -26,6 +26,7 @@ export function SyllabusCard({
         {canEdit && <UnlinkSyllabusButton courseId={courseId} />}
       </div>
       {pattern && <p className={styles.note}>Exam: {pattern}</p>}
+      {template.units.length > 0 && (
       <ul className={styles.units}>
         {template.units.map((u) => (
           <li key={u.no} className={styles.unit}>
@@ -40,6 +41,7 @@ export function SyllabusCard({
           </li>
         ))}
       </ul>
+      )}
     </div>
   );
 }
